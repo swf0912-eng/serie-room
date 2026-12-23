@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>賽莉耶的房間</title>
+<title>日和的房間</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:system-ui,"Noto Sans TC","PingFang TC",sans-serif;background:#17121f;color:#f3ead8;min-height:100dvh;touch-action:manipulation}
@@ -12,20 +12,14 @@ main{position:relative;max-width:520px;margin:0 auto;padding:14px 14px 28px}
 #clock{font-size:30px;font-weight:700}#date{opacity:.8;font-size:13px}
 button{background:#3a2a52;color:#f3ead8;border:1px solid rgba(220,190,120,.4);border-radius:999px;padding:9px 15px;cursor:pointer;font:inherit;font-size:14.5px}
 button.on{background:#c9a45c;color:#241a10;font-weight:700}
-button:disabled{opacity:.55}
-#stageWrap{position:relative;margin:14px auto 0;width:min(94vw,400px)}
-#stage{position:relative;width:100%;aspect-ratio:576/1383;max-height:72dvh;margin:0 auto;cursor:pointer;user-select:none;-webkit-user-select:none;border-radius:20px;overflow:hidden;border:1px solid rgba(220,190,120,.45);background:radial-gradient(120% 90% at 50% 0%,#453463 0%,#2a2142 55%,#1a1429 100%);box-shadow:0 18px 44px rgba(0,0,0,.5);transition:background .6s}
-@media (max-height:820px){#stage{width:auto;height:72dvh}}
-.layer{position:absolute;inset:0;will-change:transform,opacity;pointer-events:none}
-.layer img{position:absolute;inset:0;width:100%;height:100%;display:block}
-.fade{transition:opacity .45s ease}
-#shadow{position:absolute;left:18%;right:18%;bottom:1.2%;height:3.2%;background:radial-gradient(50% 50% at 50% 50%,rgba(0,0,0,.5),rgba(0,0,0,0) 70%);border-radius:50%;pointer-events:none}
-.lid{position:absolute;width:8.3%;height:1.55%;top:11.05%;background:#fdf0e2;border-radius:0 0 50% 50%/0 0 100% 100%;border-bottom:2px solid rgba(90,60,40,.55);transform:scaleY(0);transform-origin:50% 0%;transition:transform 65ms ease-in}
-.lid.blink{transform:scaleY(1.15)}
-#lidL{left:36%}#lidR{left:55.1%}
-#bubble{position:absolute;top:4%;right:2%;max-width:62%;background:rgba(255,250,238,.95);color:#4a3a28;font-size:14px;line-height:1.45;padding:9px 13px;border-radius:14px;border-bottom-left-radius:4px;opacity:0;transform:translateY(6px);transition:opacity .25s ease,transform .25s ease;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.35);z-index:9}
+button:active{background:#c9a45c;color:#241a10}
+#stageWrap{position:relative;margin:14px auto 0;width:min(94vw,420px)}
+#stage{position:relative;width:100%;height:min(68dvh,620px);border-radius:20px;overflow:hidden;border:1px solid rgba(220,190,120,.45);background:radial-gradient(120% 90% at 50% 0%,#453463 0%,#2a2142 55%,#1a1429 100%);box-shadow:0 18px 44px rgba(0,0,0,.5);transition:background .6s;cursor:pointer}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#bubble{position:absolute;top:4%;right:2%;max-width:66%;background:rgba(255,250,238,.95);color:#4a3a28;font-size:14px;line-height:1.45;padding:9px 13px;border-radius:14px;border-bottom-left-radius:4px;opacity:0;transform:translateY(6px);transition:opacity .25s ease,transform .25s ease;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.35);z-index:9}
 #bubble.show{opacity:1;transform:translateY(0)}
-#dialogue{margin:12px auto 0;width:min(100%,420px);background:rgba(20,14,30,.78);border:1px solid rgba(220,190,120,.35);border-radius:16px;padding:13px 15px;cursor:pointer;min-height:58px}
+#loading{position:absolute;left:12px;right:12px;top:12px;background:rgba(20,14,30,.72);border:1px solid rgba(220,190,120,.35);border-radius:14px;padding:10px 12px;font-size:14px;pointer-events:none;z-index:8}
+#dialogue{margin:12px auto 0;width:min(100%,440px);background:rgba(20,14,30,.78);border:1px solid rgba(220,190,120,.35);border-radius:16px;padding:13px 15px;cursor:pointer;min-height:58px}
 #dialogue b{color:#e8c87e}
 .row{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:12px}
 h2{font-size:14px;opacity:.85;margin:20px 0 4px}
@@ -41,64 +35,24 @@ h2{font-size:14px;opacity:.85;margin:20px 0 4px}
  <div class="card"><div id="weather">天氣載入中…</div>
  <div style="margin-top:8px"><button id="w-tp" class="on">台北</button> <button id="w-kh">高雄</button></div></div>
 </div>
-<div id="stageWrap"><div id="stage">
- <div id="shadow"></div>
- <div class="layer" id="backWrap"><img id="backA" class="fade" alt=""><img id="backB" class="fade" alt="" style="opacity:0"></div>
- <div class="layer" id="bodyWrap"><img id="bodyA" class="fade" alt=""><img id="bodyB" class="fade" alt="" style="opacity:0"></div>
- <div class="layer" id="braidL"><img id="imgBraidL" alt=""></div>
- <div class="layer" id="braidR"><img id="imgBraidR" alt=""></div>
- <div class="layer" id="headWrap"><img id="imgHead" alt="賽莉耶"><div class="lid" id="lidL"></div><div class="lid" id="lidR"></div><img id="sunglasses" class="fade" alt="" style="opacity:0"></div>
- <div id="bubble"></div>
-</div></div>
-<h2 style="text-align:center">服裝</h2>
-<div class="row" id="outfits"></div>
-<div id="dialogue"><b>賽莉耶</b><div id="line">……來了嗎。坐吧，茶還熱著。</div></div>
+<div id="stageWrap"><div id="stage"><div id="loading">日和載入中…</div><div id="bubble"></div></div></div>
+<div id="dialogue"><b>百瀨日和</b><div id="line">嗨嗨！你來啦，今天也要一起加油喔！</div></div>
+<div class="row" id="motions"></div>
 <h2>背景</h2><div class="row" id="bgs" style="justify-content:flex-start"></div>
 <h2>聊天（靜態版）</h2>
 <div id="chatlog"></div>
-<form id="chatform"><input id="chatinput" placeholder="跟賽莉耶說話…" autocomplete="off"><button>送出</button></form>
-<p class="note">Live2D 風格即時版：呼吸、眨眼、視線跟隨、換裝都是即時運算。移動滑鼠或手指拖曳，她會看著你；點她有反應。原本的 16 支動作影片版在 <a href="video.html">影片版</a>。聊天為本機罐頭回覆（存在你的瀏覽器），沒有 AI 後端。</p>
+<form id="chatform"><input id="chatinput" placeholder="跟日和說話…" autocomplete="off"><button>送出</button></form>
+<p class="note">真 Live2D Cubism 模型：網格變形轉頭、頭髮物理、眨眼即時運算。移動手指或滑鼠，她的頭和眼睛會跟著看；點她有反應。聊天為本機罐頭回覆（存在你的瀏覽器），沒有 AI 後端。<br>
+其他版本：<a href="serie.html">賽莉耶版</a>・<a href="video.html">影片版</a>・<a href="3d.html">3D版</a><br>
+模型來源：Live2D 官方範例資料「百瀨日和（桃濑日和）」，依《無償提供素材使用許可協議》使用。</p>
 </main>
-<script src="assets-core.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pixi.js@6.5.10/dist/browser/pixi.min.js"></script>
+<script src="https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pixi-live2d-display@0.4.0/dist/cubism4.min.js"></script>
+<script src="hiyori-model.js"></script>
 <script>
-const OUTFITS=[
- ['classic','經典長袍','還是這身自在。'],
- ['summer','夏日休閒','夏天的衣服。……別盯著看。'],
- ['archmage','大魔法使','大魔法使的禮服。千年來，也只穿過幾次。'],
- ['gown','酒紅晚禮服','晚宴？……我可不跳舞。'],
- ['winter','冬日毛衣','冷嗎？……圍巾分你一半也不是不行。'],
- ['kimono','和服','異國的衣服，穿起來倒也端莊。']
-];
-const stage=document.getElementById('stage'),backWrap=document.getElementById('backWrap'),
-bodyWrap=document.getElementById('bodyWrap'),headWrap=document.getElementById('headWrap'),
-braidL=document.getElementById('braidL'),braidR=document.getElementById('braidR'),
-shadow=document.getElementById('shadow'),bubble=document.getElementById('bubble'),
-lineEl=document.getElementById('line');
-headWrap.style.transformOrigin='50% 16.8%';
-bodyWrap.style.transformOrigin='50% 96%';
-backWrap.style.transformOrigin='50% 96%';
-braidL.style.transformOrigin='33.1% 10.6%';
-braidR.style.transformOrigin='64.8% 10.6%';
-document.getElementById('imgHead').src=window.L2D_CORE.head;
-document.getElementById('imgBraidL').src=window.L2D_CORE['braid-l'];
-document.getElementById('imgBraidR').src=window.L2D_CORE['braid-r'];
-document.getElementById('sunglasses').src=window.L2D_CORE.sunglasses;
-const backs=[document.getElementById('backA'),document.getElementById('backB')];
-const bodies=[document.getElementById('bodyA'),document.getElementById('bodyB')];
-backs[0].src=window.L2D_CORE['classic-back'];
-bodies[0].src=window.L2D_CORE['classic-body'];
-let curLayer=0,curOutfit='classic';
-const loaded={classic:true};
-function loadOutfit(name){
-  return new Promise((resolve,reject)=>{
-    if(loaded[name])return resolve();
-    const s=document.createElement('script');
-    s.src='assets-'+name+'.js';
-    s.onload=()=>{loaded[name]=true;resolve()};
-    s.onerror=reject;
-    document.head.appendChild(s);
-  });
-}
+const stage=document.getElementById('stage'),bubble=document.getElementById('bubble'),
+lineEl=document.getElementById('line'),loading=document.getElementById('loading');
 let bubbleTimer=0;
 function say(text){
   lineEl.textContent=text;
@@ -107,77 +61,75 @@ function say(text){
   clearTimeout(bubbleTimer);
   bubbleTimer=setTimeout(()=>bubble.classList.remove('show'),2600);
 }
-const outfitBox=document.getElementById('outfits');
-OUTFITS.forEach(([key,label,line])=>{
-  const b=document.createElement('button');
-  b.textContent=label;b.dataset.o=key;
-  if(key==='classic')b.classList.add('on');
-  b.onclick=async()=>{
-    if(key===curOutfit)return;
-    b.disabled=true;
-    try{
-      await loadOutfit(key);
-      const data=key==='classic'
-        ?{'classic-back':window.L2D_CORE['classic-back'],'classic-body':window.L2D_CORE['classic-body']}
-        :window.L2D_OUTFITS[key];
-      const next=1-curLayer;
-      backs[next].src=data[key+'-back'];
-      bodies[next].src=data[key+'-body'];
-      backs[next].style.opacity=1;backs[curLayer].style.opacity=0;
-      bodies[next].style.opacity=1;bodies[curLayer].style.opacity=0;
-      curLayer=next;curOutfit=key;
-      document.getElementById('sunglasses').style.opacity=key==='summer'?1:0;
-      outfitBox.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.o===key));
-      say(line);
-    }catch(e){say('……這套衣服，好像還沒送來。')}
-    b.disabled=false;
-  };
-  outfitBox.appendChild(b);
-});
-setTimeout(()=>{OUTFITS.slice(1).reduce((p,[k])=>p.then(()=>loadOutfit(k)).catch(()=>{}),Promise.resolve())},2500);
-let tx=0,ty=0,cx=0,cy=0,px=0,py=0,bounce=0,bounceV=0;
-const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-function setTarget(clientX,clientY){
-  const r=stage.getBoundingClientRect();
-  tx=Math.max(-1,Math.min(1,((clientX-r.left)/r.width-0.5)*2));
-  ty=Math.max(-1,Math.min(1,((clientY-r.top)/r.height-0.35)*2));
-}
-window.addEventListener('pointermove',e=>setTarget(e.clientX,e.clientY),{passive:true});
-const LINES=['……看什麼。','活了一千年，還是第一次被這樣盯著看。','換衣服這種小事，不必重跑什麼動畫。','呼吸、眨眼，都是我自己來的。','別戳了。……再一下也不是不行。','人類的技術，倒是有點意思。','書看到一半，別吵。……算了，說吧。','茶要趁熱。人也是。'];
+const LINES=['哇，你在看我嗎？有點害羞欸…','今天天氣好好，想出去跑跑！','嘿嘿，被你發現我在偷看你了。','放學後要不要一起去吃布丁？','我剛剛的動作帥不帥？再來一次！','頭髮翹起來了嗎？幫我看看啦。','累了就休息一下，我陪你！','你今天也辛苦了，摸摸頭～'];
 let li=0;
-stage.addEventListener('pointerdown',e=>{
-  setTarget(e.clientX,e.clientY);
-  bounceV=-7.5;
-  say(LINES[li%LINES.length]);li++;
+function nextLine(){say(LINES[li%LINES.length]);li++}
+document.getElementById('dialogue').onclick=nextLine;
+const app=new PIXI.Application({
+  width:stage.clientWidth,height:stage.clientHeight,
+  backgroundAlpha:0,antialias:true,
+  resolution:Math.min(window.devicePixelRatio||1,2),autoDensity:true
 });
-document.getElementById('dialogue').onclick=()=>{say(LINES[li%LINES.length]);li++};
-const lidL=document.getElementById('lidL'),lidR=document.getElementById('lidR');
-function blink(){
-  lidL.classList.add('blink');lidR.classList.add('blink');
-  setTimeout(()=>{lidL.classList.remove('blink');lidR.classList.remove('blink')},130);
-  if(Math.random()<0.18)setTimeout(blink,320);
-  setTimeout(blink,2200+Math.random()*3000);
+stage.appendChild(app.view);
+function b64Blob(b64,type){
+  const bin=atob(b64),bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  return new Blob([bytes],{type});
 }
-setTimeout(blink,1400);
-const t0=performance.now();
-function frame(now){
-  const t=(now-t0)/1000;
-  cx+=(tx-cx)*0.055;cy+=(ty-cy)*0.055;
-  px+=(cx-px)*0.03;py+=(cy-py)*0.03;
-  bounceV+=(-bounce*0.16-bounceV*0.12);bounce+=bounceV;
-  const breath=reduce?0:Math.sin(t*1.55);
-  const sway=reduce?0:Math.sin(t*1.1)*0.35;
-  const by=bounce;
-  headWrap.style.transform='translate('+(cx*7)+'px,'+(cy*4+breath*1.6+by)+'px) rotate('+(cx*2.6+sway*0.4)+'deg)';
-  braidL.style.transform='translate('+(px*5)+'px,'+(py*3+breath*1.2+by)+'px) rotate('+(px*1.7+sway)+'deg)';
-  braidR.style.transform='translate('+(px*5)+'px,'+(py*3+breath*1.2+by)+'px) rotate('+(px*1.7-sway)+'deg)';
-  bodyWrap.style.transform='translate('+(cx*2.5)+'px,'+by+'px) rotate('+(cx*0.7)+'deg) scale(1,'+(1+breath*0.0045)+')';
-  backWrap.style.transform='translate('+(px*1.6)+'px,'+(by*0.9)+'px) rotate('+(px*0.45)+'deg)';
-  shadow.style.transform='scaleX('+(1+by*0.006)+')';
-  shadow.style.opacity=String(0.85+by*0.01);
-  requestAnimationFrame(frame);
+const mime=p=>p.endsWith('.png')?'image/png':'application/octet-stream';
+const blobs={};
+for(const [path,b64] of Object.entries(window.HIYORI_FILES)){
+  blobs[path]=URL.createObjectURL(b64Blob(b64,mime(path)));
 }
-requestAnimationFrame(frame);
+let model=null;
+async function init(){
+  const settings=new PIXI.live2d.Cubism4ModelSettings(
+    Object.assign({url:location.href},window.HIYORI_SETTINGS));
+  settings.resolveURL=file=>blobs[file]||file;
+  model=await PIXI.live2d.Live2DModel.from(settings,{autoInteract:false});
+  app.stage.addChild(model);
+  fit();
+  loading.style.display='none';
+  say('載入完成！移動手指看看，我會跟著你喔！');
+  buildButtons();
+}
+function fit(){
+  if(!model)return;
+  const w=stage.clientWidth,h=stage.clientHeight;
+  app.renderer.resize(w,h);
+  const s=Math.min(w/model.internalModel.width,h/model.internalModel.height)*1.05;
+  model.scale.set(s);
+  model.x=w/2;
+  model.y=h/2;
+  model.anchor.set(0.5,0.5);
+}
+window.addEventListener('resize',fit);
+function focusAt(clientX,clientY){
+  if(!model)return;
+  const r=stage.getBoundingClientRect();
+  model.focus(clientX-r.left,clientY-r.top);
+}
+stage.addEventListener('pointermove',e=>focusAt(e.clientX,e.clientY));
+stage.addEventListener('pointerdown',e=>{
+  focusAt(e.clientX,e.clientY);
+  if(model)model.motion('TapBody');
+  nextLine();
+});
+function buildButtons(){
+  const box=document.getElementById('motions');
+  const idleCount=window.HIYORI_SETTINGS.FileReferences.Motions.Idle.length;
+  for(let i=0;i<idleCount;i++){
+    const b=document.createElement('button');
+    b.textContent='動作 '+(i+1);
+    b.onclick=()=>{model.motion('Idle',i);nextLine()};
+    box.appendChild(b);
+  }
+  const tap=document.createElement('button');
+  tap.textContent='點她';
+  tap.onclick=()=>{model.motion('TapBody');nextLine()};
+  box.appendChild(tap);
+}
+init().catch(err=>{loading.textContent='載入失敗：'+err.message});
 function tick(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
 document.getElementById('date').textContent=d.toLocaleDateString('zh-TW',{month:'long',day:'numeric',weekday:'long'})}
 tick();setInterval(tick,1000);
@@ -200,16 +152,16 @@ BGS.forEach(([name,c],i)=>{
   bgBox.appendChild(b);
 });
 const log=document.getElementById('chatlog');
-let hist=JSON.parse(localStorage.getItem('serie-chat')||'[]');
+let hist=JSON.parse(localStorage.getItem('hiyori-chat')||'[]');
 function render(){log.innerHTML='';hist.forEach(m=>{const d=document.createElement('div');d.className='msg '+(m.who==='me'?'me':'her');d.textContent=m.text;log.appendChild(d)});log.scrollTop=log.scrollHeight}
 render();
-const REPLIES=['嗯，我聽著。','……是嗎。繼續說。','這種小事，也值得你煩惱？','茶涼了。我再倒一杯，你慢慢說。','活了千年，我學會一件事：先休息。','哼，年輕人。','……哦？有意思。','你這話，我可不愛聽。','睏了。你也早點休息。'];
+const REPLIES=['真的嗎真的嗎？快跟我說！','嘿嘿，我就知道你會這麼說。','嗯嗯，我有在聽喔！','哇～好厲害！','那我們等一下去吃點心慶祝吧！','你今天看起來心情不錯欸！','累了嗎？休息一下，我陪你聊天。','這個我懂！上次我也遇過一樣的事。','加油加油，你一定可以的！'];
 document.getElementById('chatform').onsubmit=e=>{
   e.preventDefault();
   const inp=document.getElementById('chatinput');const t=inp.value.trim();if(!t)return;inp.value='';
   hist.push({who:'me',text:t});
   const reply=REPLIES[Math.floor(Math.random()*REPLIES.length)];
-  setTimeout(()=>{hist.push({who:'her',text:reply});hist=hist.slice(-60);localStorage.setItem('serie-chat',JSON.stringify(hist));render();say(reply)},600);
+  setTimeout(()=>{hist.push({who:'her',text:reply});hist=hist.slice(-60);localStorage.setItem('hiyori-chat',JSON.stringify(hist));render();say(reply);if(model)model.motion('TapBody')},600);
   render();
 };
 </script></body></html>
