@@ -23,6 +23,14 @@ button:active{background:#c9a45c;color:#241a10}
 #dialogue b{color:#e8c87e}
 .row{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:12px}
 #motions button{min-height:44px;padding:10px 16px;touch-action:manipulation}
+#wardrobeBtn{min-height:44px;padding:10px 20px;font-weight:700}
+#wardrobe{display:none;background:rgba(20,14,30,.72);border:1px solid rgba(220,190,120,.35);border-radius:16px;padding:12px;margin-top:10px}
+#wardrobe.open{display:block}
+#wardrobe h3{font-size:13px;opacity:.85;margin:12px 0 2px}
+#wardrobe h3:first-child{margin-top:0}
+#wardrobe .row{justify-content:flex-start;margin-top:8px}
+#wardrobe button{min-height:44px;padding:10px 14px;touch-action:manipulation}
+#wardrobe button.swatch{padding-left:38px;background-size:30px 30px;background-repeat:no-repeat;background-position:5px center}
 h2{font-size:14px;opacity:.85;margin:20px 0 4px}
 #chatlog{display:flex;flex-direction:column;gap:8px;margin-top:8px;max-height:260px;overflow:auto}
 .msg{padding:9px 12px;border-radius:14px;max-width:85%;line-height:1.5}
@@ -43,14 +51,25 @@ h2{font-size:14px;opacity:.85;margin:20px 0 4px}
 <div id="stageWrap"><div id="stage"><div id="loading">Vivid 載入中…</div><div id="bubble"></div></div></div>
 <div id="dialogue"><b>Vivid</b><div id="line">嗨！我是 Vivid，今天也要閃閃發亮喔！</div></div>
 <h2>動作（點了馬上播）</h2><div class="row" id="motions"></div>
+<h2>更衣室</h2><div class="row" style="justify-content:flex-start"><button id="wardrobeBtn">更衣室（洋裝・木屐）</button></div>
+<div id="wardrobe">
+<h3>洋裝</h3><div class="row" id="dressRow"></div>
+<h3>鞋子</h3><div class="row" id="shoeRow"></div>
+<div id="getaOpts">
+<h3>木屐靴底（11 種）</h3><div class="row" id="soleRow"></div>
+<h3>木屐鼻緒（11 種）</h3><div class="row" id="hanaoRow"></div>
+</div>
+</div>
 <h2>背景</h2><div class="row" id="bgs" style="justify-content:flex-start"></div>
 <h2>聊天（靜態版）</h2>
 <div id="chatlog"></div>
 <form id="chatform"><input id="chatinput" placeholder="跟 Vivid 說話…" autocomplete="off"><button>送出</button></form>
 <p class="note">VRM 3D 模型：129 根骨骼即時動作（含手指）、表情與視線跟隨。移動手指或滑鼠，她會看著你；點她有反應，待機時會自己換動作。聊天為本機罐頭回覆（存在你的瀏覽器），沒有 AI 後端。<br>
 其他版本：<a href="hiyori.html">日和版</a>・<a href="serie.html">賽莉耶版</a>・<a href="video.html">影片版</a>・<a href="3d.html">3D版</a>・<a href="miara.html">Miara版</a><br>
-模型來源：BOOTH「【VRoid製オリジナル3Dモデル】-Vivid-」作者 日常文化.Online／旻，依作者授權使用（可商用・可修改，禁止再散布）。</p>
+模型來源：BOOTH「【VRoid製オリジナル3Dモデル】-Vivid-」作者 日常文化.Online／旻，依作者授權使用（可商用・可修改，禁止再散布）。<br>
+更衣室素材：木屐貼圖「121種下駄セット」作者 yomogimochi（BOOTH，免費・可商用・可改色加工）；聖誕洋裝貼圖「オフショルダーサンタワンピース4色セット」作者 ここなふぁくとりー／na-ya（BOOTH，免費・可修改，禁止再散布貼圖本身）。</p>
 </main>
+<script src="wardrobe-assets.js"></script>
 <script src="vivid-model-1.js"></script>
 <script src="vivid-model-2.js"></script>
 <script src="vivid-model-3.js"></script>
@@ -331,6 +350,148 @@ function currentPose(time){
   }
   return P();
 }
+
+const wardrobeState=Object.assign({dress:-1,shoe:'orig',sole:4,hanao:2},
+  JSON.parse(localStorage.getItem('vivid-wardrobe')||'{}'));
+const WA=window.WARDROBE_ASSETS||{soles:[],hanao:[],dresses:[]};
+let shoeMeshes=[],clothMeshes=[],getaGroups=[],origMaps=new Map(),dressTexCache={};
+const soleBoardMat=new THREE.MeshStandardMaterial({roughness:0.75});
+const soleMat=new THREE.MeshStandardMaterial({roughness:0.8});
+const hanaoMat=new THREE.MeshStandardMaterial({roughness:0.65});
+function loadTex(dataUri,rx,ry){
+  const t=new THREE.TextureLoader().load(dataUri);
+  t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  t.repeat.set(rx,ry);return t;
+}
+function buildGeta(sideX){
+  const g=new THREE.Group();
+  const w=0.105,l=0.235;
+  const shape=new THREE.Shape();
+  const hw=w/2,hl=l/2,r=0.035;
+  shape.moveTo(-hw+r,-hl);shape.lineTo(hw-r,-hl);shape.quadraticCurveTo(hw,-hl,hw,-hl+r);
+  shape.lineTo(hw,hl-r);shape.quadraticCurveTo(hw,hl,hw-r,hl);
+  shape.lineTo(-hw+r,hl);shape.quadraticCurveTo(-hw,hl,-hw,hl-r);
+  shape.lineTo(-hw,-hl+r);shape.quadraticCurveTo(-hw,-hl,-hw+r,-hl);
+  const boardGeo=new THREE.ExtrudeGeometry(shape,{depth:0.024,bevelEnabled:true,bevelThickness:0.003,bevelSize:0.003,bevelSegments:1});
+  boardGeo.rotateX(Math.PI/2);
+  const board=new THREE.Mesh(boardGeo,soleBoardMat);
+  board.position.y=0.058;board.castShadow=true;g.add(board);
+  for(const z of [0.068,-0.058]){
+    const tooth=new THREE.Mesh(new THREE.BoxGeometry(0.094,0.032,0.028),soleMat);
+    tooth.position.set(0,0.016,z);tooth.castShadow=true;g.add(tooth);
+  }
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(0.0085,0.0095,0.055,10),hanaoMat);
+  post.position.set(0,0.082,0.096);post.rotation.x=0.18;g.add(post);
+  for(const sx of [-1,1]){
+    const curve=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0,0.106,0.092),
+      new THREE.Vector3(sx*0.03,0.118,0.05),
+      new THREE.Vector3(sx*0.046,0.09,0.008),
+      new THREE.Vector3(sx*0.048,0.06,-0.008)]);
+    const strap=new THREE.Mesh(new THREE.TubeGeometry(curve,20,0.0095,8),hanaoMat);
+    strap.castShadow=true;g.add(strap);
+  }
+  g.position.set(sideX,0,0.027);
+  return g;
+}
+function setupWardrobeMeshes(){
+  shoeMeshes=[];clothMeshes=[];
+  vrm.scene.traverse(o=>{
+    if(!o.isMesh||!o.material)return;
+    const n=o.material.name||'';
+    if(n.includes('Shoes'))shoeMeshes.push(o);
+    if(n.includes('Tops')||n.includes('Bottoms_01_CLOTH_01')||n.includes('Onepiece'))clothMeshes.push(o);
+    if(o.material.map&&!origMaps.has(o.material))origMaps.set(o.material,o.material.map);
+  });
+  getaGroups=[buildGeta(0.073),buildGeta(-0.073)];
+  getaGroups.forEach((g,i)=>{
+    scene.add(g);scene.updateMatrixWorld(true);
+    const bone=bones[i===0?'leftFoot':'rightFoot'];
+    if(bone)bone.attach(g);
+  });
+}
+function dressTexture(mat,kind,dressIdx){
+  const key=kind+':'+dressIdx;
+  if(dressTexCache[key])return dressTexCache[key];
+  const orig=origMaps.get(mat);
+  const img=orig&&orig.image;
+  const W=Math.min(img&&img.width||1024,1024),H=Math.min(img&&img.height||1024,1024);
+  const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
+  const ctx=canvas.getContext('2d');
+  const pat=new Image();
+  const tex=new THREE.CanvasTexture(canvas);
+  if(orig){tex.flipY=orig.flipY;tex.wrapS=orig.wrapS;tex.wrapT=orig.wrapT;tex.colorSpace=orig.colorSpace}
+  pat.onload=()=>{
+    const src=kind==='tops'?[0.05,0.42,0.9,0.4]:[0,0.42,1,0.55];
+    ctx.drawImage(pat,src[0]*pat.width,src[1]*pat.height,src[2]*pat.width,src[3]*pat.height,0,0,W,H);
+    if(img){
+      ctx.globalCompositeOperation='multiply';
+      try{ctx.filter='grayscale(1) brightness(2.8)'}catch(e){}
+      ctx.drawImage(img,0,0,W,H);
+      try{ctx.filter='none'}catch(e){}
+      ctx.globalCompositeOperation='destination-in';
+      ctx.drawImage(img,0,0,W,H);
+      ctx.globalCompositeOperation='source-over';
+    }
+    tex.needsUpdate=true;
+  };
+  pat.src=WA.dresses[dressIdx].img;
+  dressTexCache[key]=tex;
+  return tex;
+}
+function applyWardrobe(announce){
+  localStorage.setItem('vivid-wardrobe',JSON.stringify(wardrobeState));
+  document.querySelectorAll('#dressRow button').forEach((b,i)=>b.classList.toggle('on',i===wardrobeState.dress+1));
+  document.querySelectorAll('#shoeRow button').forEach((b,i)=>b.classList.toggle('on',(i===0)===(wardrobeState.shoe==='orig')));
+  document.querySelectorAll('#soleRow button').forEach((b,i)=>b.classList.toggle('on',i===wardrobeState.sole));
+  document.querySelectorAll('#hanaoRow button').forEach((b,i)=>b.classList.toggle('on',i===wardrobeState.hanao));
+  document.getElementById('getaOpts').style.display=wardrobeState.shoe==='geta'?'':'none';
+  if(!vrm)return;
+  if(WA.soles[wardrobeState.sole]){
+    soleBoardMat.map=loadTex(WA.soles[wardrobeState.sole].img,1/0.105,1/0.235);
+    soleBoardMat.map.offset.set(0.5,0.5);soleBoardMat.needsUpdate=true;
+    soleMat.map=loadTex(WA.soles[wardrobeState.sole].img,1,1);soleMat.needsUpdate=true;
+  }
+  if(WA.hanao[wardrobeState.hanao]){
+    hanaoMat.map=loadTex(WA.hanao[wardrobeState.hanao].img,2,1);hanaoMat.needsUpdate=true;
+  }
+  const geta=wardrobeState.shoe==='geta';
+  shoeMeshes.forEach(m=>m.visible=!geta);
+  getaGroups.forEach(g=>g.visible=geta);
+  clothMeshes.forEach(m=>{
+    const n=m.material.name||'';
+    if(n.includes('Onepiece')){m.visible=wardrobeState.dress<0;return}
+    if(wardrobeState.dress>=0&&WA.dresses[wardrobeState.dress]){
+      m.material.map=dressTexture(m.material,n.includes('Tops')?'tops':'bottoms',wardrobeState.dress);
+    }else if(origMaps.has(m.material)){
+      m.material.map=origMaps.get(m.material);
+    }
+    m.material.needsUpdate=true;
+  });
+  if(announce)say(announce);
+}
+function wardrobeButton(row,label,img,onclick){
+  const b=document.createElement('button');b.textContent=label;
+  if(img){b.className='swatch';b.style.backgroundImage='url('+img+')'}
+  b.onclick=onclick;document.getElementById(row).appendChild(b);return b;
+}
+function buildWardrobeUI(){
+  wardrobeButton('dressRow','原本服裝',null,()=>{wardrobeState.dress=-1;applyWardrobe('換回原本的衣服啦！')});
+  WA.dresses.forEach((d,i)=>wardrobeButton('dressRow',d.name+'洋裝',d.img,
+    ()=>{wardrobeState.dress=i;applyWardrobe(d.name+'洋裝換好了，好看嗎？')}));
+  wardrobeButton('shoeRow','原本的鞋',null,()=>{wardrobeState.shoe='orig';applyWardrobe('換回原本的鞋子！')});
+  wardrobeButton('shoeRow','木屐',WA.soles[4]&&WA.soles[4].img,
+    ()=>{wardrobeState.shoe='geta';applyWardrobe('木屐喀噠喀噠，好有祭典的感覺！')});
+  WA.soles.forEach((s,i)=>wardrobeButton('soleRow',s.name,s.img,
+    ()=>{wardrobeState.sole=i;wardrobeState.shoe='geta';applyWardrobe('靴底換成'+s.name+'了！')}));
+  WA.hanao.forEach((s,i)=>wardrobeButton('hanaoRow',s.name,s.img,
+    ()=>{wardrobeState.hanao=i;wardrobeState.shoe='geta';applyWardrobe('鼻緒換成'+s.name+'，好搭！')}));
+  const panel=document.getElementById('wardrobe');
+  document.getElementById('wardrobeBtn').onclick=()=>panel.classList.toggle('open');
+  applyWardrobe();
+}
+buildWardrobeUI();
+
 async function init(){
   const bin=atob(window.VIVID_PARTS.join(""));
   const bytes=new Uint8Array(bin.length);
@@ -353,6 +514,8 @@ async function init(){
    .forEach(n=>{bones[n]=vrm.humanoid.getNormalizedBoneNode(n)});
   if(bones.hips)hipsBaseY=bones.hips.position.y;
   if(vrm.lookAt)vrm.lookAt.target=lookTarget;
+  setupWardrobeMeshes();
+  applyWardrobe();
   window.__vrm=vrm;
   loading.style.display='none';
   say('載入完成！移動手指看看，我會看著你喔！');
