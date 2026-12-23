@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>百瀨日和 Live2D 試作</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,"Noto Sans TC","PingFang TC",sans-serif;background:#17121f;color:#f3ead8;min-height:100dvh;touch-action:manipulation}
+main{position:relative;max-width:520px;margin:0 auto;padding:14px 14px 28px}
+h1{font-size:20px;margin:4px 0 2px}
+.sub{opacity:.75;font-size:13px;margin-bottom:10px}
+#stage{position:relative;width:100%;height:min(72dvh,640px);border-radius:20px;overflow:hidden;border:1px solid rgba(220,190,120,.45);background:radial-gradient(120% 90% at 50% 0%,#453463 0%,#2a2142 55%,#1a1429 100%);box-shadow:0 18px 44px rgba(0,0,0,.5)}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#msg{position:absolute;left:12px;right:12px;top:12px;background:rgba(20,14,30,.72);border:1px solid rgba(220,190,120,.35);border-radius:14px;padding:10px 12px;font-size:14px;pointer-events:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button{background:#3a2a52;color:#f3ead8;border:1px solid rgba(220,190,120,.4);border-radius:999px;padding:9px 15px;cursor:pointer;font:inherit;font-size:14.5px}
+button:active{background:#c9a45c;color:#241a10}
+.foot{opacity:.65;font-size:12px;margin-top:16px;line-height:1.7}
+.foot a{color:#e8cf9a}
+</style></head>
+<body>
+<main>
+<h1>百瀨日和 Live2D 試作</h1>
+<div class="sub">真 Live2D Cubism 模型：網格變形轉頭、頭髮物理、眨眼即時運算。移動手指或滑鼠，她的頭和眼睛會跟著看；點她身體觸發動作。</div>
+<div id="stage"><div id="msg">模型載入中…</div></div>
+<div class="row" id="motions"></div>
+<div class="foot">
+模型來源：Live2D 官方範例資料「百瀨日和（桃濑日和）」，依《無償提供素材使用許可協議》使用。<br>
+<a href="./">回賽莉耶的房間</a>
+</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/pixi.js@6.5.10/dist/browser/pixi.min.js"></script>
+<script src="https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pixi-live2d-display@0.4.0/dist/cubism4.min.js"></script>
+<script src="hiyori-model.js"></script>
+<script>
+const stage = document.getElementById('stage');
+const msg = document.getElementById('msg');
+const app = new PIXI.Application({
+  width: stage.clientWidth, height: stage.clientHeight,
+  backgroundAlpha: 0, antialias: true,
+  resolution: Math.min(window.devicePixelRatio || 1, 2), autoDensity: true
+});
+stage.appendChild(app.view);
+
+function b64Blob(b64, type) {
+  const bin = atob(b64), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], {type});
+}
+const mime = p => p.endsWith('.png') ? 'image/png' : 'application/octet-stream';
+const blobs = {};
+for (const [path, b64] of Object.entries(window.HIYORI_FILES)) {
+  blobs[path] = URL.createObjectURL(b64Blob(b64, mime(path)));
+}
+
+let model = null;
+async function init() {
+  const settings = new PIXI.live2d.Cubism4ModelSettings(
+    Object.assign({url: location.href}, window.HIYORI_SETTINGS));
+  settings.resolveURL = file => blobs[file] || file;
+  model = await PIXI.live2d.Live2DModel.from(settings, {autoInteract: false});
+  app.stage.addChild(model);
+  fit();
+  msg.textContent = '載入完成，移動手指看看她的視線，點她試試。';
+  buildButtons();
+}
+function fit() {
+  if (!model) return;
+  const w = stage.clientWidth, h = stage.clientHeight;
+  app.renderer.resize(w, h);
+  const s = Math.min(w / model.internalModel.width, h / model.internalModel.height) * 1.05;
+  model.scale.set(s);
+  model.x = w / 2;
+  model.y = h / 2;
+  model.anchor.set(0.5, 0.5);
+}
+window.addEventListener('resize', fit);
+
+function focusAt(clientX, clientY) {
+  if (!model) return;
+  const r = stage.getBoundingClientRect();
+  model.focus(clientX - r.left, clientY - r.top);
+}
+stage.addEventListener('pointermove', e => focusAt(e.clientX, e.clientY));
+stage.addEventListener('pointerdown', e => {
+  focusAt(e.clientX, e.clientY);
+  if (model) { model.motion('TapBody'); msg.textContent = 'TapBody 動作觸發'; }
+});
+
+function buildButtons() {
+  const box = document.getElementById('motions');
+  const idleCount = window.HIYORI_SETTINGS.FileReferences.Motions.Idle.length;
+  for (let i = 0; i < idleCount; i++) {
+    const b = document.createElement('button');
+    b.textContent = '待機動作 ' + (i + 1);
+    b.onclick = () => { model.motion('Idle', i); msg.textContent = 'Idle ' + (i + 1); };
+    box.appendChild(b);
+  }
+  const tap = document.createElement('button');
+  tap.textContent = '點擊動作';
+  tap.onclick = () => { model.motion('TapBody'); msg.textContent = 'TapBody 動作觸發'; };
+  box.appendChild(tap);
+}
+init().catch(err => { msg.textContent = '載入失敗：' + err.message; });
+</script>
+</body></html>
