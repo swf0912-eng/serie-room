@@ -54,6 +54,8 @@ h2{font-size:14px;opacity:.85;margin:20px 0 4px}
 <h2>更衣室</h2><div class="row" style="justify-content:flex-start"><button id="wardrobeBtn">更衣室（洋裝・木屐）</button></div>
 <div id="wardrobe">
 <h3>洋裝</h3><div class="row" id="dressRow"></div>
+<h3>襪子</h3><div class="row" id="sockRow"></div>
+<div class="row" id="sockColorRow"></div>
 <h3>鞋子</h3><div class="row" id="shoeRow"></div>
 <div id="getaOpts">
 <h3>木屐靴底（11 種）</h3><div class="row" id="soleRow"></div>
@@ -67,7 +69,7 @@ h2{font-size:14px;opacity:.85;margin:20px 0 4px}
 <p class="note">VRM 3D 模型：129 根骨骼即時動作（含手指）、表情與視線跟隨。移動手指或滑鼠，她會看著你；點她有反應，待機時會自己換動作。聊天為本機罐頭回覆（存在你的瀏覽器），沒有 AI 後端。<br>
 其他版本：<a href="hiyori.html">日和版</a>・<a href="serie.html">賽莉耶版</a>・<a href="video.html">影片版</a>・<a href="3d.html">3D版</a>・<a href="miara.html">Miara版</a><br>
 模型來源：BOOTH「【VRoid製オリジナル3Dモデル】-Vivid-」作者 日常文化.Online／旻，依作者授權使用（可商用・可修改，禁止再散布）。<br>
-更衣室素材：木屐貼圖「121種下駄セット」作者 yomogimochi（BOOTH，免費・可商用・可改色加工）；聖誕洋裝貼圖「オフショルダーサンタワンピース4色セット」作者 ここなふぁくとりー／na-ya（BOOTH，免費・可修改，禁止再散布貼圖本身）。</p>
+更衣室素材：木屐貼圖「121種下駄セット」作者 yomogimochi（BOOTH，免費・可商用・可改色加工）；聖誕洋裝貼圖「オフショルダーサンタワンピース4色セット」作者 ここなふぁくとりー／na-ya（BOOTH，免費・可修改，禁止再散布貼圖本身）；襪子貼圖「Unisex Socks Set」作者 NicorinSHOP（BOOTH，免費・可商用，禁止再散布）。</p>
 </main>
 <script src="wardrobe-assets.js"></script>
 <script src="vivid-model-1.js"></script>
@@ -351,10 +353,10 @@ function currentPose(time){
   return P();
 }
 
-const wardrobeState=Object.assign({dress:-1,shoe:'orig',sole:4,hanao:2},
+const wardrobeState=Object.assign({dress:-1,shoe:'orig',sole:4,hanao:2,socks:-1,sockColor:0},
   JSON.parse(localStorage.getItem('vivid-wardrobe')||'{}'));
 const WA=window.WARDROBE_ASSETS||{soles:[],hanao:[],dresses:[]};
-let shoeMeshes=[],clothMeshes=[],getaGroups=[],origMaps=new Map(),dressTexCache={};
+let shoeMeshes=[],clothMeshes=[],getaGroups=[],bodyMeshes=[],origMaps=new Map(),dressTexCache={},sockTexCache={};
 const soleBoardMat=new THREE.MeshStandardMaterial({roughness:0.75});
 const soleMat=new THREE.MeshStandardMaterial({roughness:0.8});
 const hanaoMat=new THREE.MeshStandardMaterial({roughness:0.65});
@@ -401,6 +403,7 @@ function setupWardrobeMeshes(){
     const n=o.material.name||'';
     if(n.includes('Shoes'))shoeMeshes.push(o);
     if(n.includes('Tops')||n.includes('Bottoms_01_CLOTH_01')||n.includes('Onepiece'))clothMeshes.push(o);
+    if(n.includes('Body_00_SKIN'))bodyMeshes.push(o);
     if(o.material.map&&!origMaps.has(o.material))origMaps.set(o.material,o.material.map);
   });
   getaGroups=[buildGeta(0.073),buildGeta(-0.073)];
@@ -439,10 +442,40 @@ function dressTexture(mat,kind,dressIdx){
   dressTexCache[key]=tex;
   return tex;
 }
+
+function sockTexture(mat){
+  const key=wardrobeState.socks+':'+wardrobeState.sockColor;
+  if(sockTexCache[key])return sockTexCache[key];
+  const orig=origMaps.get(mat),img=orig&&orig.image;
+  const W=Math.min(img&&img.width||1024,1024),H=Math.min(img&&img.height||1024,1024);
+  const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
+  const ctx=canvas.getContext('2d');
+  const tex=new THREE.CanvasTexture(canvas);
+  if(orig){tex.flipY=orig.flipY;tex.wrapS=orig.wrapS;tex.wrapT=orig.wrapT;tex.colorSpace=orig.colorSpace}
+  const pat=new Image();
+  pat.onload=()=>{
+    if(img)ctx.drawImage(img,0,0,W,H);
+    const tint=document.createElement('canvas');tint.width=W;tint.height=H;
+    const tctx=tint.getContext('2d');
+    tctx.drawImage(pat,0,0,W,H);
+    tctx.globalCompositeOperation='multiply';
+    tctx.fillStyle=(WA.sockColors[wardrobeState.sockColor]||{}).hex||'#ffffff';
+    tctx.fillRect(0,0,W,H);
+    tctx.globalCompositeOperation='destination-in';
+    tctx.drawImage(pat,0,0,W,H);
+    ctx.drawImage(tint,0,0);
+    tex.needsUpdate=true;
+  };
+  pat.src=WA.socks[wardrobeState.socks].img;
+  sockTexCache[key]=tex;
+  return tex;
+}
 function applyWardrobe(announce){
   localStorage.setItem('vivid-wardrobe',JSON.stringify(wardrobeState));
   document.querySelectorAll('#dressRow button').forEach((b,i)=>b.classList.toggle('on',i===wardrobeState.dress+1));
   document.querySelectorAll('#shoeRow button').forEach((b,i)=>b.classList.toggle('on',(i===0)===(wardrobeState.shoe==='orig')));
+  document.querySelectorAll('#sockRow button').forEach((b,i)=>b.classList.toggle('on',i===wardrobeState.socks+1));
+  document.querySelectorAll('#sockColorRow button').forEach((b,i)=>b.classList.toggle('on',i===wardrobeState.sockColor));
   document.querySelectorAll('#soleRow button').forEach((b,i)=>b.classList.toggle('on',i===wardrobeState.sole));
   document.querySelectorAll('#hanaoRow button').forEach((b,i)=>b.classList.toggle('on',i===wardrobeState.hanao));
   document.getElementById('getaOpts').style.display=wardrobeState.shoe==='geta'?'':'none';
@@ -468,6 +501,14 @@ function applyWardrobe(announce){
     }
     m.material.needsUpdate=true;
   });
+  bodyMeshes.forEach(m=>{
+    if(wardrobeState.socks>=0&&WA.socks&&WA.socks[wardrobeState.socks]){
+      m.material.map=sockTexture(m.material);
+    }else if(origMaps.has(m.material)){
+      m.material.map=origMaps.get(m.material);
+    }
+    m.material.needsUpdate=true;
+  });
   if(announce)say(announce);
 }
 function wardrobeButton(row,label,img,onclick){
@@ -479,6 +520,11 @@ function buildWardrobeUI(){
   wardrobeButton('dressRow','原本服裝',null,()=>{wardrobeState.dress=-1;applyWardrobe('換回原本的衣服啦！')});
   WA.dresses.forEach((d,i)=>wardrobeButton('dressRow',d.name+'洋裝',d.img,
     ()=>{wardrobeState.dress=i;applyWardrobe(d.name+'洋裝換好了，好看嗎？')}));
+  wardrobeButton('sockRow','不穿襪子',null,()=>{wardrobeState.socks=-1;applyWardrobe('襪子脫掉啦，腳趾自由！')});
+  (WA.socks||[]).forEach((s,i)=>wardrobeButton('sockRow',s.name,s.img,
+    ()=>{wardrobeState.socks=i;applyWardrobe(s.name+'穿好了！')}));
+  (WA.sockColors||[]).forEach((c,i)=>wardrobeButton('sockColorRow',c.name+'色',null,
+    ()=>{wardrobeState.sockColor=i;if(wardrobeState.socks<0)wardrobeState.socks=1;applyWardrobe(c.name+'色襪子，搭配看看！')}));
   wardrobeButton('shoeRow','原本的鞋',null,()=>{wardrobeState.shoe='orig';applyWardrobe('換回原本的鞋子！')});
   wardrobeButton('shoeRow','木屐',WA.soles[4]&&WA.soles[4].img,
     ()=>{wardrobeState.shoe='geta';applyWardrobe('木屐喀噠喀噠，好有祭典的感覺！')});
