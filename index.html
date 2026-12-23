@@ -4,16 +4,25 @@
 <title>賽莉耶的房間</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,"Noto Sans TC",sans-serif;background:#17121f;color:#f3ead8;min-height:100dvh}
-#bg{position:fixed;inset:0;transition:background .6s;background:radial-gradient(circle at 50% 20%,#4a3566,#17121f 70%)}
-main{position:relative;max-width:520px;margin:0 auto;padding:14px 14px 28px}
+#bg{position:fixed;inset:-40px;transition:background .6s;background:radial-gradient(circle at 50% 20%,#4a3566,#17121f 70%)}
+main{position:relative;max-width:520px;margin:0 auto;padding:14px 14px 28px;perspective:900px}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .card{background:rgba(20,14,30,.72);border:1px solid rgba(220,190,120,.35);border-radius:16px;padding:12px;backdrop-filter:blur(6px)}
 #clock{font-size:30px;font-weight:700}#date{opacity:.8;font-size:13px}
 button{background:#3a2a52;color:#f3ead8;border:1px solid rgba(220,190,120,.4);border-radius:999px;padding:7px 13px;cursor:pointer}
 button.on{background:#c9a45c;color:#241a10;font-weight:700}
-#stage{position:relative;margin:14px auto 0;width:min(100%,420px);aspect-ratio:9/16;border-radius:20px;overflow:hidden;border:1px solid rgba(220,190,120,.45);background:#000}
+#stage{position:relative;margin:14px auto 0;width:min(100%,420px);aspect-ratio:9/16;border-radius:20px;overflow:hidden;border:1px solid rgba(220,190,120,.45);background:#000;touch-action:pan-y;box-shadow:0 18px 44px rgba(0,0,0,.5)}
+#far{position:absolute;inset:-38px;background:radial-gradient(circle at 50% 18%,#4a3566,#17121f 72%);pointer-events:none}
+#vidwrap{position:absolute;inset:-16px}
 #stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 360ms ease}
 #stage video.show{opacity:1}
+#fore{position:absolute;inset:-26px;pointer-events:none}
+#fore i{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(255,236,190,.95),rgba(255,236,190,0) 70%);animation:drift linear infinite}
+@keyframes drift{0%{transform:translate3d(0,10px,0);opacity:0}18%{opacity:.85}82%{opacity:.7}100%{transform:translate3d(6px,-34px,0);opacity:0}}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 58%,rgba(8,4,16,.42) 100%)}
+#glare{position:absolute;inset:-26px;pointer-events:none;background:linear-gradient(115deg,transparent 42%,rgba(255,244,214,.10) 50%,transparent 58%)}
+body.p25 #bg,body.p25 #stage,body.p25 #far,body.p25 #vidwrap,body.p25 #fore,body.p25 #glare{will-change:transform}
+#stage.off #fore,#stage.off #glare{display:none}
 #dialogue{margin:12px auto 0;width:min(100%,420px);background:rgba(20,14,30,.78);border:1px solid rgba(220,190,120,.35);border-radius:16px;padding:13px 15px;cursor:pointer;min-height:58px}
 #dialogue b{color:#e8c87e}
 .row{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:12px}
@@ -29,7 +38,8 @@ h2{font-size:14px;opacity:.85;margin:20px 0 4px}
  <div class="card"><div id="weather">天氣載入中…</div>
  <div style="margin-top:8px"><button id="w-tp" class="on">台北</button> <button id="w-kh">高雄</button></div></div>
 </div>
-<div id="stage"><video id="v0" muted loop playsinline autoplay></video><video id="v1" muted loop playsinline></video></div>
+<div id="stage"><div id="far"></div><div id="vidwrap"><video id="v0" muted loop playsinline autoplay></video><video id="v1" muted loop playsinline></video></div><div id="fore"></div><div id="vig"></div><div id="glare"></div></div>
+<div class="row"><button id="p25toggle" class="on">2.5D 視差：開</button></div>
 <div id="dialogue"><b>賽莉耶</b><div id="line">……來了嗎。坐吧，茶還熱著。</div></div>
 <div class="row" id="actions"></div>
 <h2>背景</h2><div class="row" id="bgs" style="justify-content:flex-start"></div>
@@ -70,7 +80,7 @@ weather('台北',25.03,121.56);
 const BGS=[['魔法圖書館','#4a3566'],['彩繪玻璃廳','#6b4a2f'],['森林小屋','#2f5233'],['星辰塔','#232a52'],['雪地溫泉','#5a6b7a'],['舊書店','#54402a'],['庭園涼亭','#3d5a44'],['月夜湖畔','#26355c'],['魔法工坊','#5c2e3e'],['雲端圖書館','#7a86a8']];
 const bgBox=document.getElementById('bgs');
 BGS.forEach(([name,c],i)=>{const b=document.createElement('button');b.textContent=name;if(i===0)b.classList.add('on');
-b.onclick=()=>{document.getElementById('bg').style.background=`radial-gradient(circle at 50% 20%,${c},#17121f 70%)`;bgBox.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on')};bgBox.appendChild(b)});
+b.onclick=()=>{document.getElementById('bg').style.background=`radial-gradient(circle at 50% 20%,${c},#17121f 70%)`;document.getElementById('far').style.background=`radial-gradient(circle at 50% 18%,${c},#17121f 72%)`;bgBox.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on')};bgBox.appendChild(b)});
 // local canned chat
 const log=document.getElementById('chatlog');
 let hist=JSON.parse(localStorage.getItem('serie-chat')||'[]');
@@ -81,4 +91,58 @@ document.getElementById('chatform').onsubmit=e=>{e.preventDefault();const inp=do
 hist.push({who:'me',text:t});const [reply,act]=REPLIES[Math.floor(Math.random()*REPLIES.length)];
 setTimeout(()=>{hist.push({who:'her',text:reply});hist=hist.slice(-60);localStorage.setItem('serie-chat',JSON.stringify(hist));render();play(act);document.getElementById('line').textContent=reply},600);
 render()};
+// 2.5D parallax: drag / mouse only, transform-only, rAF-throttled
+(function(){
+const stage=document.getElementById('stage'),far=document.getElementById('far'),
+vid=document.getElementById('vidwrap'),fore=document.getElementById('fore'),
+glare=document.getElementById('glare'),bg=document.getElementById('bg'),
+toggle=document.getElementById('p25toggle');
+for(let i=0;i<22;i++){const d=document.createElement('i');const s=3+Math.random()*7;
+d.style.width=d.style.height=s+'px';d.style.left=(Math.random()*100)+'%';
+d.style.top=(Math.random()*100)+'%';d.style.animationDuration=(7+Math.random()*9)+'s';
+d.style.animationDelay=(-Math.random()*12)+'s';fore.appendChild(d)}
+let on=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let tx=0,ty=0,cx=0,cy=0,raf=0,dragging=false;
+function apply(){
+  bg.style.transform=`translate3d(${cx*-12}px,${cy*-12}px,0)`;
+  far.style.transform=`translate3d(${cx*-20}px,${cy*-20}px,0)`;
+  vid.style.transform=`translate3d(${cx*10}px,${cy*10}px,0)`;
+  fore.style.transform=`translate3d(${cx*16}px,${cy*16}px,0)`;
+  glare.style.transform=`translate3d(${cx*22}px,${cy*10}px,0)`;
+  stage.style.transform=`rotateY(${cx*2.4}deg) rotateX(${cy*-2.4}deg)`;
+}
+function loop(){
+  raf=0;if(!on)return;
+  cx+=(tx-cx)*.08;cy+=(ty-cy)*.08;apply();
+  if(Math.abs(tx-cx)>.001||Math.abs(ty-cy)>.001)raf=requestAnimationFrame(loop);
+  else{cx=tx;cy=ty;apply()}
+}
+function kick(){if(on&&!raf)raf=requestAnimationFrame(loop)}
+function setTarget(e){
+  const r=stage.getBoundingClientRect();
+  tx=Math.max(-1,Math.min(1,((e.clientX-r.left)/r.width)*2-1));
+  ty=Math.max(-1,Math.min(1,((e.clientY-r.top)/r.height)*2-1));
+  kick();
+}
+stage.addEventListener('pointermove',e=>{
+  if(e.pointerType==='mouse'||dragging)setTarget(e);
+});
+stage.addEventListener('pointerdown',e=>{dragging=true;setTarget(e)});
+window.addEventListener('pointerup',()=>{dragging=false});
+window.addEventListener('pointercancel',()=>{dragging=false});
+stage.addEventListener('pointerleave',e=>{
+  if(e.pointerType==='mouse'){tx=0;ty=0;kick()}
+});
+function syncToggle(){
+  toggle.textContent='2.5D 視差：'+(on?'開':'關');
+  toggle.classList.toggle('on',on);
+  document.body.classList.toggle('p25',on);
+  stage.classList.toggle('off',!on);
+  if(!on){tx=ty=cx=cy=0;
+    [bg,far,vid,fore,glare,stage].forEach(el=>el.style.transform='');
+    if(raf)cancelAnimationFrame(raf);raf=0;}
+}
+toggle.onclick=()=>{on=!on;syncToggle();kick()};
+syncToggle();
+})();
 </script></body></html>
