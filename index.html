@@ -1,28 +1,30 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>賽莉耶的房間</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Noto Sans TC",sans-serif;background:#17121f;color:#f3ead8;min-height:100dvh}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,"Noto Sans TC","PingFang TC",sans-serif;background:#17121f;color:#f3ead8;min-height:100dvh;touch-action:manipulation}
 #bg{position:fixed;inset:-40px;transition:background .6s;background:radial-gradient(circle at 50% 20%,#4a3566,#17121f 70%)}
-main{position:relative;max-width:520px;margin:0 auto;padding:14px 14px 28px;perspective:900px}
+main{position:relative;max-width:520px;margin:0 auto;padding:14px 14px 28px}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .card{background:rgba(20,14,30,.72);border:1px solid rgba(220,190,120,.35);border-radius:16px;padding:12px;backdrop-filter:blur(6px)}
 #clock{font-size:30px;font-weight:700}#date{opacity:.8;font-size:13px}
-button{background:#3a2a52;color:#f3ead8;border:1px solid rgba(220,190,120,.4);border-radius:999px;padding:7px 13px;cursor:pointer}
+button{background:#3a2a52;color:#f3ead8;border:1px solid rgba(220,190,120,.4);border-radius:999px;padding:9px 15px;cursor:pointer;font:inherit;font-size:14.5px}
 button.on{background:#c9a45c;color:#241a10;font-weight:700}
-#stage{position:relative;margin:14px auto 0;width:min(100%,420px);aspect-ratio:9/16;border-radius:20px;overflow:hidden;border:1px solid rgba(220,190,120,.45);background:#000;touch-action:pan-y;box-shadow:0 18px 44px rgba(0,0,0,.5)}
-#far{position:absolute;inset:-38px;background:radial-gradient(circle at 50% 18%,#4a3566,#17121f 72%);pointer-events:none}
-#vidwrap{position:absolute;inset:-16px}
-#stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 360ms ease}
-#stage video.show{opacity:1}
-#fore{position:absolute;inset:-26px;pointer-events:none}
-#fore i{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(255,236,190,.95),rgba(255,236,190,0) 70%);animation:drift linear infinite}
-@keyframes drift{0%{transform:translate3d(0,10px,0);opacity:0}18%{opacity:.85}82%{opacity:.7}100%{transform:translate3d(6px,-34px,0);opacity:0}}
-#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 58%,rgba(8,4,16,.42) 100%)}
-#glare{position:absolute;inset:-26px;pointer-events:none;background:linear-gradient(115deg,transparent 42%,rgba(255,244,214,.10) 50%,transparent 58%)}
-body.p25 #bg,body.p25 #stage,body.p25 #far,body.p25 #vidwrap,body.p25 #fore,body.p25 #glare{will-change:transform}
-#stage.off #fore,#stage.off #glare{display:none}
+button:disabled{opacity:.55}
+#stageWrap{position:relative;margin:14px auto 0;width:min(94vw,400px)}
+#stage{position:relative;width:100%;aspect-ratio:576/1383;max-height:72dvh;margin:0 auto;cursor:pointer;user-select:none;-webkit-user-select:none;border-radius:20px;overflow:hidden;border:1px solid rgba(220,190,120,.45);background:radial-gradient(120% 90% at 50% 0%,#453463 0%,#2a2142 55%,#1a1429 100%);box-shadow:0 18px 44px rgba(0,0,0,.5);transition:background .6s}
+@media (max-height:820px){#stage{width:auto;height:72dvh}}
+.layer{position:absolute;inset:0;will-change:transform,opacity;pointer-events:none}
+.layer img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fade{transition:opacity .45s ease}
+#shadow{position:absolute;left:18%;right:18%;bottom:1.2%;height:3.2%;background:radial-gradient(50% 50% at 50% 50%,rgba(0,0,0,.5),rgba(0,0,0,0) 70%);border-radius:50%;pointer-events:none}
+.lid{position:absolute;width:8.3%;height:1.55%;top:11.05%;background:#fdf0e2;border-radius:0 0 50% 50%/0 0 100% 100%;border-bottom:2px solid rgba(90,60,40,.55);transform:scaleY(0);transform-origin:50% 0%;transition:transform 65ms ease-in}
+.lid.blink{transform:scaleY(1.15)}
+#lidL{left:36%}#lidR{left:55.1%}
+#bubble{position:absolute;top:4%;right:2%;max-width:62%;background:rgba(255,250,238,.95);color:#4a3a28;font-size:14px;line-height:1.45;padding:9px 13px;border-radius:14px;border-bottom-left-radius:4px;opacity:0;transform:translateY(6px);transition:opacity .25s ease,transform .25s ease;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.35);z-index:9}
+#bubble.show{opacity:1;transform:translateY(0)}
 #dialogue{margin:12px auto 0;width:min(100%,420px);background:rgba(20,14,30,.78);border:1px solid rgba(220,190,120,.35);border-radius:16px;padding:13px 15px;cursor:pointer;min-height:58px}
 #dialogue b{color:#e8c87e}
 .row{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:12px}
@@ -30,119 +32,184 @@ h2{font-size:14px;opacity:.85;margin:20px 0 4px}
 #chatlog{display:flex;flex-direction:column;gap:8px;margin-top:8px;max-height:260px;overflow:auto}
 .msg{padding:9px 12px;border-radius:14px;max-width:85%;line-height:1.5}
 .me{align-self:flex-end;background:#5b437f}.her{align-self:flex-start;background:rgba(20,14,30,.85);border:1px solid rgba(220,190,120,.3)}
-#chatform{display:flex;gap:8px;margin-top:10px}#chatinput{flex:1;border-radius:999px;border:1px solid rgba(220,190,120,.4);background:rgba(20,14,30,.8);color:#f3ead8;padding:10px 14px}
+#chatform{display:flex;gap:8px;margin-top:10px}#chatinput{flex:1;border-radius:999px;border:1px solid rgba(220,190,120,.4);background:rgba(20,14,30,.8);color:#f3ead8;padding:10px 14px;font-size:16px}
 .note{font-size:12px;opacity:.65;line-height:1.6;margin-top:14px}
+.note a{color:#e8c87e}
 </style></head><body><div id="bg"></div><main>
 <div class="cards">
  <div class="card"><div id="clock">--:--</div><div id="date"></div></div>
  <div class="card"><div id="weather">天氣載入中…</div>
  <div style="margin-top:8px"><button id="w-tp" class="on">台北</button> <button id="w-kh">高雄</button></div></div>
 </div>
-<div id="stage"><div id="far"></div><div id="vidwrap"><video id="v0" muted loop playsinline autoplay></video><video id="v1" muted loop playsinline></video></div><div id="fore"></div><div id="vig"></div><div id="glare"></div></div>
-<div class="row"><button id="p25toggle" class="on">2.5D 視差：開</button></div>
+<div id="stageWrap"><div id="stage">
+ <div id="shadow"></div>
+ <div class="layer" id="backWrap"><img id="backA" class="fade" alt=""><img id="backB" class="fade" alt="" style="opacity:0"></div>
+ <div class="layer" id="bodyWrap"><img id="bodyA" class="fade" alt=""><img id="bodyB" class="fade" alt="" style="opacity:0"></div>
+ <div class="layer" id="braidL"><img id="imgBraidL" alt=""></div>
+ <div class="layer" id="braidR"><img id="imgBraidR" alt=""></div>
+ <div class="layer" id="headWrap"><img id="imgHead" alt="賽莉耶"><div class="lid" id="lidL"></div><div class="lid" id="lidR"></div><img id="sunglasses" class="fade" alt="" style="opacity:0"></div>
+ <div id="bubble"></div>
+</div></div>
+<h2 style="text-align:center">服裝</h2>
+<div class="row" id="outfits"></div>
 <div id="dialogue"><b>賽莉耶</b><div id="line">……來了嗎。坐吧，茶還熱著。</div></div>
-<div class="row" id="actions"></div>
 <h2>背景</h2><div class="row" id="bgs" style="justify-content:flex-start"></div>
 <h2>聊天（靜態版）</h2>
 <div id="chatlog"></div>
 <form id="chatform"><input id="chatinput" placeholder="跟賽莉耶說話…" autocomplete="off"><button>送出</button></form>
-<p class="note">GitHub Pages 靜態版：影片動作、時鐘、天氣、背景、台詞可用；聊天為本機罐頭回覆（存在你的瀏覽器），沒有 AI 後端、沒有每日個人資料同步。完整版請用 Muse 裡的「賽莉耶的房間」空間。</p>
+<p class="note">Live2D 風格即時版：呼吸、眨眼、視線跟隨、換裝都是即時運算。移動滑鼠或手指拖曳，她會看著你；點她有反應。原本的 16 支動作影片版在 <a href="video.html">影片版</a>。聊天為本機罐頭回覆（存在你的瀏覽器），沒有 AI 後端。</p>
 </main>
-<script src="videos.js"></script>
+<script src="assets-core.js"></script>
 <script>
-const ACTIONS=[['idle','待機'],['reading','翻書'],['tea','喝茶'],['leg-swap','換腳翹'],['waving','揮手'],['chin-rest','托腮'],['nodding','點頭'],['head-shake','搖頭'],['smile','微笑'],['yawning','打哈欠'],['stretch','伸懶腰'],['contempt','輕蔑一瞥'],['surprise','驚訝'],['frown','皺眉'],['sleepy','想睡'],['toe-wiggle','腳趾晃']];
-const LINES={idle:['……來了嗎。坐吧，茶還熱著。','千年了，能讓我抬頭的人不多。你算一個。','書看到一半，別吵。……算了，說吧。'],reading:['這本書，我三百年前就讀過了。','知識不會背叛人，人會。'],tea:['茶要趁熱。人也是。','苦嗎？這才是茶的味道。'],waving:['嗯，看見你了。','揮手這種事，年輕人喜歡。'],smile:['……別誤會，我只是想起一件舊事。','偶爾笑一下，也無妨。'],contempt:['哼。','這種程度，也敢在我面前說？'],yawning:['活得太久，連哈欠都變慢了。'],stretch:['坐久了，骨頭都生鏽了。'],nodding:['嗯，說得有理。'],['head-shake']:['不。想清楚再說。'],['chin-rest']:['我在想，你還能陪我多久。'],['leg-swap']:['換個姿勢，換個心情。'],surprise:['……哦？這倒是出乎意料。','千年了，還能讓我驚訝，你不簡單。'],frown:['眉頭皺起來，通常是有人說了蠢話。','……再說一次，我沒聽清。'],sleepy:['眼皮有點重。千年的人，也會睏。','先讓我瞇一下，就一下。'],['toe-wiggle']:['腳趾晃晃，是心情好的意思。別告訴別人。','無聊的時候，腳趾先動。']};
-let cur=0,current='idle';
-const vids=[document.getElementById('v0'),document.getElementById('v1')];
-function play(name){
-  if(name===current&&vids[cur].src)return;
-  const next=1-cur,nv=vids[next],ov=vids[cur];
-  nv.src=window.SERIE_VIDEOS[name];nv.currentTime=0;
-  const show=()=>{nv.classList.add('show');setTimeout(()=>{ov.classList.remove('show');ov.pause()},380);cur=next;current=name};
-  nv.play().then(()=>{if(nv.requestVideoFrameCallback)nv.requestVideoFrameCallback(show);else show()}).catch(show);
-  document.querySelectorAll('#actions button').forEach(b=>b.classList.toggle('on',b.dataset.a===name));
+const OUTFITS=[
+ ['classic','經典長袍','還是這身自在。'],
+ ['summer','夏日休閒','夏天的衣服。……別盯著看。'],
+ ['archmage','大魔法使','大魔法使的禮服。千年來，也只穿過幾次。'],
+ ['gown','酒紅晚禮服','晚宴？……我可不跳舞。'],
+ ['winter','冬日毛衣','冷嗎？……圍巾分你一半也不是不行。'],
+ ['kimono','和服','異國的衣服，穿起來倒也端莊。']
+];
+const stage=document.getElementById('stage'),backWrap=document.getElementById('backWrap'),
+bodyWrap=document.getElementById('bodyWrap'),headWrap=document.getElementById('headWrap'),
+braidL=document.getElementById('braidL'),braidR=document.getElementById('braidR'),
+shadow=document.getElementById('shadow'),bubble=document.getElementById('bubble'),
+lineEl=document.getElementById('line');
+headWrap.style.transformOrigin='50% 16.8%';
+bodyWrap.style.transformOrigin='50% 96%';
+backWrap.style.transformOrigin='50% 96%';
+braidL.style.transformOrigin='33.1% 10.6%';
+braidR.style.transformOrigin='64.8% 10.6%';
+document.getElementById('imgHead').src=window.L2D_CORE.head;
+document.getElementById('imgBraidL').src=window.L2D_CORE['braid-l'];
+document.getElementById('imgBraidR').src=window.L2D_CORE['braid-r'];
+document.getElementById('sunglasses').src=window.L2D_CORE.sunglasses;
+const backs=[document.getElementById('backA'),document.getElementById('backB')];
+const bodies=[document.getElementById('bodyA'),document.getElementById('bodyB')];
+backs[0].src=window.L2D_CORE['classic-back'];
+bodies[0].src=window.L2D_CORE['classic-body'];
+let curLayer=0,curOutfit='classic';
+const loaded={classic:true};
+function loadOutfit(name){
+  return new Promise((resolve,reject)=>{
+    if(loaded[name])return resolve();
+    const s=document.createElement('script');
+    s.src='assets-'+name+'.js';
+    s.onload=()=>{loaded[name]=true;resolve()};
+    s.onerror=reject;
+    document.head.appendChild(s);
+  });
 }
-const actBox=document.getElementById('actions');
-ACTIONS.forEach(([k,label])=>{const b=document.createElement('button');b.textContent=label;b.dataset.a=k;b.onclick=()=>{play(k);say(k)};actBox.appendChild(b)});
-function say(k){const arr=LINES[k]||LINES.idle;document.getElementById('line').textContent=arr[Math.floor(Math.random()*arr.length)]}
-document.getElementById('dialogue').onclick=()=>{const ks=ACTIONS.map(a=>a[0]);const k=ks[Math.floor(Math.random()*ks.length)];play(k);say(k)};
-setInterval(()=>{if(Math.random()<.5){const ks=['idle','tea','reading','leg-swap','chin-rest','smile','toe-wiggle','sleepy'];play(ks[Math.floor(Math.random()*ks.length)])}},14000);
-play('idle');
+let bubbleTimer=0;
+function say(text){
+  lineEl.textContent=text;
+  bubble.textContent=text;
+  bubble.classList.add('show');
+  clearTimeout(bubbleTimer);
+  bubbleTimer=setTimeout(()=>bubble.classList.remove('show'),2600);
+}
+const outfitBox=document.getElementById('outfits');
+OUTFITS.forEach(([key,label,line])=>{
+  const b=document.createElement('button');
+  b.textContent=label;b.dataset.o=key;
+  if(key==='classic')b.classList.add('on');
+  b.onclick=async()=>{
+    if(key===curOutfit)return;
+    b.disabled=true;
+    try{
+      await loadOutfit(key);
+      const data=key==='classic'
+        ?{'classic-back':window.L2D_CORE['classic-back'],'classic-body':window.L2D_CORE['classic-body']}
+        :window.L2D_OUTFITS[key];
+      const next=1-curLayer;
+      backs[next].src=data[key+'-back'];
+      bodies[next].src=data[key+'-body'];
+      backs[next].style.opacity=1;backs[curLayer].style.opacity=0;
+      bodies[next].style.opacity=1;bodies[curLayer].style.opacity=0;
+      curLayer=next;curOutfit=key;
+      document.getElementById('sunglasses').style.opacity=key==='summer'?1:0;
+      outfitBox.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.o===key));
+      say(line);
+    }catch(e){say('……這套衣服，好像還沒送來。')}
+    b.disabled=false;
+  };
+  outfitBox.appendChild(b);
+});
+setTimeout(()=>{OUTFITS.slice(1).reduce((p,[k])=>p.then(()=>loadOutfit(k)).catch(()=>{}),Promise.resolve())},2500);
+let tx=0,ty=0,cx=0,cy=0,px=0,py=0,bounce=0,bounceV=0;
+const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function setTarget(clientX,clientY){
+  const r=stage.getBoundingClientRect();
+  tx=Math.max(-1,Math.min(1,((clientX-r.left)/r.width-0.5)*2));
+  ty=Math.max(-1,Math.min(1,((clientY-r.top)/r.height-0.35)*2));
+}
+window.addEventListener('pointermove',e=>setTarget(e.clientX,e.clientY),{passive:true});
+const LINES=['……看什麼。','活了一千年，還是第一次被這樣盯著看。','換衣服這種小事，不必重跑什麼動畫。','呼吸、眨眼，都是我自己來的。','別戳了。……再一下也不是不行。','人類的技術，倒是有點意思。','書看到一半，別吵。……算了，說吧。','茶要趁熱。人也是。'];
+let li=0;
+stage.addEventListener('pointerdown',e=>{
+  setTarget(e.clientX,e.clientY);
+  bounceV=-7.5;
+  say(LINES[li%LINES.length]);li++;
+});
+document.getElementById('dialogue').onclick=()=>{say(LINES[li%LINES.length]);li++};
+const lidL=document.getElementById('lidL'),lidR=document.getElementById('lidR');
+function blink(){
+  lidL.classList.add('blink');lidR.classList.add('blink');
+  setTimeout(()=>{lidL.classList.remove('blink');lidR.classList.remove('blink')},130);
+  if(Math.random()<0.18)setTimeout(blink,320);
+  setTimeout(blink,2200+Math.random()*3000);
+}
+setTimeout(blink,1400);
+const t0=performance.now();
+function frame(now){
+  const t=(now-t0)/1000;
+  cx+=(tx-cx)*0.055;cy+=(ty-cy)*0.055;
+  px+=(cx-px)*0.03;py+=(cy-py)*0.03;
+  bounceV+=(-bounce*0.16-bounceV*0.12);bounce+=bounceV;
+  const breath=reduce?0:Math.sin(t*1.55);
+  const sway=reduce?0:Math.sin(t*1.1)*0.35;
+  const by=bounce;
+  headWrap.style.transform='translate('+(cx*7)+'px,'+(cy*4+breath*1.6+by)+'px) rotate('+(cx*2.6+sway*0.4)+'deg)';
+  braidL.style.transform='translate('+(px*5)+'px,'+(py*3+breath*1.2+by)+'px) rotate('+(px*1.7+sway)+'deg)';
+  braidR.style.transform='translate('+(px*5)+'px,'+(py*3+breath*1.2+by)+'px) rotate('+(px*1.7-sway)+'deg)';
+  bodyWrap.style.transform='translate('+(cx*2.5)+'px,'+by+'px) rotate('+(cx*0.7)+'deg) scale(1,'+(1+breath*0.0045)+')';
+  backWrap.style.transform='translate('+(px*1.6)+'px,'+(by*0.9)+'px) rotate('+(px*0.45)+'deg)';
+  shadow.style.transform='scaleX('+(1+by*0.006)+')';
+  shadow.style.opacity=String(0.85+by*0.01);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
 function tick(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
 document.getElementById('date').textContent=d.toLocaleDateString('zh-TW',{month:'long',day:'numeric',weekday:'long'})}
 tick();setInterval(tick,1000);
-async function weather(city,lat,lon){try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code`);const j=await r.json();
-document.getElementById('weather').textContent=`${city} ${Math.round(j.current.temperature_2m)}°C`}catch(e){document.getElementById('weather').textContent=city+' 天氣暫時取不到'}}
+async function weather(city,lat,lon){try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,weather_code');const j=await r.json();
+document.getElementById('weather').textContent=city+' '+Math.round(j.current.temperature_2m)+'°C'}catch(e){document.getElementById('weather').textContent=city+' 天氣暫時取不到'}}
 const wtp=document.getElementById('w-tp'),wkh=document.getElementById('w-kh');
 wtp.onclick=()=>{wtp.classList.add('on');wkh.classList.remove('on');weather('台北',25.03,121.56)};
 wkh.onclick=()=>{wkh.classList.add('on');wtp.classList.remove('on');weather('高雄',22.62,120.31)};
 weather('台北',25.03,121.56);
 const BGS=[['魔法圖書館','#4a3566'],['彩繪玻璃廳','#6b4a2f'],['森林小屋','#2f5233'],['星辰塔','#232a52'],['雪地溫泉','#5a6b7a'],['舊書店','#54402a'],['庭園涼亭','#3d5a44'],['月夜湖畔','#26355c'],['魔法工坊','#5c2e3e'],['雲端圖書館','#7a86a8']];
 const bgBox=document.getElementById('bgs');
-BGS.forEach(([name,c],i)=>{const b=document.createElement('button');b.textContent=name;if(i===0)b.classList.add('on');
-b.onclick=()=>{document.getElementById('bg').style.background=`radial-gradient(circle at 50% 20%,${c},#17121f 70%)`;document.getElementById('far').style.background=`radial-gradient(circle at 50% 18%,${c},#17121f 72%)`;bgBox.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on')};bgBox.appendChild(b)});
-// local canned chat
+BGS.forEach(([name,c],i)=>{
+  const b=document.createElement('button');b.textContent=name;
+  if(i===0)b.classList.add('on');
+  b.onclick=()=>{
+    document.getElementById('bg').style.background='radial-gradient(circle at 50% 20%,'+c+',#17121f 70%)';
+    stage.style.background='radial-gradient(120% 90% at 50% 0%,'+c+' 0%,#241d38 60%,#171226 100%)';
+    bgBox.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  };
+  bgBox.appendChild(b);
+});
 const log=document.getElementById('chatlog');
 let hist=JSON.parse(localStorage.getItem('serie-chat')||'[]');
 function render(){log.innerHTML='';hist.forEach(m=>{const d=document.createElement('div');d.className='msg '+(m.who==='me'?'me':'her');d.textContent=m.text;log.appendChild(d)});log.scrollTop=log.scrollHeight}
 render();
-const REPLIES=[['嗯，我聽著。','nodding'],['……是嗎。繼續說。','chin-rest'],['這種小事，也值得你煩惱？','contempt'],['茶涼了。我再倒一杯，你慢慢說。','tea'],['活了千年，我學會一件事：先休息。','smile'],['哼，年輕人。','head-shake'],['……哦？有意思。','surprise'],['你這話，我可不愛聽。','frown'],['睏了。你也早點休息。','sleepy']];
-document.getElementById('chatform').onsubmit=e=>{e.preventDefault();const inp=document.getElementById('chatinput');const t=inp.value.trim();if(!t)return;inp.value='';
-hist.push({who:'me',text:t});const [reply,act]=REPLIES[Math.floor(Math.random()*REPLIES.length)];
-setTimeout(()=>{hist.push({who:'her',text:reply});hist=hist.slice(-60);localStorage.setItem('serie-chat',JSON.stringify(hist));render();play(act);document.getElementById('line').textContent=reply},600);
-render()};
-// 2.5D parallax: drag / mouse only, transform-only, rAF-throttled
-(function(){
-const stage=document.getElementById('stage'),far=document.getElementById('far'),
-vid=document.getElementById('vidwrap'),fore=document.getElementById('fore'),
-glare=document.getElementById('glare'),bg=document.getElementById('bg'),
-toggle=document.getElementById('p25toggle');
-for(let i=0;i<22;i++){const d=document.createElement('i');const s=3+Math.random()*7;
-d.style.width=d.style.height=s+'px';d.style.left=(Math.random()*100)+'%';
-d.style.top=(Math.random()*100)+'%';d.style.animationDuration=(7+Math.random()*9)+'s';
-d.style.animationDelay=(-Math.random()*12)+'s';fore.appendChild(d)}
-let on=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-let tx=0,ty=0,cx=0,cy=0,raf=0,dragging=false;
-function apply(){
-  bg.style.transform=`translate3d(${cx*-12}px,${cy*-12}px,0)`;
-  far.style.transform=`translate3d(${cx*-20}px,${cy*-20}px,0)`;
-  vid.style.transform=`translate3d(${cx*10}px,${cy*10}px,0)`;
-  fore.style.transform=`translate3d(${cx*16}px,${cy*16}px,0)`;
-  glare.style.transform=`translate3d(${cx*22}px,${cy*10}px,0)`;
-  stage.style.transform=`rotateY(${cx*2.4}deg) rotateX(${cy*-2.4}deg)`;
-}
-function loop(){
-  raf=0;if(!on)return;
-  cx+=(tx-cx)*.08;cy+=(ty-cy)*.08;apply();
-  if(Math.abs(tx-cx)>.001||Math.abs(ty-cy)>.001)raf=requestAnimationFrame(loop);
-  else{cx=tx;cy=ty;apply()}
-}
-function kick(){if(on&&!raf)raf=requestAnimationFrame(loop)}
-function setTarget(e){
-  const r=stage.getBoundingClientRect();
-  tx=Math.max(-1,Math.min(1,((e.clientX-r.left)/r.width)*2-1));
-  ty=Math.max(-1,Math.min(1,((e.clientY-r.top)/r.height)*2-1));
-  kick();
-}
-stage.addEventListener('pointermove',e=>{
-  if(e.pointerType==='mouse'||dragging)setTarget(e);
-});
-stage.addEventListener('pointerdown',e=>{dragging=true;setTarget(e)});
-window.addEventListener('pointerup',()=>{dragging=false});
-window.addEventListener('pointercancel',()=>{dragging=false});
-stage.addEventListener('pointerleave',e=>{
-  if(e.pointerType==='mouse'){tx=0;ty=0;kick()}
-});
-function syncToggle(){
-  toggle.textContent='2.5D 視差：'+(on?'開':'關');
-  toggle.classList.toggle('on',on);
-  document.body.classList.toggle('p25',on);
-  stage.classList.toggle('off',!on);
-  if(!on){tx=ty=cx=cy=0;
-    [bg,far,vid,fore,glare,stage].forEach(el=>el.style.transform='');
-    if(raf)cancelAnimationFrame(raf);raf=0;}
-}
-toggle.onclick=()=>{on=!on;syncToggle();kick()};
-syncToggle();
-})();
+const REPLIES=['嗯，我聽著。','……是嗎。繼續說。','這種小事，也值得你煩惱？','茶涼了。我再倒一杯，你慢慢說。','活了千年，我學會一件事：先休息。','哼，年輕人。','……哦？有意思。','你這話，我可不愛聽。','睏了。你也早點休息。'];
+document.getElementById('chatform').onsubmit=e=>{
+  e.preventDefault();
+  const inp=document.getElementById('chatinput');const t=inp.value.trim();if(!t)return;inp.value='';
+  hist.push({who:'me',text:t});
+  const reply=REPLIES[Math.floor(Math.random()*REPLIES.length)];
+  setTimeout(()=>{hist.push({who:'her',text:reply});hist=hist.slice(-60);localStorage.setItem('serie-chat',JSON.stringify(hist));render();say(reply)},600);
+  render();
+};
 </script></body></html>
