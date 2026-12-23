@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>賽莉耶 Live2D 風格試作</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; touch-action: manipulation; }
+  body {
+    font-family: "Noto Sans TC", "PingFang TC", sans-serif;
+    background: radial-gradient(120% 90% at 50% 0%, #3a2f52 0%, #241d38 55%, #171226 100%);
+    color: #f3ead8; min-height: 100dvh; display: flex; flex-direction: column; align-items: center;
+  }
+  header { text-align: center; padding: 14px 16px 4px; }
+  header h1 { font-size: 19px; margin: 0 0 4px; letter-spacing: .12em; font-weight: 600; }
+  header p { margin: 0; font-size: 12.5px; color: #c9bda3; }
+  #stageWrap { position: relative; width: min(92vw, 430px); margin-top: 6px; }
+  #stage {
+    position: relative; width: 100%; aspect-ratio: 556 / 1383; max-height: 74dvh;
+    margin: 0 auto; cursor: pointer; user-select: none; -webkit-user-select: none;
+  }
+  @media (max-height: 760px) { #stage { width: auto; height: 74dvh; } }
+  .layer { position: absolute; inset: 0; will-change: transform, opacity; pointer-events: none; }
+  .layer img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .fade { transition: opacity .45s ease; }
+  #shadow {
+    position: absolute; left: 18%; right: 18%; bottom: 1.2%; height: 3.2%;
+    background: radial-gradient(50% 50% at 50% 50%, rgba(0,0,0,.5), rgba(0,0,0,0) 70%);
+    border-radius: 50%; pointer-events: none;
+  }
+  .lid {
+    position: absolute; width: 8.6%; height: 1.55%; top: 11.05%;
+    background: #fdf0e2; border-radius: 0 0 50% 50% / 0 0 100% 100%;
+    border-bottom: 2px solid rgba(90,60,40,.55);
+    transform: scaleY(0); transform-origin: 50% 0%;
+    transition: transform 65ms ease-in;
+  }
+  .lid.blink { transform: scaleY(1.15); }
+  #lidL { left: 36.6%; } #lidR { left: 56.4%; }
+  #bubble {
+    position: absolute; top: 4%; right: -2%; max-width: 62%;
+    background: rgba(255,250,238,.95); color: #4a3a28; font-size: 14px; line-height: 1.45;
+    padding: 9px 13px; border-radius: 14px; border-bottom-left-radius: 4px;
+    opacity: 0; transform: translateY(6px); transition: opacity .25s ease, transform .25s ease;
+    pointer-events: none; box-shadow: 0 6px 18px rgba(0,0,0,.35); z-index: 9;
+  }
+  #bubble.show { opacity: 1; transform: translateY(0); }
+  .controls { display: flex; gap: 10px; padding: 12px 16px 6px; flex-wrap: wrap; justify-content: center; }
+  .controls button, .controls a {
+    font: inherit; font-size: 15px; padding: 10px 20px; border-radius: 999px;
+    border: 1px solid #8a764f; background: rgba(255,246,226,.08); color: #f3ead8;
+    cursor: pointer; text-decoration: none;
+  }
+  .controls button.active { background: #c9a45c; color: #2a2013; border-color: #c9a45c; font-weight: 700; }
+  footer { font-size: 12px; color: #a99a7d; text-align: center; padding: 4px 20px 22px; line-height: 1.7; max-width: 520px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>賽莉耶 · Live2D 風格試作</h1>
+  <p>移動滑鼠或手指拖曳，她會看著你；點她有反應</p>
+</header>
+
+<div id="stageWrap">
+  <div id="stage">
+    <div id="shadow"></div>
+    <div class="layer" id="backWrap">
+      <img id="backClassic" class="fade" data-asset="classic-back" alt="">
+      <img id="backSummer" class="fade" data-asset="summer-back" alt="" style="opacity:0">
+    </div>
+    <div class="layer" id="bodyWrap">
+      <img id="bodyClassic" class="fade" data-asset="classic-body" alt="">
+      <img id="bodySummer" class="fade" data-asset="summer-body" alt="" style="opacity:0">
+    </div>
+    <div class="layer" id="braidL"><img data-asset="braid-l" alt=""></div>
+    <div class="layer" id="braidR"><img data-asset="braid-r" alt=""></div>
+    <div class="layer" id="headWrap">
+      <img data-asset="head" alt="賽莉耶">
+      <div class="lid" id="lidL"></div>
+      <div class="lid" id="lidR"></div>
+      <img id="sunglasses" class="fade" data-asset="sunglasses" alt="" style="opacity:0">
+    </div>
+    <div id="bubble"></div>
+  </div>
+</div>
+
+<div class="controls">
+  <button id="btnClassic" class="active" type="button">經典長袍</button>
+  <button id="btnSummer" type="button">夏日休閒</button>
+  <a href="index.html">回房間</a>
+</div>
+<footer>
+  分層即時渲染試作：後髮／身體／雙辮／頭／配件分開，呼吸、眨眼、視線跟隨都是即時運算，
+  換裝只換身體層，臉和頭髮不動、不用重跑動畫。這不是官方 Live2D Cubism 模型檔，
+  真 Live2D 還能做臉部變形、嘴型和更細的物理擺動。
+</footer>
+
+<script src="live2d-assets.js"></script>
+<script>
+document.querySelectorAll("[data-asset]").forEach(function (el) { el.src = window.L2D_ASSETS[el.dataset.asset]; });
+(function () {
+  var stage = document.getElementById('stage');
+  var backWrap = document.getElementById('backWrap');
+  var bodyWrap = document.getElementById('bodyWrap');
+  var headWrap = document.getElementById('headWrap');
+  var braidL = document.getElementById('braidL');
+  var braidR = document.getElementById('braidR');
+  var shadow = document.getElementById('shadow');
+  var bubble = document.getElementById('bubble');
+  headWrap.style.transformOrigin = '50% 16.8%';
+  bodyWrap.style.transformOrigin = '50% 96%';
+  backWrap.style.transformOrigin = '50% 96%';
+  braidL.style.transformOrigin = '33.6% 10.6%';
+  braidR.style.transformOrigin = '66.4% 10.6%';
+
+  var tx = 0, ty = 0, cx = 0, cy = 0, px = 0, py = 0;
+  var bounce = 0, bounceV = 0;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function setTarget(clientX, clientY) {
+    var r = stage.getBoundingClientRect();
+    tx = Math.max(-1, Math.min(1, ((clientX - r.left) / r.width - 0.5) * 2));
+    ty = Math.max(-1, Math.min(1, ((clientY - r.top) / r.height - 0.35) * 2));
+  }
+  window.addEventListener('pointermove', function (e) { setTarget(e.clientX, e.clientY); }, { passive: true });
+
+  var lines = [
+    '……看什麼。',
+    '活了一千年，還是第一次被這樣盯著看。',
+    '換衣服這種小事，不必重跑什麼動畫。',
+    '呼吸、眨眼，都是我自己來的。',
+    '別戳了。……再一下也不是不行。',
+    '人類的技術，倒是有點意思。'
+  ];
+  var li = 0, bubbleTimer = 0;
+  stage.addEventListener('pointerdown', function (e) {
+    setTarget(e.clientX, e.clientY);
+    bounceV = -7.5;
+    bubble.textContent = lines[li % lines.length]; li++;
+    bubble.classList.add('show');
+    clearTimeout(bubbleTimer);
+    bubbleTimer = setTimeout(function () { bubble.classList.remove('show'); }, 2600);
+  });
+
+  var lidL = document.getElementById('lidL'), lidR = document.getElementById('lidR');
+  function blink() {
+    lidL.classList.add('blink'); lidR.classList.add('blink');
+    setTimeout(function () { lidL.classList.remove('blink'); lidR.classList.remove('blink'); }, 130);
+    if (Math.random() < 0.18) setTimeout(blink, 320);
+    setTimeout(blink, 2200 + Math.random() * 3000);
+  }
+  setTimeout(blink, 1400);
+
+  var t0 = performance.now();
+  function frame(now) {
+    var t = (now - t0) / 1000;
+    cx += (tx - cx) * 0.055;
+    cy += (ty - cy) * 0.055;
+    px += (cx - px) * 0.03;
+    py += (cy - py) * 0.03;
+    bounceV += (-bounce * 0.16 - bounceV * 0.12);
+    bounce += bounceV;
+    var breath = reduce ? 0 : Math.sin(t * 1.55);
+    var sway = reduce ? 0 : Math.sin(t * 1.1) * 0.35;
+    var by = bounce;
+    headWrap.style.transform =
+      'translate(' + (cx * 7) + 'px,' + (cy * 4 + breath * 1.6 + by) + 'px) rotate(' + (cx * 2.6 + sway * 0.4) + 'deg)';
+    braidL.style.transform =
+      'translate(' + (px * 5) + 'px,' + (py * 3 + breath * 1.2 + by) + 'px) rotate(' + (px * 1.7 + sway) + 'deg)';
+    braidR.style.transform =
+      'translate(' + (px * 5) + 'px,' + (py * 3 + breath * 1.2 + by) + 'px) rotate(' + (px * 1.7 - sway) + 'deg)';
+    bodyWrap.style.transform =
+      'translate(' + (cx * 2.5) + 'px,' + by + 'px) rotate(' + (cx * 0.7) + 'deg) scale(1,' + (1 + breath * 0.0045) + ')';
+    backWrap.style.transform =
+      'translate(' + (px * 1.6) + 'px,' + (by * 0.9) + 'px) rotate(' + (px * 0.45) + 'deg)';
+    var sh = 1 + by * 0.006;
+    shadow.style.transform = 'scaleX(' + sh + ')';
+    shadow.style.opacity = String(0.85 + by * 0.01);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  var btnClassic = document.getElementById('btnClassic');
+  var btnSummer = document.getElementById('btnSummer');
+  function outfit(summer) {
+    document.getElementById('backClassic').style.opacity = summer ? 0 : 1;
+    document.getElementById('backSummer').style.opacity = summer ? 1 : 0;
+    document.getElementById('bodyClassic').style.opacity = summer ? 0 : 1;
+    document.getElementById('bodySummer').style.opacity = summer ? 1 : 0;
+    document.getElementById('sunglasses').style.opacity = summer ? 1 : 0;
+    btnClassic.classList.toggle('active', !summer);
+    btnSummer.classList.toggle('active', summer);
+    bubble.textContent = summer ? '夏天的衣服。……別盯著看。' : '還是這身自在。';
+    bubble.classList.add('show');
+    clearTimeout(bubbleTimer);
+    bubbleTimer = setTimeout(function () { bubble.classList.remove('show'); }, 2400);
+  }
+  btnClassic.addEventListener('click', function () { outfit(false); });
+  btnSummer.addEventListener('click', function () { outfit(true); });
+})();
+</script>
+</body>
+</html>
