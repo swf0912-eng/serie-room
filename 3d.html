@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>3D 試作</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(180deg,#2b2118 0%,#171008 70%,#0d0906 100%);font-family:system-ui,sans-serif;color:#f3e9d2}
+#c{position:fixed;inset:0;touch-action:none}
+#hud{position:fixed;top:14px;left:0;right:0;text-align:center;pointer-events:none;text-shadow:0 1px 6px #000}
+#hud h1{font-size:17px;margin:0 0 4px;font-weight:600}
+#hud p{font-size:12px;margin:0;opacity:.8}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px}
+a.back{position:fixed;bottom:16px;left:0;right:0;text-align:center;color:#d8c49a;font-size:13px;text-decoration:none}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="hud"><h1>3D 人物試作</h1><p>拖曳旋轉 · 雙指或滾輪縮放</p></div>
+<div id="loading">載入模型中…</div>
+<a class="back" href="./">回 Live2D 主頁</a>
+<script src="model3d.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.domElement.id = 'c';
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x171008, 6, 14);
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 50);
+camera.position.set(0.6, 1.35, 3.4);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.9, 0);
+controls.enableDamping = true;
+controls.minDistance = 1.2;
+controls.maxDistance = 7;
+controls.maxPolarAngle = Math.PI * 0.55;
+
+scene.add(new THREE.HemisphereLight(0xfff2dd, 0x3a2a1a, 1.1));
+const key = new THREE.DirectionalLight(0xffe8c4, 2.2);
+key.position.set(2.5, 4, 3);
+key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+scene.add(key);
+const rim = new THREE.DirectionalLight(0xbfd4ff, 0.7);
+rim.position.set(-3, 2.5, -2.5);
+scene.add(rim);
+
+const floor = new THREE.Mesh(
+  new THREE.CircleGeometry(3.2, 48),
+  new THREE.MeshStandardMaterial({ color: 0x4a3826, roughness: 0.9 })
+);
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+
+const bin = atob(window.MODEL3D_B64);
+const bytes = new Uint8Array(bin.length);
+for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+
+let mixer = null;
+new GLTFLoader().parse(bytes.buffer, '', (gltf) => {
+  gltf.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  scene.add(gltf.scene);
+  if (gltf.animations.length) {
+    mixer = new THREE.AnimationMixer(gltf.scene);
+    mixer.clipAction(gltf.animations[0]).play();
+  }
+  document.getElementById('loading').remove();
+}, (err) => {
+  document.getElementById('loading').textContent = '載入失敗：' + err.message;
+});
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = clock.getDelta();
+  if (mixer) mixer.update(dt);
+  controls.update();
+  renderer.render(scene, camera);
+});
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
