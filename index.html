@@ -40,8 +40,8 @@ h2{font-size:14px;opacity:.85;margin:20px 0 4px}
 </main>
 <script src="videos.js"></script>
 <script>
-const ACTIONS=[['idle','待機'],['reading','翻書'],['tea','喝茶'],['leg-swap','換腳翹'],['waving','揮手'],['chin-rest','托腮'],['nodding','點頭'],['head-shake','搖頭'],['smile','微笑'],['yawning','打哈欠'],['stretch','伸懶腰'],['contempt','輕蔑一瞥']];
-const LINES={idle:['……來了嗎。坐吧，茶還熱著。','千年了，能讓我抬頭的人不多。你算一個。','書看到一半，別吵。……算了，說吧。'],reading:['這本書，我三百年前就讀過了。','知識不會背叛人，人會。'],tea:['茶要趁熱。人也是。','苦嗎？這才是茶的味道。'],waving:['嗯，看見你了。','揮手這種事，年輕人喜歡。'],smile:['……別誤會，我只是想起一件舊事。','偶爾笑一下，也無妨。'],contempt:['哼。','這種程度，也敢在我面前說？'],yawning:['活得太久，連哈欠都變慢了。'],stretch:['坐久了，骨頭都生鏽了。'],nodding:['嗯，說得有理。'],['head-shake']:['不。想清楚再說。'],['chin-rest']:['我在想，你還能陪我多久。'],['leg-swap']:['換個姿勢，換個心情。']};
+const ACTIONS=[['idle','待機'],['reading','翻書'],['tea','喝茶'],['leg-swap','換腳翹'],['waving','揮手'],['chin-rest','托腮'],['nodding','點頭'],['head-shake','搖頭'],['smile','微笑'],['yawning','打哈欠'],['stretch','伸懶腰'],['contempt','輕蔑一瞥'],['surprise','驚訝'],['frown','皺眉'],['sleepy','想睡'],['toe-wiggle','腳趾晃']];
+const LINES={idle:['……來了嗎。坐吧，茶還熱著。','千年了，能讓我抬頭的人不多。你算一個。','書看到一半，別吵。……算了，說吧。'],reading:['這本書，我三百年前就讀過了。','知識不會背叛人，人會。'],tea:['茶要趁熱。人也是。','苦嗎？這才是茶的味道。'],waving:['嗯，看見你了。','揮手這種事，年輕人喜歡。'],smile:['……別誤會，我只是想起一件舊事。','偶爾笑一下，也無妨。'],contempt:['哼。','這種程度，也敢在我面前說？'],yawning:['活得太久，連哈欠都變慢了。'],stretch:['坐久了，骨頭都生鏽了。'],nodding:['嗯，說得有理。'],['head-shake']:['不。想清楚再說。'],['chin-rest']:['我在想，你還能陪我多久。'],['leg-swap']:['換個姿勢，換個心情。'],surprise:['……哦？這倒是出乎意料。','千年了，還能讓我驚訝，你不簡單。'],frown:['眉頭皺起來，通常是有人說了蠢話。','……再說一次，我沒聽清。'],sleepy:['眼皮有點重。千年的人，也會睏。','先讓我瞇一下，就一下。'],['toe-wiggle']:['腳趾晃晃，是心情好的意思。別告訴別人。','無聊的時候，腳趾先動。']};
 let cur=0,current='idle';
 const vids=[document.getElementById('v0'),document.getElementById('v1')];
 function play(name){
@@ -56,7 +56,7 @@ const actBox=document.getElementById('actions');
 ACTIONS.forEach(([k,label])=>{const b=document.createElement('button');b.textContent=label;b.dataset.a=k;b.onclick=()=>{play(k);say(k)};actBox.appendChild(b)});
 function say(k){const arr=LINES[k]||LINES.idle;document.getElementById('line').textContent=arr[Math.floor(Math.random()*arr.length)]}
 document.getElementById('dialogue').onclick=()=>{const ks=ACTIONS.map(a=>a[0]);const k=ks[Math.floor(Math.random()*ks.length)];play(k);say(k)};
-setInterval(()=>{if(Math.random()<.5){const ks=['idle','tea','reading','leg-swap','chin-rest','smile'];play(ks[Math.floor(Math.random()*ks.length)])}},14000);
+setInterval(()=>{if(Math.random()<.5){const ks=['idle','tea','reading','leg-swap','chin-rest','smile','toe-wiggle','sleepy'];play(ks[Math.floor(Math.random()*ks.length)])}},14000);
 play('idle');
 function tick(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
 document.getElementById('date').textContent=d.toLocaleDateString('zh-TW',{month:'long',day:'numeric',weekday:'long'})}
@@ -76,7 +76,7 @@ const log=document.getElementById('chatlog');
 let hist=JSON.parse(localStorage.getItem('serie-chat')||'[]');
 function render(){log.innerHTML='';hist.forEach(m=>{const d=document.createElement('div');d.className='msg '+(m.who==='me'?'me':'her');d.textContent=m.text;log.appendChild(d)});log.scrollTop=log.scrollHeight}
 render();
-const REPLIES=[['嗯，我聽著。','nodding'],['……是嗎。繼續說。','chin-rest'],['這種小事，也值得你煩惱？','contempt'],['茶涼了。我再倒一杯，你慢慢說。','tea'],['活了千年，我學會一件事：先休息。','smile'],['哼，年輕人。','head-shake']];
+const REPLIES=[['嗯，我聽著。','nodding'],['……是嗎。繼續說。','chin-rest'],['這種小事，也值得你煩惱？','contempt'],['茶涼了。我再倒一杯，你慢慢說。','tea'],['活了千年，我學會一件事：先休息。','smile'],['哼，年輕人。','head-shake'],['……哦？有意思。','surprise'],['你這話，我可不愛聽。','frown'],['睏了。你也早點休息。','sleepy']];
 document.getElementById('chatform').onsubmit=e=>{e.preventDefault();const inp=document.getElementById('chatinput');const t=inp.value.trim();if(!t)return;inp.value='';
 hist.push({who:'me',text:t});const [reply,act]=REPLIES[Math.floor(Math.random()*REPLIES.length)];
 setTimeout(()=>{hist.push({who:'her',text:reply});hist=hist.slice(-60);localStorage.setItem('serie-chat',JSON.stringify(hist));render();play(act);document.getElementById('line').textContent=reply},600);
