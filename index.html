@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>日和的房間</title>
+<title>Vivid 的房間</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:system-ui,"Noto Sans TC","PingFang TC",sans-serif;background:#17121f;color:#f3ead8;min-height:100dvh;touch-action:manipulation}
@@ -30,29 +30,35 @@ h2{font-size:14px;opacity:.85;margin:20px 0 4px}
 #chatform{display:flex;gap:8px;margin-top:10px}#chatinput{flex:1;border-radius:999px;border:1px solid rgba(220,190,120,.4);background:rgba(20,14,30,.8);color:#f3ead8;padding:10px 14px;font-size:16px}
 .note{font-size:12px;opacity:.65;line-height:1.6;margin-top:14px}
 .note a{color:#e8c87e}
-</style></head><body><div id="bg"></div><main>
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@2.1.0/lib/three-vrm.module.js"}}
+</script>
+</head><body><div id="bg"></div><main>
 <div class="cards">
  <div class="card"><div id="clock">--:--</div><div id="date"></div></div>
  <div class="card"><div id="weather">天氣載入中…</div>
  <div style="margin-top:8px"><button id="w-tp" class="on">台北</button> <button id="w-kh">高雄</button></div></div>
 </div>
-<div id="stageWrap"><div id="stage"><div id="loading">日和載入中…</div><div id="bubble"></div></div></div>
-<div id="dialogue"><b>百瀨日和</b><div id="line">嗨嗨！你來啦，今天也要一起加油喔！</div></div>
+<div id="stageWrap"><div id="stage"><div id="loading">Vivid 載入中…</div><div id="bubble"></div></div></div>
+<div id="dialogue"><b>Vivid</b><div id="line">嗨！我是 Vivid，今天也要閃閃發亮喔！</div></div>
 <h2>動作（點了馬上播）</h2><div class="row" id="motions"></div>
 <h2>背景</h2><div class="row" id="bgs" style="justify-content:flex-start"></div>
 <h2>聊天（靜態版）</h2>
 <div id="chatlog"></div>
-<form id="chatform"><input id="chatinput" placeholder="跟日和說話…" autocomplete="off"><button>送出</button></form>
-<p class="note">真 Live2D Cubism 模型：網格變形轉頭、頭髮物理、眨眼即時運算。移動手指或滑鼠，她的頭和眼睛會跟著看；點她有反應。聊天為本機罐頭回覆（存在你的瀏覽器），沒有 AI 後端。<br>
-其他版本：<a href="serie.html">賽莉耶版</a>・<a href="video.html">影片版</a>・<a href="3d.html">3D版</a><br>
-模型來源：Live2D 官方範例資料「百瀨日和（桃濑日和）」，依《無償提供素材使用許可協議》使用。</p>
+<form id="chatform"><input id="chatinput" placeholder="跟 Vivid 說話…" autocomplete="off"><button>送出</button></form>
+<p class="note">VRM 3D 模型：129 根骨骼即時動作、表情與視線跟隨。移動手指或滑鼠，她會看著你；點她有反應，待機時會自己換動作。聊天為本機罐頭回覆（存在你的瀏覽器），沒有 AI 後端。<br>
+其他版本：<a href="hiyori.html">日和版</a>・<a href="serie.html">賽莉耶版</a>・<a href="video.html">影片版</a>・<a href="3d.html">3D版</a>・<a href="miara.html">Miara版</a><br>
+模型來源：BOOTH「【VRoid製オリジナル3Dモデル】-Vivid-」作者 日常文化.Online／旻，依作者授權使用（可商用・可修改，禁止再散布）。</p>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/pixi.js@6.5.10/dist/browser/pixi.min.js"></script>
-<script src="https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/pixi-live2d-display@0.4.0/dist/cubism4.min.js"></script>
-<script src="hiyori-model.js"></script>
-<script src="hiyori-motions.js"></script>
-<script>
+<script src="vivid-model-1.js"></script>
+<script src="vivid-model-2.js"></script>
+<script src="vivid-model-3.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
+
 const stage=document.getElementById('stage'),bubble=document.getElementById('bubble'),
 lineEl=document.getElementById('line'),loading=document.getElementById('loading');
 let bubbleTimer=0;
@@ -63,115 +69,242 @@ function say(text){
   clearTimeout(bubbleTimer);
   bubbleTimer=setTimeout(()=>bubble.classList.remove('show'),2600);
 }
-const LINES=['哇，你在看我嗎？有點害羞欸…','今天天氣好好，想出去跑跑！','嘿嘿，被你發現我在偷看你了。','放學後要不要一起去吃布丁？','我剛剛的動作帥不帥？再來一次！','頭髮翹起來了嗎？幫我看看啦。','累了就休息一下，我陪你！','你今天也辛苦了，摸摸頭～'];
+const LINES=['哇，你在看我嗎？心跳加速了啦！','今天也要閃閃發亮，一起加油！','嘿嘿，被你發現我在偷看你了。','休息一下吧，我陪你聊聊天。','我的新動作帥不帥？再來一次！','頭髮有沒有翹起來？幫我看看～','累了就靠過來，我在這裡喔。','你今天也辛苦了，摸摸頭！'];
 let li=0;
 function nextLine(){say(LINES[li%LINES.length]);li++}
 document.getElementById('dialogue').onclick=nextLine;
-const app=new PIXI.Application({
-  width:stage.clientWidth,height:stage.clientHeight,
-  backgroundAlpha:0,antialias:true,
-  resolution:Math.min(window.devicePixelRatio||1,2),autoDensity:true
-});
-stage.appendChild(app.view);
-function b64Blob(b64,type){
-  const bin=atob(b64),bytes=new Uint8Array(bin.length);
-  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
-  return new Blob([bytes],{type});
-}
-const mime=p=>p.endsWith('.png')?'image/png':'application/octet-stream';
-const blobs={};
-for(const [path,b64] of Object.entries(window.HIYORI_FILES)){
-  blobs[path]=URL.createObjectURL(b64Blob(b64,mime(path)));
-}
-const CUSTOM=window.HIYORI_CUSTOM||[];
-CUSTOM.forEach(c=>{
-  blobs['custom/'+c.name+'.motion3.json']=URL.createObjectURL(
-    new Blob([JSON.stringify(c.motion)],{type:'application/json'}));
-});
-window.HIYORI_SETTINGS.FileReferences.Motions.Custom=
-  CUSTOM.map(c=>({File:'custom/'+c.name+'.motion3.json',FadeInTime:0.4,FadeOutTime:0.4}));
-let model=null;
-const FORCE=PIXI.live2d.MotionPriority?PIXI.live2d.MotionPriority.FORCE:3;
-async function init(){
-  const settings=new PIXI.live2d.Cubism4ModelSettings(
-    Object.assign({url:location.href},window.HIYORI_SETTINGS));
-  settings.resolveURL=file=>blobs[file]||file;
-  model=await PIXI.live2d.Live2DModel.from(settings,{autoInteract:false});
-  app.stage.addChild(model);
-  fit();
-  loading.style.display='none';
-  say('載入完成！移動手指看看，我會跟著你喔！');
-  scheduleIdle(5000);
-}
-function fit(){
-  if(!model)return;
-  const w=stage.clientWidth,h=stage.clientHeight;
-  app.renderer.resize(w,h);
-  const s=Math.min(w/model.internalModel.width,h/model.internalModel.height)*1.05;
-  model.scale.set(s);
-  model.x=w/2;
-  model.y=h/2;
-  model.anchor.set(0.5,0.5);
-}
-window.addEventListener('resize',fit);
-function focusAt(clientX,clientY){
-  if(!model)return;
-  const r=stage.getBoundingClientRect();
-  model.focus(clientX-r.left,clientY-r.top);
-}
-stage.addEventListener('pointermove',e=>focusAt(e.clientX,e.clientY));
-stage.addEventListener('pointerdown',e=>{
-  focusAt(e.clientX,e.clientY);
-  if(model)model.motion('TapBody',undefined,FORCE);
-  nextLine();
-  scheduleIdle(4500+6000+Math.random()*9000);
-});
-const OFFICIAL_IDLE_DUR=[4.7,5.93,4.2,8.57,5.37,1.9,2.1,1.6,4.17];
-let idleTimer=0;
-function scheduleIdle(delay){
-  clearTimeout(idleTimer);
-  idleTimer=setTimeout(playIdle,delay);
+
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.setSize(stage.clientWidth,stage.clientHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(30,stage.clientWidth/stage.clientHeight,0.1,50);
+camera.position.set(0,1.32,3.35);
+camera.lookAt(0,0.92,0);
+scene.add(new THREE.HemisphereLight(0xfff2dd,0x3a2a1a,1.15));
+const key=new THREE.DirectionalLight(0xffe8c4,1.6);
+key.position.set(2.5,4,3);key.castShadow=true;
+key.shadow.mapSize.set(1024,1024);
+scene.add(key);
+const rim=new THREE.DirectionalLight(0xbfd4ff,0.7);
+rim.position.set(-3,2.5,-2.5);scene.add(rim);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(1.15,48),
+  new THREE.ShadowMaterial({opacity:0.28}));
+floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const lookTarget=new THREE.Object3D();
+lookTarget.position.set(0,1.45,3);scene.add(lookTarget);
+
+const BASE={
+  leftUpperArm:[0,0,1.18],rightUpperArm:[0,0,-1.18],
+  leftLowerArm:[0,-0.28,0],rightLowerArm:[0,0.28,0],
+  leftHand:[0,0,0.08],rightHand:[0,0,-0.08],
+  leftShoulder:[0,0,0.06],rightShoulder:[0,0,-0.06]
+};
+const P=(bones,expr,hipsY)=>({bones:bones||{},expr:expr||{},hipsY:hipsY||0});
+const K=(t,pose)=>({t,pose});
+const MOTIONS=[
+ {label:'揮手',line:'嗨嗨嗨！我在這裡～',dur:2.6,keys:[
+   K(0,P()),K(0.18,P({rightUpperArm:[0,0,2.15],rightLowerArm:[0,0.3,0.45],head:[0,0,-0.12]},{happy:0.8})),
+   K(0.34,P({rightUpperArm:[0,0,2.15],rightLowerArm:[0,0.3,-0.5],head:[0,0,0.1]},{happy:0.9})),
+   K(0.5,P({rightUpperArm:[0,0,2.15],rightLowerArm:[0,0.3,0.45],head:[0,0,-0.12]},{happy:0.9})),
+   K(0.66,P({rightUpperArm:[0,0,2.15],rightLowerArm:[0,0.3,-0.5],head:[0,0,0.1]},{happy:0.9})),
+   K(0.84,P({rightUpperArm:[0,0,1.6],rightLowerArm:[0,0.3,0]},{happy:0.7})),K(1,P())]},
+ {label:'點頭',line:'嗯嗯，我懂我懂！',dur:2.0,keys:[
+   K(0,P()),K(0.22,P({head:[-0.42,0,0],neck:[-0.18,0,0]},{happy:0.5})),
+   K(0.42,P({head:[0.08,0,0]})),K(0.62,P({head:[-0.42,0,0],neck:[-0.18,0,0]},{happy:0.5})),
+   K(0.82,P({head:[0.05,0,0]})),K(1,P())]},
+ {label:'搖頭',line:'不行不行，這個我拒絕～',dur:2.2,keys:[
+   K(0,P()),K(0.2,P({head:[0,0.62,0],neck:[0,0.25,0]},{angry:0.45})),
+   K(0.42,P({head:[0,-0.62,0],neck:[0,-0.25,0]},{angry:0.45})),
+   K(0.64,P({head:[0,0.55,0],neck:[0,0.22,0]},{angry:0.4})),
+   K(0.84,P({head:[0,-0.3,0]})),K(1,P())]},
+ {label:'伸懶腰',line:'嗯～～伸個懶腰，舒服！',dur:3.2,keys:[
+   K(0,P()),K(0.3,P({leftUpperArm:[0,0,-2.6],rightUpperArm:[0,0,2.6],leftLowerArm:[0,-0.15,0],rightLowerArm:[0,0.15,0],chest:[0.16,0,0],head:[0.22,0,0]},{relaxed:0.8,oh:0.5},0.02)),
+   K(0.55,P({leftUpperArm:[0,0,-2.7],rightUpperArm:[0,0,2.7],chest:[0.2,0,-0.08],head:[0.26,0,-0.08]},{relaxed:0.9,oh:0.6},0.03)),
+   K(0.8,P({leftUpperArm:[0,0,-1.4],rightUpperArm:[0,0,1.4]},{relaxed:0.5})),K(1,P())]},
+ {label:'打哈欠',line:'哈啊～有點想睡了…',dur:3.0,keys:[
+   K(0,P()),K(0.3,P({rightUpperArm:[0,0.55,-0.55],rightLowerArm:[0,1.95,0],head:[-0.14,0,-0.1]},{oh:0.95,blink:0.75})),
+   K(0.58,P({rightUpperArm:[0,0.55,-0.55],rightLowerArm:[0,2.05,0],head:[-0.18,0,-0.12]},{oh:1,blink:0.9})),
+   K(0.82,P({head:[-0.1,0,0]},{relaxed:0.5,blink:0.4})),K(1,P())]},
+ {label:'開心跳',line:'耶！太開心啦！',dur:2.2,keys:[
+   K(0,P()),K(0.18,P({leftUpperLeg:[0.5,0,0],rightUpperLeg:[0.5,0,0],leftLowerLeg:[-0.75,0,0],rightLowerLeg:[-0.75,0,0],chest:[-0.22,0,0]},{happy:0.7},-0.09)),
+   K(0.42,P({leftUpperArm:[0,0,-2.6],rightUpperArm:[0,0,2.6],leftUpperLeg:[-0.25,0,0],rightUpperLeg:[-0.25,0,0],leftLowerLeg:[-0.35,0,0],rightLowerLeg:[-0.35,0,0],head:[0.15,0,0]},{happy:1,aa:0.6},0.16)),
+   K(0.62,P({leftUpperArm:[0,0,-2.0],rightUpperArm:[0,0,2.0]},{happy:0.9},0.02)),
+   K(0.8,P({leftUpperLeg:[0.4,0,0],rightUpperLeg:[0.4,0,0],leftLowerLeg:[-0.6,0,0],rightLowerLeg:[-0.6,0,0]},{happy:0.7},-0.07)),K(1,P())]},
+ {label:'歪頭賣萌',line:'這樣看我，會心動嗎？',dur:2.6,keys:[
+   K(0,P()),K(0.3,P({head:[-0.08,0,0.42],neck:[0,0,0.18],leftUpperArm:[0,-0.55,0.55],leftLowerArm:[0,-1.55,0],rightUpperArm:[0,0.55,-0.55],rightLowerArm:[0,1.55,0]},{happy:0.85})),
+   K(0.62,P({head:[-0.1,0,-0.38],neck:[0,0,-0.15],leftUpperArm:[0,-0.55,0.55],leftLowerArm:[0,-1.55,0],rightUpperArm:[0,0.55,-0.55],rightLowerArm:[0,1.55,0]},{happy:0.85})),
+   K(0.85,P({head:[0,0,0.15]},{happy:0.5})),K(1,P())]},
+ {label:'鞠躬',line:'請多多指教！',dur:2.8,keys:[
+   K(0,P()),K(0.32,P({spine:[-0.5,0,0],chest:[-0.35,0,0],head:[-0.3,0,0],leftUpperArm:[0,-0.15,1.3],rightUpperArm:[0,0.15,-1.3]},{relaxed:0.6})),
+   K(0.58,P({spine:[-0.55,0,0],chest:[-0.38,0,0],head:[-0.34,0,0]},{relaxed:0.7})),
+   K(0.85,P({spine:[-0.12,0,0],head:[-0.08,0,0]},{happy:0.5})),K(1,P())]},
+ {label:'左右張望',line:'咦？剛剛好像有人叫我？',dur:3.0,keys:[
+   K(0,P()),K(0.24,P({head:[0,0.85,0],neck:[0,0.35,0],chest:[0,0.22,0]},{Surprised:0.4})),
+   K(0.48,P({head:[0,0.85,0],neck:[0,0.35,0],chest:[0,0.22,0]})),
+   K(0.72,P({head:[0,-0.85,0],neck:[0,-0.35,0],chest:[0,-0.22,0]},{Surprised:0.4})),
+   K(0.9,P({head:[0,-0.3,0]})),K(1,P())]},
+ {label:'嘆氣低頭',line:'唉…今天有點累呢。',dur:3.0,keys:[
+   K(0,P()),K(0.32,P({head:[-0.5,0,0],neck:[-0.22,0,0],chest:[-0.2,0,0],leftShoulder:[0,0,0.22],rightShoulder:[0,0,-0.22]},{sad:0.8,oh:0.45},-0.02)),
+   K(0.62,P({head:[-0.55,0,-0.06],neck:[-0.25,0,0],chest:[-0.24,0,0]},{sad:0.85},-0.025)),
+   K(0.86,P({head:[-0.15,0,0]},{sad:0.35})),K(1,P())]},
+ {label:'驚訝',line:'哇！嚇我一跳！',dur:2.0,keys:[
+   K(0,P()),K(0.16,P({leftUpperArm:[0,0,-0.55],rightUpperArm:[0,0,0.55],leftLowerArm:[0,-0.9,0],rightLowerArm:[0,0.9,0],head:[0.22,0,0],chest:[0.14,0,0]},{Surprised:1,aa:0.7},0.035)),
+   K(0.42,P({leftUpperArm:[0,0,-0.4],rightUpperArm:[0,0,0.4],head:[0.12,0,0]},{Surprised:0.85,aa:0.4})),
+   K(0.7,P({head:[-0.06,0,-0.12]},{Surprised:0.4})),K(1,P())]},
+ {label:'想睡',line:'眼皮好重…先瞇一下下…',dur:3.4,keys:[
+   K(0,P()),K(0.3,P({head:[-0.34,0,-0.16],neck:[-0.14,0,-0.08],chest:[-0.12,0,-0.05]},{relaxed:0.7,blink:0.85},-0.015)),
+   K(0.52,P({head:[-0.16,0,0.12],neck:[-0.06,0,0.05]},{relaxed:0.6,blink:0.6})),
+   K(0.74,P({head:[-0.38,0,-0.18],neck:[-0.16,0,-0.09],chest:[-0.14,0,-0.06]},{relaxed:0.8,blink:0.95},-0.02)),
+   K(0.9,P({head:[-0.1,0,0]},{relaxed:0.4,blink:0.3})),K(1,P())]},
+ {label:'伸手邀請',line:'來，牽著我的手一起走吧！',dur:2.8,keys:[
+   K(0,P()),K(0.3,P({rightUpperArm:[0,1.3,-0.3],rightLowerArm:[0,0.15,0],head:[-0.06,0,-0.16],chest:[-0.08,0.14,0]},{happy:0.9})),
+   K(0.62,P({rightUpperArm:[0,1.38,-0.26],rightLowerArm:[0,0.1,0],head:[-0.04,0,-0.2]},{happy:0.95})),
+   K(0.85,P({rightUpperArm:[0,0.7,-0.7]},{happy:0.6})),K(1,P())]},
+ {label:'托腮思考',line:'嗯…讓我想想喔。',dur:3.0,keys:[
+   K(0,P()),K(0.3,P({rightUpperArm:[0,0.5,-0.5],rightLowerArm:[0,2.25,0],head:[-0.16,-0.18,-0.22],leftUpperArm:[0,-0.3,0.75],leftLowerArm:[0,-1.15,0]},{relaxed:0.55})),
+   K(0.62,P({rightUpperArm:[0,0.5,-0.5],rightLowerArm:[0,2.3,0],head:[-0.2,-0.1,-0.28]},{relaxed:0.6,oh:0.3})),
+   K(0.86,P({head:[-0.05,0,-0.08]},{happy:0.4})),K(1,P())]},
+ {label:'開懷笑',line:'哈哈哈，太好笑了！',dur:2.6,keys:[
+   K(0,P()),K(0.2,P({head:[0.3,0,-0.1],chest:[0.16,0,0],leftUpperArm:[0,0,0.55],rightUpperArm:[0,0,-0.55]},{happy:1,aa:0.85},0.015)),
+   K(0.42,P({head:[0.18,0,0.12],chest:[0.08,0,0]},{happy:1,aa:0.7})),
+   K(0.64,P({head:[0.32,0,-0.1],chest:[0.17,0,0]},{happy:1,aa:0.9},0.015)),
+   K(0.86,P({head:[0.08,0,0]},{happy:0.7,aa:0.3})),K(1,P())]},
+ {label:'眨眼放電',line:'只對你眨眼喔，保密！',dur:2.2,keys:[
+   K(0,P()),K(0.26,P({head:[-0.05,0,-0.3],neck:[0,0,-0.12],rightUpperArm:[0,0.5,-0.45],rightLowerArm:[0,1.85,0]},{happy:0.8,blinkRight:1})),
+   K(0.5,P({head:[-0.05,0,-0.3],neck:[0,0,-0.12],rightUpperArm:[0,0.5,-0.45],rightLowerArm:[0,1.85,0]},{happy:0.85})),
+   K(0.72,P({head:[-0.05,0,-0.34],rightUpperArm:[0,0.5,-0.45],rightLowerArm:[0,1.85,0]},{happy:0.85,blinkRight:1})),
+   K(0.9,P({head:[0,0,-0.1]},{happy:0.5})),K(1,P())]}
+];
+const EXPR_NAMES=['happy','angry','sad','relaxed','Surprised','aa','ih','ou','ee','oh','blink','blinkLeft','blinkRight'];
+let vrm=null,bones={},hipsBaseY=0,current=null,currentStart=0,idleTimer=0,blinkAt=2+Math.random()*3;
+const clock=new THREE.Clock();
+function scheduleIdle(delay){clearTimeout(idleTimer);idleTimer=setTimeout(playIdle,delay)}
+function playMotion(i,announce){
+  if(!vrm){say('等我一下，還在載入喔！');return}
+  current=MOTIONS[i];currentStart=clock.elapsedTime;
+  if(announce)say(current.line);
+  scheduleIdle(current.dur*1000+6000+Math.random()*9000);
 }
 function playIdle(){
-  if(!model){scheduleIdle(6000);return}
-  let dur;
-  if(CUSTOM.length&&Math.random()<0.7){
-    const i=Math.floor(Math.random()*CUSTOM.length);
-    model.motion('Custom',i);
-    dur=CUSTOM[i].duration;
-    if(Math.random()<0.5)say(CUSTOM[i].line);
-  }else{
-    const i=Math.floor(Math.random()*OFFICIAL_IDLE_DUR.length);
-    model.motion('Idle',i);
-    dur=OFFICIAL_IDLE_DUR[i];
-  }
-  scheduleIdle(dur*1000+6000+Math.random()*9000);
-}
-function playCustom(i){
-  if(!model){say('等我一下，還在載入喔！');return}
-  model.motion('Custom',i,FORCE);
-  say(CUSTOM[i].line);
-  scheduleIdle(CUSTOM[i].duration*1000+6000+Math.random()*9000);
+  if(!vrm){scheduleIdle(6000);return}
+  const i=Math.floor(Math.random()*MOTIONS.length);
+  playMotion(i,Math.random()<0.5);
 }
 function buildButtons(){
   const box=document.getElementById('motions');
-  CUSTOM.forEach((c,i)=>{
+  MOTIONS.forEach((m,i)=>{
     const b=document.createElement('button');
-    b.textContent=c.label;
-    b.onclick=()=>playCustom(i);
+    b.textContent=m.label;
+    b.onclick=()=>playMotion(i,true);
     box.appendChild(b);
   });
   const tap=document.createElement('button');
   tap.textContent='點她';
-  tap.onclick=()=>{
-    if(model)model.motion('TapBody',undefined,FORCE);
-    nextLine();
-    scheduleIdle(4500+6000+Math.random()*9000);
-  };
+  tap.onclick=()=>{playMotion(Math.floor(Math.random()*MOTIONS.length),false);nextLine()};
   box.appendChild(tap);
 }
 buildButtons();
+const ease=t=>t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+function lerpPose(a,b,t){
+  const out={bones:{},expr:{},hipsY:a.hipsY+(b.hipsY-a.hipsY)*t};
+  const names=new Set([...Object.keys(a.bones),...Object.keys(b.bones)]);
+  names.forEach(n=>{
+    const va=a.bones[n]||BASE[n]||[0,0,0],vb=b.bones[n]||BASE[n]||[0,0,0];
+    out.bones[n]=[0,1,2].map(i=>va[i]+(vb[i]-va[i])*t);
+  });
+  const es=new Set([...Object.keys(a.expr),...Object.keys(b.expr)]);
+  es.forEach(n=>{out.expr[n]=(a.expr[n]||0)+((b.expr[n]||0)-(a.expr[n]||0))*t});
+  return out;
+}
+function applyPose(pose,time){
+  const breathe=Math.sin(time*1.7)*0.018;
+  const sway=Math.sin(time*0.55)*0.02;
+  const all={...BASE,...pose.bones};
+  for(const [name,rot] of Object.entries(all)){
+    const bone=bones[name];if(!bone)continue;
+    let [x,y,z]=rot;
+    if(name==='chest')x+=breathe;
+    if(name==='hips')z+=sway*0.5;
+    if(name==='head')y+=sway*0.4;
+    bone.rotation.set(x,y,z);
+  }
+  if(bones.hips)bones.hips.position.y=hipsBaseY+pose.hipsY+Math.sin(time*1.7)*0.004;
+  if(vrm&&vrm.expressionManager){
+    EXPR_NAMES.forEach(n=>{
+      let v=pose.expr[n]||0;
+      if(n==='blink'&&!pose.expr.blink&&time>blinkAt&&time<blinkAt+0.16)v=1;
+      try{vrm.expressionManager.setValue(n,v)}catch(e){}
+    });
+  }
+  if(time>blinkAt+0.2)blinkAt=time+2.2+Math.random()*3.2;
+}
+function currentPose(time){
+  if(!current)return P();
+  const t=(time-currentStart)/current.dur;
+  if(t>=1){current=null;return P()}
+  const keys=current.keys;
+  for(let i=0;i<keys.length-1;i++){
+    if(t>=keys[i].t&&t<=keys[i+1].t){
+      const span=keys[i+1].t-keys[i].t||1;
+      return lerpPose(keys[i].pose,keys[i+1].pose,ease((t-keys[i].t)/span));
+    }
+  }
+  return P();
+}
+async function init(){
+  const bin=atob(window.VIVID_PARTS.join(""));
+  const bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  const loader=new GLTFLoader();
+  loader.register(parser=>new VRMLoaderPlugin(parser));
+  const gltf=await loader.parseAsync(bytes.buffer,'');
+  vrm=gltf.userData.vrm;
+  VRMUtils.rotateVRM0(vrm);
+  vrm.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});
+  scene.add(vrm.scene);
+  ['hips','spine','chest','upperChest','neck','head','leftShoulder','rightShoulder',
+   'leftUpperArm','rightUpperArm','leftLowerArm','rightLowerArm','leftHand','rightHand',
+   'leftUpperLeg','rightUpperLeg','leftLowerLeg','rightLowerLeg','leftFoot','rightFoot']
+   .forEach(n=>{bones[n]=vrm.humanoid.getNormalizedBoneNode(n)});
+  if(bones.hips)hipsBaseY=bones.hips.position.y;
+  if(vrm.lookAt)vrm.lookAt.target=lookTarget;
+  window.__vrm=vrm;
+  loading.style.display='none';
+  say('載入完成！移動手指看看，我會看著你喔！');
+  scheduleIdle(5000);
+}
 init().catch(err=>{loading.textContent='載入失敗：'+err.message});
+stage.addEventListener('pointermove',e=>{
+  const r=stage.getBoundingClientRect();
+  const nx=(e.clientX-r.left)/r.width*2-1,ny=(e.clientY-r.top)/r.height*2-1;
+  lookTarget.position.set(nx*1.6,1.45-ny*0.7,3);
+  camera.position.x=nx*0.22;camera.position.y=1.32-ny*0.1;
+  camera.lookAt(0,0.92,0);
+});
+stage.addEventListener('pointerdown',e=>{
+  const r=stage.getBoundingClientRect();
+  const nx=(e.clientX-r.left)/r.width*2-1,ny=(e.clientY-r.top)/r.height*2-1;
+  lookTarget.position.set(nx*1.6,1.45-ny*0.7,3);
+  playMotion(Math.floor(Math.random()*MOTIONS.length),false);
+  nextLine();
+});
+window.addEventListener('resize',()=>{
+  const w=stage.clientWidth,h=stage.clientHeight;
+  renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
+});
+renderer.setAnimationLoop(()=>{
+  const dt=Math.min(clock.getDelta(),0.05);
+  const time=clock.elapsedTime;
+  if(vrm){
+    applyPose(currentPose(time),time);
+    vrm.update(dt);
+  }
+  renderer.render(scene,camera);
+});
 function tick(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
 document.getElementById('date').textContent=d.toLocaleDateString('zh-TW',{month:'long',day:'numeric',weekday:'long'})}
 tick();setInterval(tick,1000);
@@ -194,16 +327,16 @@ BGS.forEach(([name,c],i)=>{
   bgBox.appendChild(b);
 });
 const log=document.getElementById('chatlog');
-let hist=JSON.parse(localStorage.getItem('hiyori-chat')||'[]');
+let hist=JSON.parse(localStorage.getItem('vivid-chat')||'[]');
 function render(){log.innerHTML='';hist.forEach(m=>{const d=document.createElement('div');d.className='msg '+(m.who==='me'?'me':'her');d.textContent=m.text;log.appendChild(d)});log.scrollTop=log.scrollHeight}
 render();
-const REPLIES=['真的嗎真的嗎？快跟我說！','嘿嘿，我就知道你會這麼說。','嗯嗯，我有在聽喔！','哇～好厲害！','那我們等一下去吃點心慶祝吧！','你今天看起來心情不錯欸！','累了嗎？休息一下，我陪你聊天。','這個我懂！上次我也遇過一樣的事。','加油加油，你一定可以的！'];
+const REPLIES=['真的嗎真的嗎？快跟我說！','嘿嘿，我就知道你會這麼說。','嗯嗯，我有在聽喔！','哇～好厲害，閃閃發亮！','那我們等一下去吃點心慶祝吧！','你今天看起來心情不錯欸！','累了嗎？休息一下，我陪你聊天。','這個我懂！上次我也遇過一樣的事。','加油加油，你一定可以的！'];
 document.getElementById('chatform').onsubmit=e=>{
   e.preventDefault();
   const inp=document.getElementById('chatinput');const t=inp.value.trim();if(!t)return;inp.value='';
   hist.push({who:'me',text:t});
   const reply=REPLIES[Math.floor(Math.random()*REPLIES.length)];
-  setTimeout(()=>{hist.push({who:'her',text:reply});hist=hist.slice(-60);localStorage.setItem('hiyori-chat',JSON.stringify(hist));render();say(reply);if(model)model.motion('TapBody',undefined,FORCE)},600);
+  setTimeout(()=>{hist.push({who:'her',text:reply});hist=hist.slice(-60);localStorage.setItem('vivid-chat',JSON.stringify(hist));render();say(reply);playMotion(Math.floor(Math.random()*MOTIONS.length),false)},600);
   render();
 };
 </script></body></html>

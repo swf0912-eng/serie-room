@@ -1,6 +1,209 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
-<meta http-equiv="refresh" content="0;url=index.html">
-<title>日和的房間</title></head>
-<body><p>日和真 Live2D 版已成為主頁，<a href="index.html">點此前往</a>。</p>
-<script>location.replace('index.html');</script></body></html>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>日和的房間</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,"Noto Sans TC","PingFang TC",sans-serif;background:#17121f;color:#f3ead8;min-height:100dvh;touch-action:manipulation}
+#bg{position:fixed;inset:-40px;pointer-events:none;transition:background .6s;background:radial-gradient(circle at 50% 20%,#4a3566,#17121f 70%)}
+main{position:relative;max-width:520px;margin:0 auto;padding:14px 14px 28px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:rgba(20,14,30,.72);border:1px solid rgba(220,190,120,.35);border-radius:16px;padding:12px;backdrop-filter:blur(6px)}
+#clock{font-size:30px;font-weight:700}#date{opacity:.8;font-size:13px}
+button{background:#3a2a52;color:#f3ead8;border:1px solid rgba(220,190,120,.4);border-radius:999px;padding:9px 15px;cursor:pointer;font:inherit;font-size:14.5px}
+button.on{background:#c9a45c;color:#241a10;font-weight:700}
+button:active{background:#c9a45c;color:#241a10}
+#stageWrap{position:relative;margin:14px auto 0;width:min(94vw,420px)}
+#stage{position:relative;width:100%;height:min(54dvh,560px);border-radius:20px;overflow:hidden;border:1px solid rgba(220,190,120,.45);background:radial-gradient(120% 90% at 50% 0%,#453463 0%,#2a2142 55%,#1a1429 100%);box-shadow:0 18px 44px rgba(0,0,0,.5);transition:background .6s;cursor:pointer}
+#stage canvas{display:block;width:100%;height:100%;touch-action:pan-y}
+#bubble{position:absolute;top:4%;right:2%;max-width:66%;background:rgba(255,250,238,.95);color:#4a3a28;font-size:14px;line-height:1.45;padding:9px 13px;border-radius:14px;border-bottom-left-radius:4px;opacity:0;transform:translateY(6px);transition:opacity .25s ease,transform .25s ease;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.35);z-index:9}
+#bubble.show{opacity:1;transform:translateY(0)}
+#loading{position:absolute;left:12px;right:12px;top:12px;background:rgba(20,14,30,.72);border:1px solid rgba(220,190,120,.35);border-radius:14px;padding:10px 12px;font-size:14px;pointer-events:none;z-index:8}
+#dialogue{margin:12px auto 0;width:min(100%,440px);background:rgba(20,14,30,.78);border:1px solid rgba(220,190,120,.35);border-radius:16px;padding:13px 15px;cursor:pointer;min-height:58px}
+#dialogue b{color:#e8c87e}
+.row{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:12px}
+#motions button{min-height:44px;padding:10px 16px;touch-action:manipulation}
+h2{font-size:14px;opacity:.85;margin:20px 0 4px}
+#chatlog{display:flex;flex-direction:column;gap:8px;margin-top:8px;max-height:260px;overflow:auto}
+.msg{padding:9px 12px;border-radius:14px;max-width:85%;line-height:1.5}
+.me{align-self:flex-end;background:#5b437f}.her{align-self:flex-start;background:rgba(20,14,30,.85);border:1px solid rgba(220,190,120,.3)}
+#chatform{display:flex;gap:8px;margin-top:10px}#chatinput{flex:1;border-radius:999px;border:1px solid rgba(220,190,120,.4);background:rgba(20,14,30,.8);color:#f3ead8;padding:10px 14px;font-size:16px}
+.note{font-size:12px;opacity:.65;line-height:1.6;margin-top:14px}
+.note a{color:#e8c87e}
+</style></head><body><div id="bg"></div><main>
+<div class="cards">
+ <div class="card"><div id="clock">--:--</div><div id="date"></div></div>
+ <div class="card"><div id="weather">天氣載入中…</div>
+ <div style="margin-top:8px"><button id="w-tp" class="on">台北</button> <button id="w-kh">高雄</button></div></div>
+</div>
+<div id="stageWrap"><div id="stage"><div id="loading">日和載入中…</div><div id="bubble"></div></div></div>
+<div id="dialogue"><b>百瀨日和</b><div id="line">嗨嗨！你來啦，今天也要一起加油喔！</div></div>
+<h2>動作（點了馬上播）</h2><div class="row" id="motions"></div>
+<h2>背景</h2><div class="row" id="bgs" style="justify-content:flex-start"></div>
+<h2>聊天（靜態版）</h2>
+<div id="chatlog"></div>
+<form id="chatform"><input id="chatinput" placeholder="跟日和說話…" autocomplete="off"><button>送出</button></form>
+<p class="note">真 Live2D Cubism 模型：網格變形轉頭、頭髮物理、眨眼即時運算。移動手指或滑鼠，她的頭和眼睛會跟著看；點她有反應。聊天為本機罐頭回覆（存在你的瀏覽器），沒有 AI 後端。<br>
+其他版本：<a href="index.html">Vivid主頁</a>・<a href="serie.html">賽莉耶版</a>・<a href="video.html">影片版</a>・<a href="3d.html">3D版</a>・<a href="miara.html">Miara版</a><br>
+模型來源：Live2D 官方範例資料「百瀨日和（桃濑日和）」，依《無償提供素材使用許可協議》使用。</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/pixi.js@6.5.10/dist/browser/pixi.min.js"></script>
+<script src="https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pixi-live2d-display@0.4.0/dist/cubism4.min.js"></script>
+<script src="hiyori-model.js"></script>
+<script src="hiyori-motions.js"></script>
+<script>
+const stage=document.getElementById('stage'),bubble=document.getElementById('bubble'),
+lineEl=document.getElementById('line'),loading=document.getElementById('loading');
+let bubbleTimer=0;
+function say(text){
+  lineEl.textContent=text;
+  bubble.textContent=text;
+  bubble.classList.add('show');
+  clearTimeout(bubbleTimer);
+  bubbleTimer=setTimeout(()=>bubble.classList.remove('show'),2600);
+}
+const LINES=['哇，你在看我嗎？有點害羞欸…','今天天氣好好，想出去跑跑！','嘿嘿，被你發現我在偷看你了。','放學後要不要一起去吃布丁？','我剛剛的動作帥不帥？再來一次！','頭髮翹起來了嗎？幫我看看啦。','累了就休息一下，我陪你！','你今天也辛苦了，摸摸頭～'];
+let li=0;
+function nextLine(){say(LINES[li%LINES.length]);li++}
+document.getElementById('dialogue').onclick=nextLine;
+const app=new PIXI.Application({
+  width:stage.clientWidth,height:stage.clientHeight,
+  backgroundAlpha:0,antialias:true,
+  resolution:Math.min(window.devicePixelRatio||1,2),autoDensity:true
+});
+stage.appendChild(app.view);
+function b64Blob(b64,type){
+  const bin=atob(b64),bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  return new Blob([bytes],{type});
+}
+const mime=p=>p.endsWith('.png')?'image/png':'application/octet-stream';
+const blobs={};
+for(const [path,b64] of Object.entries(window.HIYORI_FILES)){
+  blobs[path]=URL.createObjectURL(b64Blob(b64,mime(path)));
+}
+const CUSTOM=window.HIYORI_CUSTOM||[];
+CUSTOM.forEach(c=>{
+  blobs['custom/'+c.name+'.motion3.json']=URL.createObjectURL(
+    new Blob([JSON.stringify(c.motion)],{type:'application/json'}));
+});
+window.HIYORI_SETTINGS.FileReferences.Motions.Custom=
+  CUSTOM.map(c=>({File:'custom/'+c.name+'.motion3.json',FadeInTime:0.4,FadeOutTime:0.4}));
+let model=null;
+const FORCE=PIXI.live2d.MotionPriority?PIXI.live2d.MotionPriority.FORCE:3;
+async function init(){
+  const settings=new PIXI.live2d.Cubism4ModelSettings(
+    Object.assign({url:location.href},window.HIYORI_SETTINGS));
+  settings.resolveURL=file=>blobs[file]||file;
+  model=await PIXI.live2d.Live2DModel.from(settings,{autoInteract:false});
+  app.stage.addChild(model);
+  fit();
+  loading.style.display='none';
+  say('載入完成！移動手指看看，我會跟著你喔！');
+  scheduleIdle(5000);
+}
+function fit(){
+  if(!model)return;
+  const w=stage.clientWidth,h=stage.clientHeight;
+  app.renderer.resize(w,h);
+  const s=Math.min(w/model.internalModel.width,h/model.internalModel.height)*1.05;
+  model.scale.set(s);
+  model.x=w/2;
+  model.y=h/2;
+  model.anchor.set(0.5,0.5);
+}
+window.addEventListener('resize',fit);
+function focusAt(clientX,clientY){
+  if(!model)return;
+  const r=stage.getBoundingClientRect();
+  model.focus(clientX-r.left,clientY-r.top);
+}
+stage.addEventListener('pointermove',e=>focusAt(e.clientX,e.clientY));
+stage.addEventListener('pointerdown',e=>{
+  focusAt(e.clientX,e.clientY);
+  if(model)model.motion('TapBody',undefined,FORCE);
+  nextLine();
+  scheduleIdle(4500+6000+Math.random()*9000);
+});
+const OFFICIAL_IDLE_DUR=[4.7,5.93,4.2,8.57,5.37,1.9,2.1,1.6,4.17];
+let idleTimer=0;
+function scheduleIdle(delay){
+  clearTimeout(idleTimer);
+  idleTimer=setTimeout(playIdle,delay);
+}
+function playIdle(){
+  if(!model){scheduleIdle(6000);return}
+  let dur;
+  if(CUSTOM.length&&Math.random()<0.7){
+    const i=Math.floor(Math.random()*CUSTOM.length);
+    model.motion('Custom',i);
+    dur=CUSTOM[i].duration;
+    if(Math.random()<0.5)say(CUSTOM[i].line);
+  }else{
+    const i=Math.floor(Math.random()*OFFICIAL_IDLE_DUR.length);
+    model.motion('Idle',i);
+    dur=OFFICIAL_IDLE_DUR[i];
+  }
+  scheduleIdle(dur*1000+6000+Math.random()*9000);
+}
+function playCustom(i){
+  if(!model){say('等我一下，還在載入喔！');return}
+  model.motion('Custom',i,FORCE);
+  say(CUSTOM[i].line);
+  scheduleIdle(CUSTOM[i].duration*1000+6000+Math.random()*9000);
+}
+function buildButtons(){
+  const box=document.getElementById('motions');
+  CUSTOM.forEach((c,i)=>{
+    const b=document.createElement('button');
+    b.textContent=c.label;
+    b.onclick=()=>playCustom(i);
+    box.appendChild(b);
+  });
+  const tap=document.createElement('button');
+  tap.textContent='點她';
+  tap.onclick=()=>{
+    if(model)model.motion('TapBody',undefined,FORCE);
+    nextLine();
+    scheduleIdle(4500+6000+Math.random()*9000);
+  };
+  box.appendChild(tap);
+}
+buildButtons();
+init().catch(err=>{loading.textContent='載入失敗：'+err.message});
+function tick(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
+document.getElementById('date').textContent=d.toLocaleDateString('zh-TW',{month:'long',day:'numeric',weekday:'long'})}
+tick();setInterval(tick,1000);
+async function weather(city,lat,lon){try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,weather_code');const j=await r.json();
+document.getElementById('weather').textContent=city+' '+Math.round(j.current.temperature_2m)+'°C'}catch(e){document.getElementById('weather').textContent=city+' 天氣暫時取不到'}}
+const wtp=document.getElementById('w-tp'),wkh=document.getElementById('w-kh');
+wtp.onclick=()=>{wtp.classList.add('on');wkh.classList.remove('on');weather('台北',25.03,121.56)};
+wkh.onclick=()=>{wkh.classList.add('on');wtp.classList.remove('on');weather('高雄',22.62,120.31)};
+weather('台北',25.03,121.56);
+const BGS=[['魔法圖書館','#4a3566'],['彩繪玻璃廳','#6b4a2f'],['森林小屋','#2f5233'],['星辰塔','#232a52'],['雪地溫泉','#5a6b7a'],['舊書店','#54402a'],['庭園涼亭','#3d5a44'],['月夜湖畔','#26355c'],['魔法工坊','#5c2e3e'],['雲端圖書館','#7a86a8']];
+const bgBox=document.getElementById('bgs');
+BGS.forEach(([name,c],i)=>{
+  const b=document.createElement('button');b.textContent=name;
+  if(i===0)b.classList.add('on');
+  b.onclick=()=>{
+    document.getElementById('bg').style.background='radial-gradient(circle at 50% 20%,'+c+',#17121f 70%)';
+    stage.style.background='radial-gradient(120% 90% at 50% 0%,'+c+' 0%,#241d38 60%,#171226 100%)';
+    bgBox.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  };
+  bgBox.appendChild(b);
+});
+const log=document.getElementById('chatlog');
+let hist=JSON.parse(localStorage.getItem('hiyori-chat')||'[]');
+function render(){log.innerHTML='';hist.forEach(m=>{const d=document.createElement('div');d.className='msg '+(m.who==='me'?'me':'her');d.textContent=m.text;log.appendChild(d)});log.scrollTop=log.scrollHeight}
+render();
+const REPLIES=['真的嗎真的嗎？快跟我說！','嘿嘿，我就知道你會這麼說。','嗯嗯，我有在聽喔！','哇～好厲害！','那我們等一下去吃點心慶祝吧！','你今天看起來心情不錯欸！','累了嗎？休息一下，我陪你聊天。','這個我懂！上次我也遇過一樣的事。','加油加油，你一定可以的！'];
+document.getElementById('chatform').onsubmit=e=>{
+  e.preventDefault();
+  const inp=document.getElementById('chatinput');const t=inp.value.trim();if(!t)return;inp.value='';
+  hist.push({who:'me',text:t});
+  const reply=REPLIES[Math.floor(Math.random()*REPLIES.length)];
+  setTimeout(()=>{hist.push({who:'her',text:reply});hist=hist.slice(-60);localStorage.setItem('hiyori-chat',JSON.stringify(hist));render();say(reply);if(model)model.motion('TapBody',undefined,FORCE)},600);
+  render();
+};
+</script></body></html>
