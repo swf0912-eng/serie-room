@@ -5,7 +5,7 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:system-ui,"Noto Sans TC","PingFang TC",sans-serif;background:#17121f;color:#f3ead8;min-height:100dvh;touch-action:manipulation}
-#bg{position:fixed;inset:-40px;transition:background .6s;background:radial-gradient(circle at 50% 20%,#4a3566,#17121f 70%)}
+#bg{position:fixed;inset:-40px;pointer-events:none;transition:background .6s;background:radial-gradient(circle at 50% 20%,#4a3566,#17121f 70%)}
 main{position:relative;max-width:520px;margin:0 auto;padding:14px 14px 28px}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .card{background:rgba(20,14,30,.72);border:1px solid rgba(220,190,120,.35);border-radius:16px;padding:12px;backdrop-filter:blur(6px)}
@@ -14,14 +14,15 @@ button{background:#3a2a52;color:#f3ead8;border:1px solid rgba(220,190,120,.4);bo
 button.on{background:#c9a45c;color:#241a10;font-weight:700}
 button:active{background:#c9a45c;color:#241a10}
 #stageWrap{position:relative;margin:14px auto 0;width:min(94vw,420px)}
-#stage{position:relative;width:100%;height:min(68dvh,620px);border-radius:20px;overflow:hidden;border:1px solid rgba(220,190,120,.45);background:radial-gradient(120% 90% at 50% 0%,#453463 0%,#2a2142 55%,#1a1429 100%);box-shadow:0 18px 44px rgba(0,0,0,.5);transition:background .6s;cursor:pointer}
-#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#stage{position:relative;width:100%;height:min(54dvh,560px);border-radius:20px;overflow:hidden;border:1px solid rgba(220,190,120,.45);background:radial-gradient(120% 90% at 50% 0%,#453463 0%,#2a2142 55%,#1a1429 100%);box-shadow:0 18px 44px rgba(0,0,0,.5);transition:background .6s;cursor:pointer}
+#stage canvas{display:block;width:100%;height:100%;touch-action:pan-y}
 #bubble{position:absolute;top:4%;right:2%;max-width:66%;background:rgba(255,250,238,.95);color:#4a3a28;font-size:14px;line-height:1.45;padding:9px 13px;border-radius:14px;border-bottom-left-radius:4px;opacity:0;transform:translateY(6px);transition:opacity .25s ease,transform .25s ease;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.35);z-index:9}
 #bubble.show{opacity:1;transform:translateY(0)}
 #loading{position:absolute;left:12px;right:12px;top:12px;background:rgba(20,14,30,.72);border:1px solid rgba(220,190,120,.35);border-radius:14px;padding:10px 12px;font-size:14px;pointer-events:none;z-index:8}
 #dialogue{margin:12px auto 0;width:min(100%,440px);background:rgba(20,14,30,.78);border:1px solid rgba(220,190,120,.35);border-radius:16px;padding:13px 15px;cursor:pointer;min-height:58px}
 #dialogue b{color:#e8c87e}
-.row{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:12px}
+.row{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:12px}
+#motions button{min-height:44px;padding:10px 16px;touch-action:manipulation}
 h2{font-size:14px;opacity:.85;margin:20px 0 4px}
 #chatlog{display:flex;flex-direction:column;gap:8px;margin-top:8px;max-height:260px;overflow:auto}
 .msg{padding:9px 12px;border-radius:14px;max-width:85%;line-height:1.5}
@@ -37,7 +38,7 @@ h2{font-size:14px;opacity:.85;margin:20px 0 4px}
 </div>
 <div id="stageWrap"><div id="stage"><div id="loading">日和載入中…</div><div id="bubble"></div></div></div>
 <div id="dialogue"><b>百瀨日和</b><div id="line">嗨嗨！你來啦，今天也要一起加油喔！</div></div>
-<div class="row" id="motions"></div>
+<h2>動作（點了馬上播）</h2><div class="row" id="motions"></div>
 <h2>背景</h2><div class="row" id="bgs" style="justify-content:flex-start"></div>
 <h2>聊天（靜態版）</h2>
 <div id="chatlog"></div>
@@ -90,6 +91,7 @@ CUSTOM.forEach(c=>{
 window.HIYORI_SETTINGS.FileReferences.Motions.Custom=
   CUSTOM.map(c=>({File:'custom/'+c.name+'.motion3.json',FadeInTime:0.4,FadeOutTime:0.4}));
 let model=null;
+const FORCE=PIXI.live2d.MotionPriority?PIXI.live2d.MotionPriority.FORCE:3;
 async function init(){
   const settings=new PIXI.live2d.Cubism4ModelSettings(
     Object.assign({url:location.href},window.HIYORI_SETTINGS));
@@ -99,7 +101,6 @@ async function init(){
   fit();
   loading.style.display='none';
   say('載入完成！移動手指看看，我會跟著你喔！');
-  buildButtons();
   scheduleIdle(5000);
 }
 function fit(){
@@ -121,7 +122,7 @@ function focusAt(clientX,clientY){
 stage.addEventListener('pointermove',e=>focusAt(e.clientX,e.clientY));
 stage.addEventListener('pointerdown',e=>{
   focusAt(e.clientX,e.clientY);
-  if(model)model.motion('TapBody');
+  if(model)model.motion('TapBody',undefined,FORCE);
   nextLine();
   scheduleIdle(4500+6000+Math.random()*9000);
 });
@@ -147,8 +148,8 @@ function playIdle(){
   scheduleIdle(dur*1000+6000+Math.random()*9000);
 }
 function playCustom(i){
-  if(!model)return;
-  model.motion('Custom',i);
+  if(!model){say('等我一下，還在載入喔！');return}
+  model.motion('Custom',i,FORCE);
   say(CUSTOM[i].line);
   scheduleIdle(CUSTOM[i].duration*1000+6000+Math.random()*9000);
 }
@@ -163,12 +164,13 @@ function buildButtons(){
   const tap=document.createElement('button');
   tap.textContent='點她';
   tap.onclick=()=>{
-    if(model)model.motion('TapBody');
+    if(model)model.motion('TapBody',undefined,FORCE);
     nextLine();
     scheduleIdle(4500+6000+Math.random()*9000);
   };
   box.appendChild(tap);
 }
+buildButtons();
 init().catch(err=>{loading.textContent='載入失敗：'+err.message});
 function tick(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
 document.getElementById('date').textContent=d.toLocaleDateString('zh-TW',{month:'long',day:'numeric',weekday:'long'})}
@@ -201,7 +203,7 @@ document.getElementById('chatform').onsubmit=e=>{
   const inp=document.getElementById('chatinput');const t=inp.value.trim();if(!t)return;inp.value='';
   hist.push({who:'me',text:t});
   const reply=REPLIES[Math.floor(Math.random()*REPLIES.length)];
-  setTimeout(()=>{hist.push({who:'her',text:reply});hist=hist.slice(-60);localStorage.setItem('hiyori-chat',JSON.stringify(hist));render();say(reply);if(model)model.motion('TapBody')},600);
+  setTimeout(()=>{hist.push({who:'her',text:reply});hist=hist.slice(-60);localStorage.setItem('hiyori-chat',JSON.stringify(hist));render();say(reply);if(model)model.motion('TapBody',undefined,FORCE)},600);
   render();
 };
 </script></body></html>
