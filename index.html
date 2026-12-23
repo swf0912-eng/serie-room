@@ -50,6 +50,7 @@ h2{font-size:14px;opacity:.85;margin:20px 0 4px}
 <script src="https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pixi-live2d-display@0.4.0/dist/cubism4.min.js"></script>
 <script src="hiyori-model.js"></script>
+<script src="hiyori-motions.js"></script>
 <script>
 const stage=document.getElementById('stage'),bubble=document.getElementById('bubble'),
 lineEl=document.getElementById('line'),loading=document.getElementById('loading');
@@ -81,6 +82,13 @@ const blobs={};
 for(const [path,b64] of Object.entries(window.HIYORI_FILES)){
   blobs[path]=URL.createObjectURL(b64Blob(b64,mime(path)));
 }
+const CUSTOM=window.HIYORI_CUSTOM||[];
+CUSTOM.forEach(c=>{
+  blobs['custom/'+c.name+'.motion3.json']=URL.createObjectURL(
+    new Blob([JSON.stringify(c.motion)],{type:'application/json'}));
+});
+window.HIYORI_SETTINGS.FileReferences.Motions.Custom=
+  CUSTOM.map(c=>({File:'custom/'+c.name+'.motion3.json',FadeInTime:0.4,FadeOutTime:0.4}));
 let model=null;
 async function init(){
   const settings=new PIXI.live2d.Cubism4ModelSettings(
@@ -92,6 +100,7 @@ async function init(){
   loading.style.display='none';
   say('載入完成！移動手指看看，我會跟著你喔！');
   buildButtons();
+  scheduleIdle(5000);
 }
 function fit(){
   if(!model)return;
@@ -114,19 +123,50 @@ stage.addEventListener('pointerdown',e=>{
   focusAt(e.clientX,e.clientY);
   if(model)model.motion('TapBody');
   nextLine();
+  scheduleIdle(4500+6000+Math.random()*9000);
 });
+const OFFICIAL_IDLE_DUR=[4.7,5.93,4.2,8.57,5.37,1.9,2.1,1.6,4.17];
+let idleTimer=0;
+function scheduleIdle(delay){
+  clearTimeout(idleTimer);
+  idleTimer=setTimeout(playIdle,delay);
+}
+function playIdle(){
+  if(!model){scheduleIdle(6000);return}
+  let dur;
+  if(CUSTOM.length&&Math.random()<0.7){
+    const i=Math.floor(Math.random()*CUSTOM.length);
+    model.motion('Custom',i);
+    dur=CUSTOM[i].duration;
+    if(Math.random()<0.5)say(CUSTOM[i].line);
+  }else{
+    const i=Math.floor(Math.random()*OFFICIAL_IDLE_DUR.length);
+    model.motion('Idle',i);
+    dur=OFFICIAL_IDLE_DUR[i];
+  }
+  scheduleIdle(dur*1000+6000+Math.random()*9000);
+}
+function playCustom(i){
+  if(!model)return;
+  model.motion('Custom',i);
+  say(CUSTOM[i].line);
+  scheduleIdle(CUSTOM[i].duration*1000+6000+Math.random()*9000);
+}
 function buildButtons(){
   const box=document.getElementById('motions');
-  const idleCount=window.HIYORI_SETTINGS.FileReferences.Motions.Idle.length;
-  for(let i=0;i<idleCount;i++){
+  CUSTOM.forEach((c,i)=>{
     const b=document.createElement('button');
-    b.textContent='動作 '+(i+1);
-    b.onclick=()=>{model.motion('Idle',i);nextLine()};
+    b.textContent=c.label;
+    b.onclick=()=>playCustom(i);
     box.appendChild(b);
-  }
+  });
   const tap=document.createElement('button');
   tap.textContent='點她';
-  tap.onclick=()=>{model.motion('TapBody');nextLine()};
+  tap.onclick=()=>{
+    if(model)model.motion('TapBody');
+    nextLine();
+    scheduleIdle(4500+6000+Math.random()*9000);
+  };
   box.appendChild(tap);
 }
 init().catch(err=>{loading.textContent='載入失敗：'+err.message});
