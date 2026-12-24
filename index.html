@@ -4,8 +4,7 @@
 <title>Vivid 的房間</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:system-ui,"Noto Sans TC","PingFang TC",sans-serif;background:#17121f;color:#f3ead8;min-height:100dvh;touch-action:manipulation}
-#bg{position:fixed;inset:-40px;pointer-events:none;transition:background .6s;background:radial-gradient(circle at 50% 20%,#4a3566,#17121f 70%)}
+body{margin:0;font-family:system-ui,"Noto Sans TC","PingFang TC",sans-serif;background:#1a1210;color:#f3ead8;min-height:100dvh;touch-action:manipulation}
 main{position:relative;max-width:920px;margin:0 auto;padding:14px 14px 28px}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .card{background:rgba(20,14,30,.72);border:1px solid rgba(220,190,120,.35);border-radius:16px;padding:12px;backdrop-filter:blur(6px)}
@@ -24,14 +23,11 @@ button:active{background:#c9a45c;color:#241a10}
 #dialogue b{color:#e8c87e}
 .row{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:12px}
 #motions button{min-height:44px;padding:10px 16px;touch-action:manipulation}
-#wardrobeBtn{min-height:44px;padding:10px 20px;font-weight:700}
-#wardrobe{display:none;background:rgba(20,14,30,.72);border:1px solid rgba(220,190,120,.35);border-radius:16px;padding:12px;margin-top:10px}
-#wardrobe.open{display:block}
-#wardrobe h3{font-size:13px;opacity:.85;margin:12px 0 2px}
-#wardrobe h3:first-child{margin-top:0}
-#wardrobe .row{justify-content:flex-start;margin-top:8px}
-#wardrobe button{min-height:44px;padding:10px 14px;touch-action:manipulation}
-#wardrobe button.swatch{padding-left:38px;background-size:30px 30px;background-repeat:no-repeat;background-position:5px center}
+#outfitBtn{min-height:44px;padding:10px 20px;font-weight:700}
+#outfits{display:none;background:rgba(28,18,14,.78);border:1px solid rgba(220,190,120,.35);border-radius:16px;padding:12px;margin-top:10px}
+#outfits.open{display:block}
+#outfits .row{justify-content:flex-start;margin-top:8px}
+#outfits button{min-height:44px;padding:10px 14px;touch-action:manipulation}
 h2{font-size:14px;opacity:.85;margin:20px 0 4px}
 #chatlog{display:flex;flex-direction:column;gap:8px;margin-top:8px;max-height:260px;overflow:auto}
 .msg{padding:9px 12px;border-radius:14px;max-width:85%;line-height:1.5}
@@ -43,7 +39,7 @@ h2{font-size:14px;opacity:.85;margin:20px 0 4px}
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@2.1.0/lib/three-vrm.module.js"}}
 </script>
-</head><body><div id="bg"></div><main>
+</head><body><main>
 <div class="cards">
  <div class="card"><div id="clock">--:--</div><div id="date"></div></div>
  <div class="card"><div id="weather">天氣載入中…</div>
@@ -52,27 +48,15 @@ h2{font-size:14px;opacity:.85;margin:20px 0 4px}
 <div id="stageWrap"><div id="stage"><div id="loading">Vivid 載入中…</div><div id="bubble"></div><div id="hint">點地板走動 · 拖曳旋轉 · 點家具互動</div></div></div>
 <div id="dialogue"><b>Vivid</b><div id="line">嗨！我是 Vivid，今天也要閃閃發亮喔！</div></div>
 <h2>動作（點了馬上播）</h2><div class="row" id="motions"></div>
-<h2>更衣室</h2><div class="row" style="justify-content:flex-start"><button id="wardrobeBtn">更衣室（洋裝・木屐）</button></div>
-<div id="wardrobe">
-<h3>洋裝</h3><div class="row" id="dressRow"></div>
-<h3>襪子</h3><div class="row" id="sockRow"></div>
-<div class="row" id="sockColorRow"></div>
-<h3>鞋子</h3><div class="row" id="shoeRow"></div>
-<div id="getaOpts">
-<h3>木屐靴底（11 種）</h3><div class="row" id="soleRow"></div>
-<h3>木屐鼻緒（11 種）</h3><div class="row" id="hanaoRow"></div>
-</div>
-</div>
-<h2>背景</h2><div class="row" id="bgs" style="justify-content:flex-start"></div>
+<h2>換裝</h2><div class="row" style="justify-content:flex-start"><button id="outfitBtn">選擇服裝</button></div>
+<div id="outfits"><div class="row" id="outfitRow"></div></div>
 <h2>聊天（靜態版）</h2>
 <div id="chatlog"></div>
 <form id="chatform"><input id="chatinput" placeholder="跟 Vivid 說話…" autocomplete="off"><button>送出</button></form>
-<p class="note">VRM 3D 模型：129 根骨骼即時動作（含手指）、表情與視線跟隨。她可以在溫暖的房間裡走動，碰到家具會繞開。移動手指或滑鼠，她會看著你；點她有反應。聊天為本機罐頭回覆（存在你的瀏覽器），沒有 AI 後端。<br>
+<p class="note">VRM 3D 模型：129 根骨骼即時動作（含手指）、表情與視線跟隨。她可以在寬敞的房間裡走動，碰到家具會繞開。可隨時換上六套服裝。移動手指或滑鼠，她會看著你；點她有反應。聊天為本機罐頭回覆（存在你的瀏覽器），沒有 AI 後端。<br>
 其他版本：<a href="hiyori.html">日和版</a>・<a href="serie.html">賽莉耶版</a>・<a href="video.html">影片版</a>・<a href="3d.html">3D版</a>・<a href="miara.html">Miara版</a><br>
-模型來源：BOOTH「【VRoid製オリジナル3Dモデル】-Vivid-」作者 日常文化.Online／旻，依作者授權使用（可商用・可修改，禁止再散布）。<br>
-更衣室素材：木屐貼圖「121種下駄セット」作者 yomogimochi（BOOTH，免費・可商用・可改色加工）；聖誕洋裝貼圖「オフショルダーサンタワンピース4色セット」作者 ここなふぁくとりー／na-ya（BOOTH，免費・可修改，禁止再散布貼圖本身）；襪子貼圖「Unisex Socks Set」作者 NicorinSHOP（BOOTH，免費・可商用，禁止再散布）。</p>
+模型來源：BOOTH「【VRoid製オリジナル3Dモデル】-Vivid-」作者 日常文化.Online／旻，依作者授權使用（可商用・可修改，禁止再散布）。</p>
 </main>
-<script src="wardrobe-assets.js"></script>
 <script src="vivid-model-1.js"></script>
 <script src="vivid-model-2.js"></script>
 <script src="vivid-model-3.js"></script>
@@ -81,6 +65,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import { buildCozyRoom, resolveCollision, pointBlocked, randomFreePoint, nearestFreePoint } from './cozy-room.js';
+import { OUTFITS, createOutfitSystem } from './outfits.js';
 
 const stage=document.getElementById('stage'),bubble=document.getElementById('bubble'),
 lineEl=document.getElementById('line'),loading=document.getElementById('loading');
@@ -106,7 +91,7 @@ renderer.outputColorSpace=THREE.SRGBColorSpace;
 stage.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x1a1210);
-const camera=new THREE.PerspectiveCamera(42,stage.clientWidth/stage.clientHeight,0.08,40);
+const camera=new THREE.PerspectiveCamera(42,stage.clientWidth/stage.clientHeight,0.08,90);
 const lookTarget=new THREE.Object3D();
 lookTarget.position.set(0,1.45,3);scene.add(lookTarget);
 const room=buildCozyRoom(scene);
@@ -310,8 +295,12 @@ const EXPR_NAMES=['happy','angry','sad','relaxed','Surprised','aa','ih','ou','ee
 let vrm=null,bones={},hipsBaseY=0,current=null,currentStart=0,idleTimer=0,blinkAt=2+Math.random()*3;
 let restFootY=null,blendFrom=null,blendLeft=0,lastApplied=P();
 const clock=new THREE.Clock();
-const loco={x:0.12,z:0.32,yaw:0.15,tx:0.12,tz:0.32,speed:0,phase:0,walking:false,wanderAt:8,arriveMotion:null,arriveLine:null};
-const cam={yaw:0.72,pitch:0.52,dist:5.15,drag:false,lx:0,ly:0,moved:0};
+const loco={x:0.18,z:0.42,yaw:0.15,tx:0.18,tz:0.42,speed:0,phase:0,walking:false,wanderAt:8,arriveMotion:null,arriveLine:null,faceX:null,faceZ:null,faceCamera:false,turning:false};
+const cam={yaw:0.72,pitch:0.48,dist:7.15,drag:false,lx:0,ly:0,moved:0};
+const avatar=new THREE.Group();
+avatar.name='avatar';
+scene.add(avatar);
+let outfitSys=null;
 const keysDown=new Set();
 const raycaster=new THREE.Raycaster();
 const pointer=new THREE.Vector2();
@@ -320,10 +309,21 @@ const hitPoint=new THREE.Vector3();
 const tmpV=new THREE.Vector3();
 
 function scheduleIdle(delay){clearTimeout(idleTimer);idleTimer=setTimeout(playIdle,delay)}
-function stopWalk(){loco.walking=false;loco.speed=0;loco.tx=loco.x;loco.tz=loco.z;loco.arriveMotion=null;loco.arriveLine=null}
-function walkTo(x,z,arriveMotion,arriveLine){
+function stopWalk(){loco.walking=false;loco.turning=false;loco.speed=0;loco.tx=loco.x;loco.tz=loco.z;loco.arriveMotion=null;loco.arriveLine=null;loco.faceX=null;loco.faceZ=null;loco.faceCamera=false}
+function walkTo(x,z,arriveMotion,arriveLine,face){
   const p=nearestFreePoint(x,z,RADIUS,room.colliders,room.walkBounds,loco.x,loco.z);
-  loco.tx=p.x;loco.tz=p.z;loco.walking=true;loco.arriveMotion=arriveMotion||null;loco.arriveLine=arriveLine||null;
+  loco.tx=p.x;loco.tz=p.z;loco.walking=true;loco.turning=false;
+  loco.arriveMotion=arriveMotion||null;loco.arriveLine=arriveLine||null;
+  loco.faceX=face&&face.x!=null?face.x:null;
+  loco.faceZ=face&&face.z!=null?face.z:null;
+  loco.faceCamera=!(face&&face.x!=null);
+}
+function turnToward(targetYaw,dt,rate){
+  let dyaw=targetYaw-loco.yaw;
+  while(dyaw>Math.PI)dyaw-=Math.PI*2;
+  while(dyaw<-Math.PI)dyaw+=Math.PI*2;
+  loco.yaw+=clamp(dyaw,-rate*dt,rate*dt);
+  return Math.abs(dyaw);
 }
 function playMotion(i,announce){
   if(!vrm){say('等我一下，還在載入喔！');return}
@@ -440,7 +440,7 @@ function groundCharacter(airborne){
 }
 function currentPose(time){
   if(!current){
-    if(loco.walking||loco.speed>0.04)return walkCyclePose(loco.phase,clamp(loco.speed/0.85,0.25,1));
+    if(loco.walking||loco.speed>0.04)return walkCyclePose(loco.phase,clamp(loco.speed/1.02,0.25,1));
     return P();
   }
   const t=(time-currentStart)/current.dur;
@@ -467,21 +467,17 @@ function updateLocomotion(dt){
     const fx=wishX*cy+wishZ*sy, fz=-wishX*sy+wishZ*cy;
     const len=Math.hypot(fx,fz)||1;
     loco.tx=loco.x+fx/len*0.8;loco.tz=loco.z+fz/len*0.8;
-    loco.walking=true;loco.arriveMotion=null;
+    loco.walking=true;loco.turning=false;loco.arriveMotion=null;loco.faceCamera=false;loco.faceX=null;loco.faceZ=null;
   }
   const dx=loco.tx-loco.x, dz=loco.tz-loco.z;
   const dist=Math.hypot(dx,dz);
   if(loco.walking&&dist>0.05){
     const targetYaw=Math.atan2(dx,dz);
-    let dyaw=targetYaw-loco.yaw;
-    while(dyaw>Math.PI)dyaw-=Math.PI*2;
-    while(dyaw<-Math.PI)dyaw+=Math.PI*2;
-    const turn=clamp(dyaw,-2.4*dt,2.4*dt);
-    loco.yaw+=turn;
-    const aligned=Math.abs(dyaw)<0.55;
-    const targetSpeed=aligned?0.82:0.18;
-    loco.speed+=(targetSpeed-loco.speed)*Math.min(1,dt*4.5);
-    const step=loco.speed*dt;
+    const dyaw=turnToward(targetYaw,dt,3.6);
+    const aligned=dyaw<0.42;
+    const targetSpeed=aligned?1.02:0;
+    loco.speed+=(targetSpeed-loco.speed)*Math.min(1,dt*5.2);
+    const step=aligned?loco.speed*dt:0;
     const nx=loco.x+Math.sin(loco.yaw)*step;
     const nz=loco.z+Math.cos(loco.yaw)*step;
     const resolved=resolveCollision(nx,nz,RADIUS,room.colliders,room.walkBounds);
@@ -503,6 +499,17 @@ function updateLocomotion(dt){
     loco.speed+=(0-loco.speed)*Math.min(1,dt*6);
     if(loco.walking&&dist<=0.05){
       loco.walking=false;
+      loco.turning=true;
+    }
+  }
+  if(loco.turning&&!loco.walking){
+    let targetYaw=loco.yaw;
+    if(loco.faceX!=null&&loco.faceZ!=null) targetYaw=Math.atan2(loco.faceX-loco.x,loco.faceZ-loco.z);
+    else if(loco.faceCamera) targetYaw=Math.atan2(camera.position.x-loco.x,camera.position.z-loco.z);
+    const left=turnToward(targetYaw,dt,3.4);
+    if(left<0.08){
+      loco.turning=false;
+      loco.faceCamera=false;
       if(loco.arriveMotion){
         const m=loco.arriveMotion,line=loco.arriveLine;
         loco.arriveMotion=null;loco.arriveLine=null;
@@ -510,9 +517,9 @@ function updateLocomotion(dt){
       }
     }
   }
-  vrm.scene.position.set(loco.x,0,loco.z);
-  vrm.scene.rotation.y=loco.yaw;
-  lookTarget.position.set(loco.x,1.45,loco.z+2.4);
+  avatar.position.set(loco.x,0,loco.z);
+  avatar.rotation.y=loco.yaw;
+  lookTarget.position.set(loco.x+Math.sin(loco.yaw)*2.4,1.45,loco.z+Math.cos(loco.yaw)*2.4);
 }
 function updateCamera(){
   const px=loco.x+Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist;
@@ -522,190 +529,27 @@ function updateCamera(){
   camera.lookAt(loco.x,1.05,loco.z);
 }
 
-const wardrobeState=Object.assign({dress:-1,shoe:'orig',sole:4,hanao:2,socks:-1,sockColor:0},
-  JSON.parse(localStorage.getItem('vivid-wardrobe')||'{}'));
-const WA=window.WARDROBE_ASSETS||{soles:[],hanao:[],dresses:[]};
-let shoeMeshes=[],clothMeshes=[],getaGroups=[],bodyMeshes=[],origMaps=new Map(),dressTexCache={},sockTexCache={};
-const soleBoardMat=new THREE.MeshStandardMaterial({roughness:0.75});
-const soleMat=new THREE.MeshStandardMaterial({roughness:0.8});
-const hanaoMat=new THREE.MeshStandardMaterial({roughness:0.65});
-function loadTex(dataUri,rx,ry){
-  const t=new THREE.TextureLoader().load(dataUri);
-  t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;
-  t.repeat.set(rx,ry);return t;
+function applyOutfit(id, announce){
+  if(!outfitSys)return;
+  const next=outfitSys.apply(id);
+  localStorage.setItem('vivid-outfit', next);
+  document.querySelectorAll('#outfitRow button').forEach(b=>b.classList.toggle('on', b.dataset.outfit===next));
+  const spec=OUTFITS.find(o=>o.id===next);
+  if(announce&&spec)say(spec.line);
 }
-function buildGeta(sideX){
-  const g=new THREE.Group();
-  const w=0.105,l=0.235;
-  const shape=new THREE.Shape();
-  const hw=w/2,hl=l/2,r=0.035;
-  shape.moveTo(-hw+r,-hl);shape.lineTo(hw-r,-hl);shape.quadraticCurveTo(hw,-hl,hw,-hl+r);
-  shape.lineTo(hw,hl-r);shape.quadraticCurveTo(hw,hl,hw-r,hl);
-  shape.lineTo(-hw+r,hl);shape.quadraticCurveTo(-hw,hl,-hw,hl-r);
-  shape.lineTo(-hw,-hl+r);shape.quadraticCurveTo(-hw,-hl,-hw+r,-hl);
-  const boardGeo=new THREE.ExtrudeGeometry(shape,{depth:0.024,bevelEnabled:true,bevelThickness:0.003,bevelSize:0.003,bevelSegments:1});
-  boardGeo.rotateX(Math.PI/2);
-  const board=new THREE.Mesh(boardGeo,soleBoardMat);
-  board.position.y=0.058;board.castShadow=true;g.add(board);
-  for(const z of [0.068,-0.058]){
-    const tooth=new THREE.Mesh(new THREE.BoxGeometry(0.094,0.032,0.028),soleMat);
-    tooth.position.set(0,0.016,z);tooth.castShadow=true;g.add(tooth);
-  }
-  const post=new THREE.Mesh(new THREE.CylinderGeometry(0.0085,0.0095,0.055,10),hanaoMat);
-  post.position.set(0,0.082,0.096);post.rotation.x=0.18;g.add(post);
-  for(const sx of [-1,1]){
-    const curve=new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0,0.106,0.092),
-      new THREE.Vector3(sx*0.03,0.118,0.05),
-      new THREE.Vector3(sx*0.046,0.09,0.008),
-      new THREE.Vector3(sx*0.048,0.06,-0.008)]);
-    const strap=new THREE.Mesh(new THREE.TubeGeometry(curve,20,0.0095,8),hanaoMat);
-    strap.castShadow=true;g.add(strap);
-  }
-  g.position.set(sideX,0,0.027);
-  return g;
-}
-function setupWardrobeMeshes(){
-  shoeMeshes=[];clothMeshes=[];
-  vrm.scene.traverse(o=>{
-    if(!o.isMesh||!o.material)return;
-    const n=o.material.name||'';
-    if(n.includes('Shoes'))shoeMeshes.push(o);
-    if(n.includes('Tops')||n.includes('Bottoms_01_CLOTH_01')||n.includes('Onepiece'))clothMeshes.push(o);
-    if(n.includes('Body_00_SKIN'))bodyMeshes.push(o);
-    if(o.material.map&&!origMaps.has(o.material))origMaps.set(o.material,o.material.map);
+function buildOutfitUI(){
+  const row=document.getElementById('outfitRow');
+  OUTFITS.forEach(o=>{
+    const b=document.createElement('button');
+    b.textContent=o.name;
+    b.dataset.outfit=o.id;
+    b.onclick=()=>applyOutfit(o.id,true);
+    row.appendChild(b);
   });
-  getaGroups=[buildGeta(0.073),buildGeta(-0.073)];
-  getaGroups.forEach((g,i)=>{
-    scene.add(g);scene.updateMatrixWorld(true);
-    const bone=bones[i===0?'leftFoot':'rightFoot'];
-    if(bone)bone.attach(g);
-  });
+  const panel=document.getElementById('outfits');
+  document.getElementById('outfitBtn').onclick=()=>panel.classList.toggle('open');
+  panel.classList.add('open');
 }
-function dressTexture(mat,kind,dressIdx){
-  const key=kind+':'+dressIdx;
-  if(dressTexCache[key])return dressTexCache[key];
-  const orig=origMaps.get(mat);
-  const img=orig&&orig.image;
-  const W=Math.min(img&&img.width||1024,1024),H=Math.min(img&&img.height||1024,1024);
-  const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
-  const ctx=canvas.getContext('2d');
-  const pat=new Image();
-  const tex=new THREE.CanvasTexture(canvas);
-  if(orig){tex.flipY=orig.flipY;tex.wrapS=orig.wrapS;tex.wrapT=orig.wrapT;tex.colorSpace=orig.colorSpace}
-  pat.onload=()=>{
-    const src=kind==='tops'?[0.05,0.42,0.9,0.4]:[0,0.42,1,0.55];
-    ctx.drawImage(pat,src[0]*pat.width,src[1]*pat.height,src[2]*pat.width,src[3]*pat.height,0,0,W,H);
-    if(img){
-      ctx.globalCompositeOperation='multiply';
-      try{ctx.filter='grayscale(1) brightness(2.8)'}catch(e){}
-      ctx.drawImage(img,0,0,W,H);
-      try{ctx.filter='none'}catch(e){}
-      ctx.globalCompositeOperation='destination-in';
-      ctx.drawImage(img,0,0,W,H);
-      ctx.globalCompositeOperation='source-over';
-    }
-    tex.needsUpdate=true;
-  };
-  pat.src=WA.dresses[dressIdx].img;
-  dressTexCache[key]=tex;
-  return tex;
-}
-
-function sockTexture(mat){
-  const key=wardrobeState.socks+':'+wardrobeState.sockColor;
-  if(sockTexCache[key])return sockTexCache[key];
-  const orig=origMaps.get(mat),img=orig&&orig.image;
-  const W=Math.min(img&&img.width||1024,1024),H=Math.min(img&&img.height||1024,1024);
-  const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
-  const ctx=canvas.getContext('2d');
-  const tex=new THREE.CanvasTexture(canvas);
-  if(orig){tex.flipY=orig.flipY;tex.wrapS=orig.wrapS;tex.wrapT=orig.wrapT;tex.colorSpace=orig.colorSpace}
-  const pat=new Image();
-  pat.onload=()=>{
-    if(img)ctx.drawImage(img,0,0,W,H);
-    const tint=document.createElement('canvas');tint.width=W;tint.height=H;
-    const tctx=tint.getContext('2d');
-    tctx.drawImage(pat,0,0,W,H);
-    tctx.globalCompositeOperation='multiply';
-    tctx.fillStyle=(WA.sockColors[wardrobeState.sockColor]||{}).hex||'#ffffff';
-    tctx.fillRect(0,0,W,H);
-    tctx.globalCompositeOperation='destination-in';
-    tctx.drawImage(pat,0,0,W,H);
-    ctx.drawImage(tint,0,0);
-    tex.needsUpdate=true;
-  };
-  pat.src=WA.socks[wardrobeState.socks].img;
-  sockTexCache[key]=tex;
-  return tex;
-}
-function applyWardrobe(announce){
-  localStorage.setItem('vivid-wardrobe',JSON.stringify(wardrobeState));
-  document.querySelectorAll('#dressRow button').forEach((b,i)=>b.classList.toggle('on',i===wardrobeState.dress+1));
-  document.querySelectorAll('#shoeRow button').forEach((b,i)=>b.classList.toggle('on',(i===0)===(wardrobeState.shoe==='orig')));
-  document.querySelectorAll('#sockRow button').forEach((b,i)=>b.classList.toggle('on',i===wardrobeState.socks+1));
-  document.querySelectorAll('#sockColorRow button').forEach((b,i)=>b.classList.toggle('on',i===wardrobeState.sockColor));
-  document.querySelectorAll('#soleRow button').forEach((b,i)=>b.classList.toggle('on',i===wardrobeState.sole));
-  document.querySelectorAll('#hanaoRow button').forEach((b,i)=>b.classList.toggle('on',i===wardrobeState.hanao));
-  document.getElementById('getaOpts').style.display=wardrobeState.shoe==='geta'?'':'none';
-  if(!vrm)return;
-  if(WA.soles[wardrobeState.sole]){
-    soleBoardMat.map=loadTex(WA.soles[wardrobeState.sole].img,1/0.105,1/0.235);
-    soleBoardMat.map.offset.set(0.5,0.5);soleBoardMat.needsUpdate=true;
-    soleMat.map=loadTex(WA.soles[wardrobeState.sole].img,1,1);soleMat.needsUpdate=true;
-  }
-  if(WA.hanao[wardrobeState.hanao]){
-    hanaoMat.map=loadTex(WA.hanao[wardrobeState.hanao].img,2,1);hanaoMat.needsUpdate=true;
-  }
-  const geta=wardrobeState.shoe==='geta';
-  shoeMeshes.forEach(m=>m.visible=!geta);
-  getaGroups.forEach(g=>g.visible=geta);
-  clothMeshes.forEach(m=>{
-    const n=m.material.name||'';
-    if(n.includes('Onepiece')){m.visible=wardrobeState.dress<0;return}
-    if(wardrobeState.dress>=0&&WA.dresses[wardrobeState.dress]){
-      m.material.map=dressTexture(m.material,n.includes('Tops')?'tops':'bottoms',wardrobeState.dress);
-    }else if(origMaps.has(m.material)){
-      m.material.map=origMaps.get(m.material);
-    }
-    m.material.needsUpdate=true;
-  });
-  bodyMeshes.forEach(m=>{
-    if(wardrobeState.socks>=0&&WA.socks&&WA.socks[wardrobeState.socks]){
-      m.material.map=sockTexture(m.material);
-    }else if(origMaps.has(m.material)){
-      m.material.map=origMaps.get(m.material);
-    }
-    m.material.needsUpdate=true;
-  });
-  if(announce)say(announce);
-}
-function wardrobeButton(row,label,img,onclick){
-  const b=document.createElement('button');b.textContent=label;
-  if(img){b.className='swatch';b.style.backgroundImage='url('+img+')'}
-  b.onclick=onclick;document.getElementById(row).appendChild(b);return b;
-}
-function buildWardrobeUI(){
-  wardrobeButton('dressRow','原本服裝',null,()=>{wardrobeState.dress=-1;applyWardrobe('換回原本的衣服啦！')});
-  WA.dresses.forEach((d,i)=>wardrobeButton('dressRow',d.name+'洋裝',d.img,
-    ()=>{wardrobeState.dress=i;applyWardrobe(d.name+'洋裝換好了，好看嗎？')}));
-  wardrobeButton('sockRow','不穿襪子',null,()=>{wardrobeState.socks=-1;applyWardrobe('襪子脫掉啦，腳趾自由！')});
-  (WA.socks||[]).forEach((s,i)=>wardrobeButton('sockRow',s.name,s.img,
-    ()=>{wardrobeState.socks=i;applyWardrobe(s.name+'穿好了！')}));
-  (WA.sockColors||[]).forEach((c,i)=>wardrobeButton('sockColorRow',c.name+'色',null,
-    ()=>{wardrobeState.sockColor=i;if(wardrobeState.socks<0)wardrobeState.socks=1;applyWardrobe(c.name+'色襪子，搭配看看！')}));
-  wardrobeButton('shoeRow','原本的鞋',null,()=>{wardrobeState.shoe='orig';applyWardrobe('換回原本的鞋子！')});
-  wardrobeButton('shoeRow','木屐',WA.soles[4]&&WA.soles[4].img,
-    ()=>{wardrobeState.shoe='geta';applyWardrobe('木屐喀噠喀噠，好有祭典的感覺！')});
-  WA.soles.forEach((s,i)=>wardrobeButton('soleRow',s.name,s.img,
-    ()=>{wardrobeState.sole=i;wardrobeState.shoe='geta';applyWardrobe('靴底換成'+s.name+'了！')}));
-  WA.hanao.forEach((s,i)=>wardrobeButton('hanaoRow',s.name,s.img,
-    ()=>{wardrobeState.hanao=i;wardrobeState.shoe='geta';applyWardrobe('鼻緒換成'+s.name+'，好搭！')}));
-  const panel=document.getElementById('wardrobe');
-  document.getElementById('wardrobeBtn').onclick=()=>panel.classList.toggle('open');
-  applyWardrobe();
-}
-buildWardrobeUI();
 
 async function init(){
   const bin=atob(window.VIVID_PARTS.join(""));
@@ -717,8 +561,9 @@ async function init(){
   vrm=gltf.userData.vrm;
   VRMUtils.rotateVRM0(vrm);
   vrm.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});
-  scene.add(vrm.scene);
-  vrm.scene.position.set(loco.x,0,loco.z);
+  avatar.add(vrm.scene);
+  avatar.position.set(loco.x,0,loco.z);
+  avatar.rotation.y=loco.yaw;
   ['hips','spine','chest','upperChest','neck','head','leftShoulder','rightShoulder',
    'leftUpperArm','rightUpperArm','leftLowerArm','rightLowerArm','leftHand','rightHand',
    'leftUpperLeg','rightUpperLeg','leftLowerLeg','rightLowerLeg','leftFoot','rightFoot',
@@ -730,11 +575,16 @@ async function init(){
    .forEach(n=>{bones[n]=vrm.humanoid.getNormalizedBoneNode(n)});
   if(bones.hips)hipsBaseY=bones.hips.position.y;
   if(vrm.lookAt)vrm.lookAt.target=lookTarget;
-  setupWardrobeMeshes();
-  applyWardrobe();
+  outfitSys=createOutfitSystem(vrm);
+  buildOutfitUI();
+  applyOutfit(localStorage.getItem('vivid-outfit')||'default', false);
   window.__vrm=vrm;
   window.__loco=loco;
   window.__room=room;
+  window.__cam=cam;
+  window.__avatar=avatar;
+  window.__outfitSys=outfitSys;
+  window.__applyOutfit=applyOutfit;
   window.__playMotion=playMotion;
   window.__walkTo=walkTo;
   window.__pointBlocked=(x,z)=>pointBlocked(x,z,RADIUS,room.colliders,room.walkBounds);
@@ -757,7 +607,7 @@ stage.addEventListener('pointermove',e=>{
   setPointerFromEvent(e);
   const r=stage.getBoundingClientRect();
   const nx=(e.clientX-r.left)/r.width*2-1,ny=(e.clientY-r.top)/r.height*2-1;
-  lookTarget.position.set(loco.x+nx*1.4,1.45-ny*0.55,loco.z+2.4);
+  lookTarget.position.set(loco.x+Math.sin(loco.yaw)*2.2+nx*1.1,1.45-ny*0.55,loco.z+Math.cos(loco.yaw)*2.2);
   if(cam.drag){
     const dx=e.clientX-cam.lx, dy=e.clientY-cam.ly;
     cam.moved+=Math.hypot(dx,dy);
@@ -780,18 +630,18 @@ stage.addEventListener('pointerup',e=>{
     return;
   }
   if(raycaster.ray.intersectPlane(floorPlane,hitPoint)){
-    let best=null,bestD=0.55;
+    let best=null,bestD=0.9;
     for(const h of room.hotspots){
       const d=Math.hypot(hitPoint.x-h.x,hitPoint.z-h.z);
       if(d<bestD){best=h;bestD=d}
     }
-    if(best){walkTo(best.x,best.z,best.motion,best.line);say('我走過去看看～');return}
+    if(best){walkTo(best.x,best.z,best.motion,best.line,{x:best.faceX,z:best.faceZ});say('我走過去看看～');return}
     walkTo(hitPoint.x,hitPoint.z);
   }
 });
 stage.addEventListener('wheel',e=>{
   e.preventDefault();
-  cam.dist=clamp(cam.dist+e.deltaY*0.004,2.6,7.4);
+  cam.dist=clamp(cam.dist+e.deltaY*0.006,3.4,16.5);
 },{passive:false});
 window.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
@@ -804,7 +654,7 @@ window.addEventListener('resize',()=>{
   const w=stage.clientWidth,h=stage.clientHeight;
   renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
 });
-camera.position.set(3.4,2.6,3.7);
+camera.position.set(6.2,4.4,6.8);
 renderer.setAnimationLoop(()=>{
   const dt=Math.min(clock.getDelta(),0.05);
   const time=clock.elapsedTime;
@@ -834,17 +684,6 @@ const wtp=document.getElementById('w-tp'),wkh=document.getElementById('w-kh');
 wtp.onclick=()=>{wtp.classList.add('on');wkh.classList.remove('on');weather('台北',25.03,121.56)};
 wkh.onclick=()=>{wkh.classList.add('on');wtp.classList.remove('on');weather('高雄',22.62,120.31)};
 weather('台北',25.03,121.56);
-const BGS=[['魔法圖書館','#4a3566'],['彩繪玻璃廳','#6b4a2f'],['森林小屋','#2f5233'],['星辰塔','#232a52'],['雪地溫泉','#5a6b7a'],['舊書店','#54402a'],['庭園涼亭','#3d5a44'],['月夜湖畔','#26355c'],['魔法工坊','#5c2e3e'],['雲端圖書館','#7a86a8']];
-const bgBox=document.getElementById('bgs');
-BGS.forEach(([name,c],i)=>{
-  const b=document.createElement('button');b.textContent=name;
-  if(i===0)b.classList.add('on');
-  b.onclick=()=>{
-    document.getElementById('bg').style.background='radial-gradient(circle at 50% 20%,'+c+',#17121f 70%)';
-    bgBox.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
-  };
-  bgBox.appendChild(b);
-});
 const log=document.getElementById('chatlog');
 let hist=JSON.parse(localStorage.getItem('vivid-chat')||'[]');
 function render(){log.innerHTML='';hist.forEach(m=>{const d=document.createElement('div');d.className='msg '+(m.who==='me'?'me':'her');d.textContent=m.text;log.appendChild(d)});log.scrollTop=log.scrollHeight}

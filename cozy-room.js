@@ -1,10 +1,18 @@
 import * as THREE from 'three';
 
+// Original cozy room floor was ~5.3 x 4.8. Scale linear size by sqrt(5)
+// so the new floor area is about 5x, with furniture kept at human scale.
+const AREA_SCALE = Math.sqrt(5);
 const ROOM = {
-  minX: -2.55, maxX: 2.55,
-  minZ: -2.25, maxZ: 2.35,
-  wallH: 2.62
+  minX: -2.55 * AREA_SCALE,
+  maxX: 2.55 * AREA_SCALE,
+  minZ: -2.25 * AREA_SCALE,
+  maxZ: 2.35 * AREA_SCALE,
+  wallH: 2.92,
+  areaScale: AREA_SCALE
 };
+ROOM.width = ROOM.maxX - ROOM.minX;
+ROOM.depth = ROOM.maxZ - ROOM.minZ;
 
 function canvasTex(w, h, draw, repeat) {
   const c = document.createElement('canvas');
@@ -38,7 +46,7 @@ function woodTex(base, grain) {
       ctx.fillStyle = 'rgba(255,220,160,.06)';
       ctx.fillRect(0, y, w, 3);
     }
-  }, [3.2, 3.2]);
+  }, [7.1, 6.6]);
 }
 
 function shade(hex, amt) {
@@ -235,149 +243,7 @@ function collider(minX, maxX, minZ, maxZ, name) {
   return { minX, maxX, minZ, maxZ, name };
 }
 
-export function buildCozyRoom(scene) {
-  const root = new THREE.Group();
-  root.name = 'cozyRoom';
-  scene.add(root);
-
-  const woodFloor = woodTex('#b07a45', '#8d5a2c');
-  const woodFurn = woodTex('#8a5a32', '#6a4020');
-  woodFurn.repeat.set(1.4, 1.4);
-  const wallMat = mat(0xe8d7c4, { roughness: 0.92 });
-  const trimMat = mat(0x6b4630, { map: woodFurn });
-  const darkWood = mat(0x5a3a24, { map: woodFurn, roughness: 0.65 });
-  const fabric = mat(0x7f9478, { roughness: 0.95 });
-  const black = mat(0x1a1a1e, { roughness: 0.45, metalness: 0.2 });
-
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(5.3, 4.8), mat(0xffffff, { map: woodFloor, roughness: 0.7 }));
-  floor.rotation.x = -Math.PI / 2;
-  floor.receiveShadow = true;
-  root.add(floor);
-
-  const rug = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 1.85), mat(0xffffff, { map: rugTex(), roughness: 0.95 }));
-  rug.rotation.x = -Math.PI / 2;
-  rug.position.set(0.15, 0.008, 0.28);
-  rug.receiveShadow = true;
-  root.add(rug);
-
-  // Cutaway walls
-  const leftWall = box(0.08, ROOM.wallH, 4.7, wallMat, ROOM.minX, ROOM.wallH / 2, 0.05, false);
-  const backWall = box(5.2, ROOM.wallH, 0.08, wallMat, 0, ROOM.wallH / 2, ROOM.minZ, false);
-  root.add(leftWall, backWall);
-  root.add(box(0.1, 0.08, 4.7, trimMat, ROOM.minX + 0.02, 0.04, 0.05, false));
-  root.add(box(5.2, 0.08, 0.1, trimMat, 0, 0.04, ROOM.minZ + 0.02, false));
-
-  // Left bookshelf
-  const shelf = new THREE.Group();
-  shelf.add(box(0.38, 2.15, 1.28, darkWood, 0, 1.075, 0));
-  for (let i = 0; i < 5; i++) shelf.add(box(0.08, 0.03, 1.22, trimMat, 0.2, 0.28 + i * 0.4, 0));
-  const bookCols = [0x8b3a3a, 0x2f4d6e, 0xc4a15a, 0x3d5c45, 0x6b3f6e, 0xd9d0c1];
-  for (let row = 0; row < 4; row++) {
-    for (let b = 0; b < 7; b++) {
-      const bh = 0.22 + (b % 3) * 0.03;
-      shelf.add(box(0.1, bh, 0.12, mat(bookCols[(row + b) % bookCols.length]), 0.22, 0.32 + row * 0.4 + bh / 2, -0.48 + b * 0.15));
-    }
-  }
-  [[-0.35, 0x7aa2d6], [-0.1, 0xe8a0b0], [0.18, 0xf0d080], [0.4, 0x9ad0a8]].forEach(([z, c]) => {
-    shelf.add(cyl(0.035, 0.04, 0.12, mat(c), 0.22, 1.95, z, 8));
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), mat(0xf0d2b8));
-    head.position.set(0.22, 2.04, z);
-    shelf.add(head);
-  });
-  shelf.position.set(-2.28, 0, -0.55);
-  root.add(shelf);
-  root.add(plant(-2.22, 2.16, -1.05, 1.15, true));
-  root.add(plant(-2.22, 2.16, -0.15, 0.9, false));
-
-  // Desk + dual monitors
-  const desk = new THREE.Group();
-  desk.add(box(1.45, 0.06, 0.68, darkWood, 0, 0.74, 0));
-  desk.add(box(0.08, 0.72, 0.62, darkWood, -0.64, 0.36, 0));
-  desk.add(box(0.36, 0.62, 0.5, mat(0x2a2d33), 0.5, 0.31, 0.02));
-  for (let i = 0; i < 3; i++) desk.add(box(0.32, 0.04, 0.46, mat(0x3a3e46), 0.5, 0.18 + i * 0.16, 0.02));
-  const monMat = mat(0x111318, { roughness: 0.35 });
-  [-0.28, 0.28].forEach((x, i) => {
-    desk.add(box(0.5, 0.3, 0.03, monMat, x, 1.02, 0.18));
-    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.26), mat(0xffffff, { map: screenTex(i === 1), emissive: 0x88aacc, emissiveIntensity: 0.45 }));
-    screen.position.set(x, 1.02, 0.198);
-    desk.add(screen);
-    desk.add(box(0.04, 0.16, 0.04, black, x, 0.84, 0.16));
-  });
-  desk.add(box(0.42, 0.02, 0.14, black, -0.05, 0.78, -0.12));
-  desk.add(cyl(0.035, 0.03, 0.08, mat(0xf2efe8), 0.42, 0.8, -0.1, 10));
-  desk.position.set(-1.22, 0, -1.78);
-  root.add(desk);
-
-  // Office chair
-  const chair = new THREE.Group();
-  const chairMat = mat(0x2c3038, { roughness: 0.55 });
-  chair.add(box(0.42, 0.08, 0.42, chairMat, 0, 0.46, 0));
-  chair.add(box(0.42, 0.5, 0.08, chairMat, 0, 0.74, 0.18));
-  chair.add(box(0.08, 0.08, 0.28, black, -0.24, 0.58, 0));
-  chair.add(box(0.08, 0.08, 0.28, black, 0.24, 0.58, 0));
-  chair.add(cyl(0.03, 0.03, 0.28, mat(0x444850, { metalness: 0.5 }), 0, 0.28, 0, 8));
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2;
-    const arm = box(0.22, 0.03, 0.04, black, Math.cos(a) * 0.12, 0.08, Math.sin(a) * 0.12);
-    arm.rotation.y = -a;
-    chair.add(arm);
-    chair.add(cyl(0.025, 0.025, 0.04, black, Math.cos(a) * 0.22, 0.03, Math.sin(a) * 0.22, 8));
-  }
-  chair.position.set(-1.18, 0, -1.18);
-  chair.rotation.y = Math.PI + 0.12;
-  root.add(chair);
-
-  // PC tower with warm fans
-  const pc = new THREE.Group();
-  pc.add(box(0.22, 0.46, 0.42, mat(0x1c1e24, { metalness: 0.35, roughness: 0.4 }), 0, 0.23, 0));
-  const fanGlow = mat(0xffb15a, { emissive: 0xff8a2a, emissiveIntensity: 1.4, roughness: 0.3 });
-  pc.add(cyl(0.055, 0.055, 0.02, fanGlow, 0.112, 0.32, 0.08, 16));
-  pc.add(cyl(0.055, 0.055, 0.02, fanGlow, 0.112, 0.16, 0.08, 16));
-  pc.position.set(-0.42, 0, -1.88);
-  root.add(pc);
-
-  // Pegboard + LED shelf
-  const peg = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.85), mat(0xffffff, { map: pegTex() }));
-  peg.position.set(-1.22, 1.72, -2.2);
-  root.add(peg);
-  root.add(box(0.18, 0.16, 0.04, black, -1.52, 1.78, -2.16)); // headphones hint
-  root.add(box(1.2, 0.04, 0.18, darkWood, -1.22, 2.22, -2.12));
-  const led = box(1.15, 0.015, 0.03, mat(0xffd9a0, { emissive: 0xffb45a, emissiveIntensity: 2.2 }), -1.22, 2.19, -2.04, false);
-  root.add(led);
-  root.add(plant(-1.62, 2.24, -2.1, 0.7, true));
-  root.add(box(0.12, 0.16, 0.1, mat(0x6ea0d8), -0.85, 2.32, -2.1));
-
-  // RPG poster on left wall
-  const posterL = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.95), mat(0xffffff, { map: posterTex('castle') }));
-  posterL.rotation.y = Math.PI / 2;
-  posterL.position.set(-2.5, 1.55, 0.85);
-  root.add(posterL);
-
-  // Window on back wall
-  const win = new THREE.Group();
-  win.add(box(1.7, 1.25, 0.06, darkWood, 0, 0, 0));
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.52, 1.08), mat(0xffffff, { map: sunsetTex(), emissive: 0xffaa66, emissiveIntensity: 0.45 }));
-  glass.position.z = 0.035;
-  win.add(glass);
-  for (let i = 0; i < 6; i++) win.add(box(1.52, 0.025, 0.02, mat(0xd8c4a4), 0, 0.42 - i * 0.12, 0.05, false));
-  win.position.set(0.85, 1.62, -2.2);
-  root.add(win);
-
-  // Right-wall posters (back wall right)
-  const p1 = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.52), mat(0xffffff, { map: posterTex('rpg') }));
-  p1.position.set(2.05, 1.85, -2.2);
-  root.add(p1);
-  const p2 = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.46), mat(0xffffff, { map: posterTex('cat') }));
-  p2.position.set(2.12, 1.22, -2.2);
-  root.add(p2);
-
-  // Beanbag + cat
-  const bean = new THREE.Mesh(new THREE.SphereGeometry(0.48, 18, 14), fabric);
-  bean.scale.set(1.15, 0.62, 1.05);
-  bean.position.set(1.45, 0.28, 0.55);
-  bean.castShadow = true;
-  bean.receiveShadow = true;
-  root.add(bean);
+function makeCat() {
   const cat = new THREE.Group();
   const fur = mat(0xf0d2a8, { roughness: 0.9 });
   const furD = mat(0xc46a2e, { roughness: 0.9 });
@@ -401,99 +267,307 @@ export function buildCozyRoom(scene) {
   tail.scale.set(2.2, 0.7, 0.7);
   tail.position.set(-0.16, 0.02, -0.04);
   cat.add(tail);
-  cat.position.set(1.42, 0.5, 0.52);
+  return cat;
+}
+
+function makeBookshelf(darkWood, trimMat, bookCols, depth = 1.7) {
+  const shelf = new THREE.Group();
+  shelf.add(box(0.4, 2.2, depth, darkWood, 0, 1.1, 0));
+  const rows = 5;
+  for (let i = 0; i < rows; i++) shelf.add(box(0.08, 0.03, depth - 0.08, trimMat, 0.21, 0.28 + i * 0.4, 0));
+  const cols = Math.max(7, Math.round(depth / 0.16));
+  for (let row = 0; row < 4; row++) {
+    for (let b = 0; b < cols; b++) {
+      const bh = 0.22 + (b % 3) * 0.03;
+      const z = -depth / 2 + 0.16 + b * ((depth - 0.28) / Math.max(1, cols - 1));
+      shelf.add(box(0.1, bh, 0.12, mat(bookCols[(row + b) % bookCols.length]), 0.23, 0.32 + row * 0.4 + bh / 2, z));
+    }
+  }
+  [[-0.45, 0x7aa2d6], [-0.15, 0xe8a0b0], [0.18, 0xf0d080], [0.48, 0x9ad0a8]].forEach(([z, c]) => {
+    shelf.add(cyl(0.035, 0.04, 0.12, mat(c), 0.23, 2.0, z, 8));
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), mat(0xf0d2b8));
+    head.position.set(0.23, 2.09, z);
+    shelf.add(head);
+  });
+  return shelf;
+}
+
+export function buildCozyRoom(scene) {
+  const root = new THREE.Group();
+  root.name = 'cozyRoom';
+  scene.add(root);
+
+  const woodFloor = woodTex('#b07a45', '#8d5a2c');
+  const woodFurn = woodTex('#8a5a32', '#6a4020');
+  woodFurn.repeat.set(1.4, 1.4);
+  const wallMat = mat(0xe8d7c4, { roughness: 0.92 });
+  const trimMat = mat(0x6b4630, { map: woodFurn });
+  const darkWood = mat(0x5a3a24, { map: woodFurn, roughness: 0.65 });
+  const fabric = mat(0x7f9478, { roughness: 0.95 });
+  const fabricWarm = mat(0xc4a484, { roughness: 0.94 });
+  const black = mat(0x1a1a1e, { roughness: 0.45, metalness: 0.2 });
+  const bookCols = [0x8b3a3a, 0x2f4d6e, 0xc4a15a, 0x3d5c45, 0x6b3f6e, 0xd9d0c1];
+
+  const floorW = ROOM.width + 0.2;
+  const floorD = ROOM.depth + 0.2;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(floorW, floorD), mat(0xffffff, { map: woodFloor, roughness: 0.7 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  root.add(floor);
+
+  const rug = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 3.3), mat(0xffffff, { map: rugTex(), roughness: 0.95 }));
+  rug.rotation.x = -Math.PI / 2;
+  rug.position.set(0.2, 0.008, 0.35);
+  rug.receiveShadow = true;
+  root.add(rug);
+  const loungeRug = new THREE.Mesh(new THREE.CircleGeometry(1.55, 28), mat(0xffffff, { map: rugTex(), roughness: 0.95 }));
+  loungeRug.rotation.x = -Math.PI / 2;
+  loungeRug.position.set(3.55, 0.007, 1.55);
+  loungeRug.receiveShadow = true;
+  root.add(loungeRug);
+
+  const leftWall = box(0.1, ROOM.wallH, ROOM.depth + 0.12, wallMat, ROOM.minX, ROOM.wallH / 2, (ROOM.minZ + ROOM.maxZ) / 2, false);
+  const backWall = box(ROOM.width + 0.12, ROOM.wallH, 0.1, wallMat, (ROOM.minX + ROOM.maxX) / 2, ROOM.wallH / 2, ROOM.minZ, false);
+  root.add(leftWall, backWall);
+  root.add(box(0.12, 0.09, ROOM.depth + 0.12, trimMat, ROOM.minX + 0.03, 0.045, (ROOM.minZ + ROOM.maxZ) / 2, false));
+  root.add(box(ROOM.width + 0.12, 0.09, 0.12, trimMat, (ROOM.minX + ROOM.maxX) / 2, 0.045, ROOM.minZ + 0.03, false));
+
+  const shelf = makeBookshelf(darkWood, trimMat, bookCols, 2.15);
+  shelf.position.set(ROOM.minX + 0.32, 0, -1.35);
+  root.add(shelf);
+  root.add(plant(ROOM.minX + 0.38, 2.22, -2.15, 1.2, true));
+  root.add(plant(ROOM.minX + 0.38, 2.22, -0.55, 0.95, false));
+
+  const shelf2 = makeBookshelf(darkWood, trimMat, bookCols, 1.35);
+  shelf2.position.set(ROOM.minX + 0.32, 0, 1.55);
+  root.add(shelf2);
+
+  const deskX = -3.55, deskZ = ROOM.minZ + 0.72;
+  const desk = new THREE.Group();
+  desk.add(box(1.7, 0.06, 0.74, darkWood, 0, 0.74, 0));
+  desk.add(box(0.08, 0.72, 0.66, darkWood, -0.76, 0.36, 0));
+  desk.add(box(0.38, 0.62, 0.54, mat(0x2a2d33), 0.58, 0.31, 0.02));
+  for (let i = 0; i < 3; i++) desk.add(box(0.34, 0.04, 0.5, mat(0x3a3e46), 0.58, 0.18 + i * 0.16, 0.02));
+  const monMat = mat(0x111318, { roughness: 0.35 });
+  [-0.32, 0.32].forEach((x, i) => {
+    desk.add(box(0.54, 0.32, 0.03, monMat, x, 1.04, 0.2));
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.28), mat(0xffffff, { map: screenTex(i === 1), emissive: 0x88aacc, emissiveIntensity: 0.45 }));
+    screen.position.set(x, 1.04, 0.218);
+    desk.add(screen);
+    desk.add(box(0.04, 0.16, 0.04, black, x, 0.85, 0.18));
+  });
+  desk.add(box(0.46, 0.02, 0.15, black, -0.08, 0.78, -0.14));
+  desk.add(cyl(0.035, 0.03, 0.08, mat(0xf2efe8), 0.48, 0.8, -0.12, 10));
+  desk.position.set(deskX, 0, deskZ);
+  root.add(desk);
+
+  const chair = new THREE.Group();
+  const chairMat = mat(0x2c3038, { roughness: 0.55 });
+  chair.add(box(0.42, 0.08, 0.42, chairMat, 0, 0.46, 0));
+  chair.add(box(0.42, 0.5, 0.08, chairMat, 0, 0.74, 0.18));
+  chair.add(box(0.08, 0.08, 0.28, black, -0.24, 0.58, 0));
+  chair.add(box(0.08, 0.08, 0.28, black, 0.24, 0.58, 0));
+  chair.add(cyl(0.03, 0.03, 0.28, mat(0x444850, { metalness: 0.5 }), 0, 0.28, 0, 8));
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    const arm = box(0.22, 0.03, 0.04, black, Math.cos(a) * 0.12, 0.08, Math.sin(a) * 0.12);
+    arm.rotation.y = -a;
+    chair.add(arm);
+    chair.add(cyl(0.025, 0.025, 0.04, black, Math.cos(a) * 0.22, 0.03, Math.sin(a) * 0.22, 8));
+  }
+  chair.position.set(deskX + 0.04, 0, deskZ + 0.68);
+  chair.rotation.y = Math.PI + 0.12;
+  root.add(chair);
+
+  const pc = new THREE.Group();
+  pc.add(box(0.22, 0.46, 0.42, mat(0x1c1e24, { metalness: 0.35, roughness: 0.4 }), 0, 0.23, 0));
+  const fanGlow = mat(0xffb15a, { emissive: 0xff8a2a, emissiveIntensity: 1.4, roughness: 0.3 });
+  pc.add(cyl(0.055, 0.055, 0.02, fanGlow, 0.112, 0.32, 0.08, 16));
+  pc.add(cyl(0.055, 0.055, 0.02, fanGlow, 0.112, 0.16, 0.08, 16));
+  pc.position.set(deskX + 1.05, 0, deskZ - 0.08);
+  root.add(pc);
+
+  const peg = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 0.95), mat(0xffffff, { map: pegTex() }));
+  peg.position.set(deskX, 1.78, ROOM.minZ + 0.06);
+  root.add(peg);
+  root.add(box(0.18, 0.16, 0.04, black, deskX - 0.38, 1.84, ROOM.minZ + 0.1));
+  root.add(box(1.4, 0.04, 0.18, darkWood, deskX, 2.32, ROOM.minZ + 0.14));
+  root.add(box(1.32, 0.015, 0.03, mat(0xffd9a0, { emissive: 0xffb45a, emissiveIntensity: 2.2 }), deskX, 2.29, ROOM.minZ + 0.22, false));
+  root.add(plant(deskX - 0.48, 2.34, ROOM.minZ + 0.16, 0.75, true));
+  root.add(box(0.12, 0.16, 0.1, mat(0x6ea0d8), deskX + 0.48, 2.42, ROOM.minZ + 0.16));
+
+  const posterL = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 1.08), mat(0xffffff, { map: posterTex('castle') }));
+  posterL.rotation.y = Math.PI / 2;
+  posterL.position.set(ROOM.minX + 0.06, 1.62, 0.15);
+  root.add(posterL);
+  const posterL2 = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.78), mat(0xffffff, { map: posterTex('rpg') }));
+  posterL2.rotation.y = Math.PI / 2;
+  posterL2.position.set(ROOM.minX + 0.06, 1.55, 2.55);
+  root.add(posterL2);
+
+  const winX = 1.55, winZ = ROOM.minZ + 0.06;
+  const win = new THREE.Group();
+  win.add(box(2.55, 1.62, 0.07, darkWood, 0, 0, 0));
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(2.32, 1.4), mat(0xffffff, { map: sunsetTex(), emissive: 0xffaa66, emissiveIntensity: 0.45 }));
+  glass.position.z = 0.04;
+  win.add(glass);
+  for (let i = 0; i < 8; i++) win.add(box(2.32, 0.028, 0.02, mat(0xd8c4a4), 0, 0.58 - i * 0.15, 0.055, false));
+  win.position.set(winX, 1.72, winZ);
+  root.add(win);
+
+  const p1 = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.62), mat(0xffffff, { map: posterTex('rpg') }));
+  p1.position.set(4.15, 1.95, ROOM.minZ + 0.06);
+  root.add(p1);
+  const p2 = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.54), mat(0xffffff, { map: posterTex('cat') }));
+  p2.position.set(4.22, 1.22, ROOM.minZ + 0.06);
+  root.add(p2);
+  const p3 = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.6), mat(0xffffff, { map: posterTex('castle') }));
+  p3.position.set(-0.55, 1.88, ROOM.minZ + 0.06);
+  root.add(p3);
+
+  const beanX = 3.55, beanZ = 1.45;
+  const bean = new THREE.Mesh(new THREE.SphereGeometry(0.52, 18, 14), fabric);
+  bean.scale.set(1.18, 0.64, 1.08);
+  bean.position.set(beanX, 0.3, beanZ);
+  bean.castShadow = true;
+  bean.receiveShadow = true;
+  root.add(bean);
+  const cat = makeCat();
+  cat.position.set(beanX - 0.03, 0.54, beanZ - 0.03);
   cat.rotation.y = -0.6;
   root.add(cat);
-  const cushion = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), mat(0xf2efe6));
+  const cushion = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), mat(0xf2efe6));
   cushion.scale.set(1.1, 0.55, 1);
-  cushion.position.set(1.68, 0.46, 0.42);
+  cushion.position.set(beanX + 0.28, 0.5, beanZ - 0.14);
   root.add(cushion);
 
-  // Side table + mug
-  root.add(cyl(0.2, 0.2, 0.04, darkWood, 1.95, 0.42, 0.95, 16));
-  root.add(cyl(0.03, 0.035, 0.4, darkWood, 1.95, 0.2, 0.95, 8));
-  root.add(cyl(0.035, 0.03, 0.07, mat(0xf4f0ea), 1.95, 0.48, 0.95, 10));
-  root.add(box(0.12, 0.02, 0.16, mat(0x6b4a32), 1.88, 0.45, 0.82));
+  root.add(cyl(0.22, 0.22, 0.04, darkWood, beanX + 0.85, 0.42, beanZ + 0.55, 16));
+  root.add(cyl(0.03, 0.035, 0.4, darkWood, beanX + 0.85, 0.2, beanZ + 0.55, 8));
+  root.add(cyl(0.035, 0.03, 0.07, mat(0xf4f0ea), beanX + 0.85, 0.48, beanZ + 0.55, 10));
+  root.add(box(0.12, 0.02, 0.16, mat(0x6b4a32), beanX + 0.76, 0.45, beanZ + 0.4));
 
-  // Floor lamp
-  root.add(cyl(0.12, 0.14, 0.03, darkWood, 2.15, 0.02, 0.15, 12));
-  root.add(cyl(0.015, 0.015, 1.25, mat(0x3a2a20), 2.15, 0.64, 0.15, 8));
-  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.22, 16, 1, true), mat(0xf3e0b8, { emissive: 0xffc878, emissiveIntensity: 0.55, roughness: 0.8 }));
-  shade.position.set(2.15, 1.32, 0.15);
+  const lampX = ROOM.maxX - 0.55, lampZ = 0.15;
+  root.add(cyl(0.13, 0.15, 0.03, darkWood, lampX, 0.02, lampZ, 12));
+  root.add(cyl(0.016, 0.016, 1.28, mat(0x3a2a20), lampX, 0.66, lampZ, 8));
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.21, 0.24, 16, 1, true), mat(0xf3e0b8, { emissive: 0xffc878, emissiveIntensity: 0.55, roughness: 0.8 }));
+  shade.position.set(lampX, 1.36, lampZ);
   root.add(shade);
 
-  root.add(plant(2.15, 0, 1.35, 1.2, false));
-  root.add(plant(0.35, 0, -2.0, 0.85, false));
+  root.add(plant(ROOM.maxX - 0.55, 0, 2.55, 1.25, false));
+  root.add(plant(0.15, 0, ROOM.minZ + 0.28, 0.95, false));
+  root.add(plant(ROOM.maxX - 0.7, 0, ROOM.minZ + 0.45, 1.05, false));
+  root.add(plant(-1.85, 0, 2.85, 1.1, false));
+  root.add(plant(winX - 1.55, 0, ROOM.minZ + 0.38, 1.0, false));
 
-  // Gamepad on rug
-  const pad = box(0.16, 0.03, 0.1, black, 0.55, 0.025, 0.85);
-  root.add(pad);
+  root.add(box(0.16, 0.03, 0.1, black, 0.7, 0.025, 1.15));
 
-  // Foreground console
+  const consoleX = -1.55, consoleZ = ROOM.maxZ - 0.55;
   const consoleG = new THREE.Group();
-  consoleG.add(box(1.35, 0.42, 0.36, darkWood, 0, 0.21, 0));
-  consoleG.add(box(0.4, 0.28, 0.02, mat(0x000000, { transparent: true, opacity: 0 }), -0.4, 0.22, 0.18));
-  for (let i = 0; i < 5; i++) consoleG.add(box(0.07, 0.2, 0.14, mat(bookCols[i]), -0.5 + i * 0.09, 0.52, 0));
-  consoleG.add(box(0.16, 0.14, 0.16, mat(0x5aa05a), 0.15, 0.5, 0));
-  consoleG.add(box(0.12, 0.12, 0.12, mat(0xe8e0d4), 0.38, 0.49, 0.02));
-  consoleG.position.set(-0.55, 0, 1.95);
+  consoleG.add(box(1.55, 0.44, 0.4, darkWood, 0, 0.22, 0));
+  for (let i = 0; i < 6; i++) consoleG.add(box(0.07, 0.2, 0.14, mat(bookCols[i]), -0.58 + i * 0.1, 0.54, 0));
+  consoleG.add(box(0.16, 0.14, 0.16, mat(0x5aa05a), 0.22, 0.52, 0));
+  consoleG.add(box(0.12, 0.12, 0.12, mat(0xe8e0d4), 0.48, 0.51, 0.02));
+  consoleG.position.set(consoleX, 0, consoleZ);
   root.add(consoleG);
-  root.add(plant(-0.95, 0.42, 1.95, 0.7, false));
+  root.add(plant(consoleX - 0.55, 0.44, consoleZ, 0.75, false));
 
-  // Lighting
-  scene.fog = new THREE.Fog(0x2a1c28, 8, 16);
-  const hemi = new THREE.HemisphereLight(0xffe2c4, 0x3a2a22, 0.72);
+  // Sofa + coffee table reading nook
+  const sofaX = -3.35, sofaZ = 3.15;
+  const sofa = new THREE.Group();
+  sofa.add(box(1.85, 0.38, 0.78, fabricWarm, 0, 0.28, 0));
+  sofa.add(box(1.85, 0.42, 0.16, fabricWarm, 0, 0.62, -0.32));
+  sofa.add(box(0.16, 0.32, 0.78, fabricWarm, -0.92, 0.5, 0));
+  sofa.add(box(0.16, 0.32, 0.78, fabricWarm, 0.92, 0.5, 0));
+  sofa.add(box(0.42, 0.12, 0.32, mat(0xf0e2cc), -0.4, 0.52, 0.08));
+  sofa.add(box(0.38, 0.12, 0.3, mat(0xd9c4a4), 0.38, 0.52, 0.06));
+  sofa.position.set(sofaX, 0, sofaZ);
+  root.add(sofa);
+  root.add(plant(sofaX - 1.35, 0, sofaZ - 0.15, 0.95, false));
+  const floorCushion = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), mat(0xd9b48a, { roughness: 0.95 }));
+  floorCushion.scale.set(1.15, 0.42, 1.05);
+  floorCushion.position.set(sofaX + 1.35, 0.1, sofaZ + 0.15);
+  floorCushion.castShadow = true;
+  root.add(floorCushion);
+  root.add(cyl(0.38, 0.38, 0.05, darkWood, sofaX + 0.15, 0.32, sofaZ - 1.05, 18));
+  root.add(cyl(0.05, 0.06, 0.3, darkWood, sofaX + 0.15, 0.15, sofaZ - 1.05, 10));
+  root.add(box(0.18, 0.03, 0.24, mat(0x6b4a32), sofaX + 0.02, 0.36, sofaZ - 1.12));
+  root.add(cyl(0.03, 0.028, 0.07, mat(0xf4f0ea), sofaX + 0.28, 0.38, sofaZ - 0.96, 10));
+
+  // Low media cabinet on the right-front
+  const mediaX = 2.55, mediaZ = ROOM.maxZ - 0.62;
+  root.add(box(1.45, 0.48, 0.4, darkWood, mediaX, 0.24, mediaZ));
+  root.add(box(0.7, 0.08, 0.08, black, mediaX, 0.56, mediaZ));
+  root.add(box(0.55, 0.32, 0.04, mat(0x111318), mediaX, 0.78, mediaZ - 0.02));
+  const tv = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.28), mat(0xffffff, { map: screenTex(false), emissive: 0x88aacc, emissiveIntensity: 0.35 }));
+  tv.position.set(mediaX, 0.78, mediaZ + 0.01);
+  root.add(tv);
+
+  scene.fog = new THREE.Fog(0x241810, 16, 34);
+  const hemi = new THREE.HemisphereLight(0xffe2c4, 0x3a2a22, 0.78);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffb070, 1.35);
-  sun.position.set(1.6, 3.4, -2.8);
+  const sun = new THREE.DirectionalLight(0xffb070, 1.4);
+  sun.position.set(3.4, 5.2, -6.2);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.near = 0.5;
-  sun.shadow.camera.far = 12;
-  sun.shadow.camera.left = -4;
-  sun.shadow.camera.right = 4;
-  sun.shadow.camera.top = 4;
-  sun.shadow.camera.bottom = -4;
+  sun.shadow.camera.far = 28;
+  sun.shadow.camera.left = -10;
+  sun.shadow.camera.right = 10;
+  sun.shadow.camera.top = 10;
+  sun.shadow.camera.bottom = -10;
   scene.add(sun);
-  const fill = new THREE.DirectionalLight(0x9bb4ff, 0.28);
-  fill.position.set(-2.5, 2.2, 2.4);
+  const fill = new THREE.DirectionalLight(0x9bb4ff, 0.3);
+  fill.position.set(-5.2, 3.2, 5.4);
   scene.add(fill);
-  const lampLight = new THREE.PointLight(0xffc078, 1.6, 4.2, 1.6);
-  lampLight.position.set(2.15, 1.28, 0.15);
+  const lampLight = new THREE.PointLight(0xffc078, 1.7, 7.2, 1.6);
+  lampLight.position.set(lampX, 1.32, lampZ);
   scene.add(lampLight);
-  const ledLight = new THREE.PointLight(0xffb45a, 1.1, 3.2, 1.8);
-  ledLight.position.set(-1.22, 2.15, -1.95);
+  const ledLight = new THREE.PointLight(0xffb45a, 1.15, 5.4, 1.8);
+  ledLight.position.set(deskX, 2.25, ROOM.minZ + 0.4);
   scene.add(ledLight);
-  const pcLight = new THREE.PointLight(0xff8a3a, 0.7, 2.2, 2);
-  pcLight.position.set(-0.35, 0.3, -1.8);
+  const pcLight = new THREE.PointLight(0xff8a3a, 0.75, 3.4, 2);
+  pcLight.position.set(deskX + 1.1, 0.3, deskZ);
   scene.add(pcLight);
-  const winLight = new THREE.PointLight(0xff9a55, 1.15, 5, 1.7);
-  winLight.position.set(0.85, 1.6, -1.9);
+  const winLight = new THREE.PointLight(0xff9a55, 1.35, 9.5, 1.7);
+  winLight.position.set(winX, 1.7, ROOM.minZ + 0.45);
   scene.add(winLight);
+  const sofaLight = new THREE.PointLight(0xffd2a0, 0.55, 5.5, 1.8);
+  sofaLight.position.set(sofaX, 1.6, sofaZ);
+  scene.add(sofaLight);
 
   const colliders = [
-    collider(-2.55, -2.05, -1.25, 0.15, 'bookshelf'),
-    collider(-2.05, -0.42, -2.2, -1.38, 'desk'),
-    collider(-1.48, -0.88, -1.42, -0.92, 'chair'),
-    collider(-0.58, -0.26, -2.12, -1.64, 'pc'),
-    collider(0.88, 2.05, 0.05, 1.12, 'beanbag'),
-    collider(1.72, 2.18, 0.72, 1.18, 'sidetable'),
-    collider(1.98, 2.32, -0.02, 0.32, 'lamp'),
-    collider(1.98, 2.32, 1.18, 1.52, 'plantR'),
-    collider(-1.28, 0.18, 1.72, 2.18, 'console'),
-    collider(-2.55, -2.35, -2.25, 2.35, 'wallL'),
-    collider(-2.55, 2.55, -2.25, -2.05, 'wallB')
+    collider(ROOM.minX, ROOM.minX + 0.62, -2.5, -0.2, 'bookshelf'),
+    collider(ROOM.minX, ROOM.minX + 0.62, 0.82, 2.28, 'bookshelf2'),
+    collider(deskX - 0.95, deskX + 0.95, deskZ - 0.48, deskZ + 0.42, 'desk'),
+    collider(deskX - 0.32, deskX + 0.36, deskZ + 0.38, deskZ + 0.98, 'chair'),
+    collider(deskX + 0.88, deskX + 1.22, deskZ - 0.32, deskZ + 0.18, 'pc'),
+    collider(beanX - 0.7, beanX + 0.7, beanZ - 0.62, beanZ + 0.62, 'beanbag'),
+    collider(beanX + 0.58, beanX + 1.12, beanZ + 0.28, beanZ + 0.82, 'sidetable'),
+    collider(lampX - 0.2, lampX + 0.2, lampZ - 0.2, lampZ + 0.2, 'lamp'),
+    collider(ROOM.maxX - 0.78, ROOM.maxX - 0.32, 2.32, 2.78, 'plantR'),
+    collider(consoleX - 0.88, consoleX + 0.88, consoleZ - 0.28, consoleZ + 0.28, 'console'),
+    collider(sofaX - 1.05, sofaX + 1.05, sofaZ - 0.48, sofaZ + 0.48, 'sofa'),
+    collider(sofaX - 0.28, sofaX + 0.58, sofaZ - 1.48, sofaZ - 0.62, 'coffee'),
+    collider(mediaX - 0.82, mediaX + 0.82, mediaZ - 0.28, mediaZ + 0.28, 'media'),
+    collider(ROOM.minX, ROOM.minX + 0.22, ROOM.minZ, ROOM.maxZ, 'wallL'),
+    collider(ROOM.minX, ROOM.maxX, ROOM.minZ, ROOM.minZ + 0.22, 'wallB')
   ];
 
   const hotspots = [
-    { name: 'window', x: 0.85, z: -1.05, motion: '左右張望', line: '夕陽好漂亮…窗外的城市亮起來了。' },
-    { name: 'beanbag', x: 0.58, z: 0.55, motion: '想睡', line: '貓咪睡得好香，我也想窩一下…' },
-    { name: 'desk', x: -0.55, z: -1.02, motion: '托腮思考', line: '桌上的畫面好複雜，讓我想想。' },
-    { name: 'lamp', x: 1.52, z: -0.38, motion: '眨眼放電', line: '這盞燈暖暖的，好舒服。' },
-    { name: 'shelf', x: -1.68, z: -0.4, motion: '伸手邀請', line: '架上好多小玩偶，要一起看嗎？' }
+    { name: 'window', x: winX, z: ROOM.minZ + 1.35, faceX: winX, faceZ: winZ, motion: '左右張望', line: '夕陽好漂亮…窗外的城市亮起來了。' },
+    { name: 'beanbag', x: beanX - 1.05, z: beanZ, faceX: beanX, faceZ: beanZ, motion: '想睡', line: '貓咪睡得好香，我也想窩一下…' },
+    { name: 'desk', x: deskX + 0.15, z: deskZ + 1.25, faceX: deskX, faceZ: deskZ, motion: '托腮思考', line: '桌上的畫面好複雜，讓我想想。' },
+    { name: 'lamp', x: lampX - 0.85, z: lampZ - 0.15, faceX: lampX, faceZ: lampZ, motion: '眨眼放電', line: '這盞燈暖暖的，好舒服。' },
+    { name: 'shelf', x: ROOM.minX + 1.15, z: -1.35, faceX: ROOM.minX + 0.32, faceZ: -1.35, motion: '伸手邀請', line: '架上好多小玩偶，要一起看嗎？' },
+    { name: 'sofa', x: sofaX + 0.1, z: sofaZ - 1.55, faceX: sofaX, faceZ: sofaZ, motion: '想睡', line: '沙發看起來軟軟的，坐一下也好。' }
   ];
 
-  const walkBounds = { minX: -1.85, maxX: 1.95, minZ: -1.15, maxZ: 1.62 };
+  const walkBounds = {
+    minX: ROOM.minX + 0.72,
+    maxX: ROOM.maxX - 0.55,
+    minZ: ROOM.minZ + 1.15,
+    maxZ: ROOM.maxZ - 0.62
+  };
   const floorY = 0;
 
   return { root, colliders, hotspots, walkBounds, floorY, ROOM };
@@ -566,8 +640,8 @@ export function nearestFreePoint(x, z, radius, colliders, bounds, preferX, prefe
   };
   const resolved = resolveCollision(x, z, radius, colliders, bounds);
   consider(resolved.x, resolved.z);
-  for (let ring = 1; ring <= 18; ring++) {
-    const reach = ring * 0.12;
+  for (let ring = 1; ring <= 28; ring++) {
+    const reach = ring * 0.14;
     for (let i = 0; i < 24; i++) {
       const a = (i / 24) * Math.PI * 2;
       consider(x + Math.cos(a) * reach, z + Math.sin(a) * reach);
