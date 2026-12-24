@@ -2,6 +2,7 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Vivid 的房間</title>
+<link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:system-ui,"Noto Sans TC","PingFang TC",sans-serif;background:#1a1210;color:#f3ead8;min-height:100dvh;touch-action:manipulation}
@@ -29,6 +30,8 @@ button:active{background:#c9a45c;color:#241a10}
 #outfits.open{display:block}
 #outfits .row{justify-content:flex-start;margin-top:8px}
 #outfits button{min-height:44px;padding:10px 14px;touch-action:manipulation}
+#outfitLoad{display:none;margin-top:8px;font-size:13px;opacity:.85}
+#outfitLoad.show{display:block}
 h2{font-size:14px;opacity:.85;margin:20px 0 4px}
 #chatlog{display:flex;flex-direction:column;gap:8px;margin-top:8px;max-height:260px;overflow:auto}
 .msg{padding:9px 12px;border-radius:14px;max-width:85%;line-height:1.5}
@@ -50,13 +53,14 @@ h2{font-size:14px;opacity:.85;margin:20px 0 4px}
 <div id="dialogue"><b>Vivid</b><div id="line">嗨！我是 Vivid，今天也要閃閃發亮喔！</div></div>
 <h2>動作（點了馬上播）</h2><div class="row" id="motions"></div>
 <h2>換裝</h2><div class="row" style="justify-content:flex-start"><button id="outfitBtn">選擇服裝</button></div>
-<div id="outfits"><div class="row" id="outfitRow"></div></div>
+<div id="outfits"><div class="row" id="outfitRow"></div><div id="outfitLoad">服裝載入中…</div></div>
 <h2>聊天（靜態版）</h2>
 <div id="chatlog"></div>
 <form id="chatform"><input id="chatinput" placeholder="跟 Vivid 說話…" autocomplete="off"><button>送出</button></form>
-<p class="note">VRM 3D 模型：129 根骨骼即時動作（含手指）、表情與視線跟隨。她可以在寬敞的房間裡走動，碰到家具會繞開。滑過家具會出現提示，點下去就能坐下、開關燈、摸貓或玩其他角落。可隨時換上六套服裝。移動手指或滑鼠，她會看著你；點她有反應。聊天為本機罐頭回覆（存在你的瀏覽器），沒有 AI 後端。<br>
+<p class="note">VRM 3D 模型：129 根骨骼即時動作（含手指）、表情與視線跟隨。她可以在寬敞的房間裡走動，碰到家具會繞開。滑過家具會出現提示，點下去就能坐下、開關燈、摸貓或玩其他角落。可隨時換上原本服裝，以及七套來自 pixiv 官方 CC0 VRoid 樣本的真實服裝。移動手指或滑鼠，她會看著你；點她有反應。聊天為本機罐頭回覆（存在你的瀏覽器），沒有 AI 後端。<br>
 其他版本：<a href="hiyori.html">日和版</a>・<a href="serie.html">賽莉耶版</a>・<a href="video.html">影片版</a>・<a href="3d.html">3D版</a>・<a href="miara.html">Miara版</a><br>
-模型來源：BOOTH「【VRoid製オリジナル3Dモデル】-Vivid-」作者 日常文化.Online／旻，依作者授權使用（可商用・可修改，禁止再散布）。</p>
+模型來源：BOOTH「【VRoid製オリジナル3Dモデル】-Vivid-」作者 日常文化.Online／旻，依作者授權使用（可商用・可修改，禁止再散布）。<br>
+換裝素材：pixiv 官方 CC0 VRoid 樣本（Sendagaya Shibu / Shino、Darkness Shibu、Victoria Rubin、Vita、Vivi、HairSample Female），僅擷取身體與服裝網格。</p>
 </main>
 <script src="vivid-model-1.js"></script>
 <script src="vivid-model-2.js"></script>
@@ -681,13 +685,26 @@ function updateCamera(){
   camera.lookAt(loco.x,1.05,loco.z);
 }
 
-function applyOutfit(id, announce){
+async function applyOutfit(id, announce){
   if(!outfitSys)return;
-  const next=outfitSys.apply(id);
-  localStorage.setItem('vivid-outfit', next);
-  document.querySelectorAll('#outfitRow button').forEach(b=>b.classList.toggle('on', b.dataset.outfit===next));
-  const spec=OUTFITS.find(o=>o.id===next);
-  if(announce&&spec)say(spec.line);
+  const loadEl=document.getElementById('outfitLoad');
+  const spec0=OUTFITS.find(o=>o.id===id);
+  if(spec0&&spec0.id!=='default'&&loadEl){loadEl.classList.add('show');loadEl.textContent='服裝載入中…'}
+  try{
+    const next=await outfitSys.apply(id);
+    localStorage.setItem('vivid-outfit', next);
+    document.querySelectorAll('#outfitRow button').forEach(b=>b.classList.toggle('on', b.dataset.outfit===next));
+    const spec=OUTFITS.find(o=>o.id===next);
+    if(announce&&spec)say(spec.line);
+  }catch(err){
+    say('這套衣服暫時換不上，先穿原本的。');
+    console.error(err);
+    try{ await outfitSys.apply('default'); }catch(_){}
+    localStorage.setItem('vivid-outfit', 'default');
+    document.querySelectorAll('#outfitRow button').forEach(b=>b.classList.toggle('on', b.dataset.outfit==='default'));
+  }finally{
+    if(loadEl)loadEl.classList.remove('show');
+  }
 }
 function buildOutfitUI(){
   const row=document.getElementById('outfitRow');
@@ -729,7 +746,7 @@ async function init(){
   if(vrm.lookAt)vrm.lookAt.target=lookTarget;
   outfitSys=createOutfitSystem(vrm);
   buildOutfitUI();
-  applyOutfit(localStorage.getItem('vivid-outfit')||'default', false);
+  await applyOutfit(localStorage.getItem('vivid-outfit')||'default', false);
   window.__vrm=vrm;
   window.__loco=loco;
   window.__room=room;
