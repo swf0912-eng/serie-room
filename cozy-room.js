@@ -334,12 +334,17 @@ export function buildCozyRoom(scene) {
 
   const leftWall = box(0.1, ROOM.wallH, ROOM.depth + 0.12, wallMat, ROOM.minX, ROOM.wallH / 2, (ROOM.minZ + ROOM.maxZ) / 2, false);
   const backWall = box(ROOM.width + 0.12, ROOM.wallH, 0.1, wallMat, (ROOM.minX + ROOM.maxX) / 2, ROOM.wallH / 2, ROOM.minZ, false);
+  leftWall.userData.wall = 'left';
+  backWall.userData.wall = 'back';
+  leftWall.name = 'wallLeft';
+  backWall.name = 'wallBack';
   root.add(leftWall, backWall);
   root.add(box(0.12, 0.09, ROOM.depth + 0.12, trimMat, ROOM.minX + 0.03, 0.045, (ROOM.minZ + ROOM.maxZ) / 2, false));
   root.add(box(ROOM.width + 0.12, 0.09, 0.12, trimMat, (ROOM.minX + ROOM.maxX) / 2, 0.045, ROOM.minZ + 0.03, false));
 
   const shelf = makeBookshelf(darkWood, trimMat, bookCols, 2.15);
   shelf.position.set(ROOM.minX + 0.32, 0, -1.35);
+  shelf.userData.cameraOccluder = 'shelf';
   tagInteract(shelf, 'shelf');
   root.add(shelf);
   root.add(plant(ROOM.minX + 0.38, 2.22, -2.15, 1.2, true));
@@ -347,6 +352,7 @@ export function buildCozyRoom(scene) {
 
   const shelf2 = makeBookshelf(darkWood, trimMat, bookCols, 1.35);
   shelf2.position.set(ROOM.minX + 0.32, 0, 1.55);
+  shelf2.userData.cameraOccluder = 'shelf';
   tagInteract(shelf2, 'shelf');
   root.add(shelf2);
 
@@ -370,6 +376,7 @@ export function buildCozyRoom(scene) {
   desk.add(box(0.46, 0.02, 0.15, black, -0.08, 0.78, -0.14));
   desk.add(cyl(0.035, 0.03, 0.08, mat(0xf2efe8), 0.48, 0.8, -0.12, 10));
   desk.position.set(deskX, 0, deskZ);
+  desk.userData.cameraOccluder = 'desk';
   tagInteract(desk, 'desk');
   root.add(desk);
 
@@ -389,6 +396,7 @@ export function buildCozyRoom(scene) {
   }
   chair.position.set(deskX + 0.04, 0, deskZ + 0.68);
   chair.rotation.y = 0.12;
+  chair.userData.cameraSoftOccluder = 'chair';
   tagInteract(chair, 'chair');
   root.add(chair);
 
