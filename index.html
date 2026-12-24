@@ -6,20 +6,21 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:system-ui,"Noto Sans TC","PingFang TC",sans-serif;background:#17121f;color:#f3ead8;min-height:100dvh;touch-action:manipulation}
 #bg{position:fixed;inset:-40px;pointer-events:none;transition:background .6s;background:radial-gradient(circle at 50% 20%,#4a3566,#17121f 70%)}
-main{position:relative;max-width:520px;margin:0 auto;padding:14px 14px 28px}
+main{position:relative;max-width:920px;margin:0 auto;padding:14px 14px 28px}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .card{background:rgba(20,14,30,.72);border:1px solid rgba(220,190,120,.35);border-radius:16px;padding:12px;backdrop-filter:blur(6px)}
 #clock{font-size:30px;font-weight:700}#date{opacity:.8;font-size:13px}
 button{background:#3a2a52;color:#f3ead8;border:1px solid rgba(220,190,120,.4);border-radius:999px;padding:9px 15px;cursor:pointer;font:inherit;font-size:14.5px}
 button.on{background:#c9a45c;color:#241a10;font-weight:700}
 button:active{background:#c9a45c;color:#241a10}
-#stageWrap{position:relative;margin:14px auto 0;width:min(94vw,420px)}
-#stage{position:relative;width:100%;height:min(54dvh,560px);border-radius:20px;overflow:hidden;border:1px solid rgba(220,190,120,.45);background:radial-gradient(120% 90% at 50% 0%,#453463 0%,#2a2142 55%,#1a1429 100%);box-shadow:0 18px 44px rgba(0,0,0,.5);transition:background .6s;cursor:pointer}
-#stage canvas{display:block;width:100%;height:100%;touch-action:pan-y}
+#stageWrap{position:relative;margin:14px auto 0;width:min(96vw,860px)}
+#stage{position:relative;width:100%;height:min(68dvh,640px);border-radius:20px;overflow:hidden;border:1px solid rgba(220,190,120,.45);background:#1a1210;box-shadow:0 18px 44px rgba(0,0,0,.5);cursor:pointer}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
 #bubble{position:absolute;top:4%;right:2%;max-width:66%;background:rgba(255,250,238,.95);color:#4a3a28;font-size:14px;line-height:1.45;padding:9px 13px;border-radius:14px;border-bottom-left-radius:4px;opacity:0;transform:translateY(6px);transition:opacity .25s ease,transform .25s ease;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.35);z-index:9}
 #bubble.show{opacity:1;transform:translateY(0)}
 #loading{position:absolute;left:12px;right:12px;top:12px;background:rgba(20,14,30,.72);border:1px solid rgba(220,190,120,.35);border-radius:14px;padding:10px 12px;font-size:14px;pointer-events:none;z-index:8}
-#dialogue{margin:12px auto 0;width:min(100%,440px);background:rgba(20,14,30,.78);border:1px solid rgba(220,190,120,.35);border-radius:16px;padding:13px 15px;cursor:pointer;min-height:58px}
+#hint{position:absolute;left:12px;bottom:10px;background:rgba(20,14,30,.62);border:1px solid rgba(220,190,120,.28);border-radius:999px;padding:6px 12px;font-size:12px;pointer-events:none;z-index:8;opacity:.9}
+#dialogue{margin:12px auto 0;width:min(100%,640px);background:rgba(20,14,30,.78);border:1px solid rgba(220,190,120,.35);border-radius:16px;padding:13px 15px;cursor:pointer;min-height:58px}
 #dialogue b{color:#e8c87e}
 .row{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:12px}
 #motions button{min-height:44px;padding:10px 16px;touch-action:manipulation}
@@ -48,7 +49,7 @@ h2{font-size:14px;opacity:.85;margin:20px 0 4px}
  <div class="card"><div id="weather">天氣載入中…</div>
  <div style="margin-top:8px"><button id="w-tp" class="on">台北</button> <button id="w-kh">高雄</button></div></div>
 </div>
-<div id="stageWrap"><div id="stage"><div id="loading">Vivid 載入中…</div><div id="bubble"></div></div></div>
+<div id="stageWrap"><div id="stage"><div id="loading">Vivid 載入中…</div><div id="bubble"></div><div id="hint">點地板走動 · 拖曳旋轉 · 點家具互動</div></div></div>
 <div id="dialogue"><b>Vivid</b><div id="line">嗨！我是 Vivid，今天也要閃閃發亮喔！</div></div>
 <h2>動作（點了馬上播）</h2><div class="row" id="motions"></div>
 <h2>更衣室</h2><div class="row" style="justify-content:flex-start"><button id="wardrobeBtn">更衣室（洋裝・木屐）</button></div>
@@ -66,7 +67,7 @@ h2{font-size:14px;opacity:.85;margin:20px 0 4px}
 <h2>聊天（靜態版）</h2>
 <div id="chatlog"></div>
 <form id="chatform"><input id="chatinput" placeholder="跟 Vivid 說話…" autocomplete="off"><button>送出</button></form>
-<p class="note">VRM 3D 模型：129 根骨骼即時動作（含手指）、表情與視線跟隨。移動手指或滑鼠，她會看著你；點她有反應，待機時會自己換動作。聊天為本機罐頭回覆（存在你的瀏覽器），沒有 AI 後端。<br>
+<p class="note">VRM 3D 模型：129 根骨骼即時動作（含手指）、表情與視線跟隨。她可以在溫暖的房間裡走動，碰到家具會繞開。移動手指或滑鼠，她會看著你；點她有反應。聊天為本機罐頭回覆（存在你的瀏覽器），沒有 AI 後端。<br>
 其他版本：<a href="hiyori.html">日和版</a>・<a href="serie.html">賽莉耶版</a>・<a href="video.html">影片版</a>・<a href="3d.html">3D版</a>・<a href="miara.html">Miara版</a><br>
 模型來源：BOOTH「【VRoid製オリジナル3Dモデル】-Vivid-」作者 日常文化.Online／旻，依作者授權使用（可商用・可修改，禁止再散布）。<br>
 更衣室素材：木屐貼圖「121種下駄セット」作者 yomogimochi（BOOTH，免費・可商用・可改色加工）；聖誕洋裝貼圖「オフショルダーサンタワンピース4色セット」作者 ここなふぁくとりー／na-ya（BOOTH，免費・可修改，禁止再散布貼圖本身）；襪子貼圖「Unisex Socks Set」作者 NicorinSHOP（BOOTH，免費・可商用，禁止再散布）。</p>
@@ -79,6 +80,7 @@ h2{font-size:14px;opacity:.85;margin:20px 0 4px}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
+import { buildCozyRoom, resolveCollision, pointBlocked, randomFreePoint, nearestFreePoint } from './cozy-room.js';
 
 const stage=document.getElementById('stage'),bubble=document.getElementById('bubble'),
 lineEl=document.getElementById('line'),loading=document.getElementById('loading');
@@ -100,23 +102,15 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 renderer.setSize(stage.clientWidth,stage.clientHeight);
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
 stage.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
-const camera=new THREE.PerspectiveCamera(30,stage.clientWidth/stage.clientHeight,0.1,50);
-camera.position.set(0,1.32,3.35);
-camera.lookAt(0,0.92,0);
-scene.add(new THREE.HemisphereLight(0xfff2dd,0x3a2a1a,1.15));
-const key=new THREE.DirectionalLight(0xffe8c4,1.6);
-key.position.set(2.5,4,3);key.castShadow=true;
-key.shadow.mapSize.set(1024,1024);
-scene.add(key);
-const rim=new THREE.DirectionalLight(0xbfd4ff,0.7);
-rim.position.set(-3,2.5,-2.5);scene.add(rim);
-const floor=new THREE.Mesh(new THREE.CircleGeometry(1.15,48),
-  new THREE.ShadowMaterial({opacity:0.28}));
-floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+scene.background=new THREE.Color(0x1a1210);
+const camera=new THREE.PerspectiveCamera(42,stage.clientWidth/stage.clientHeight,0.08,40);
 const lookTarget=new THREE.Object3D();
 lookTarget.position.set(0,1.45,3);scene.add(lookTarget);
+const room=buildCozyRoom(scene);
+const RADIUS=0.24;
 
 const SPREAD_OFF={Index:-1,Middle:-0.15,Ring:0.55,Little:1};
 const HAND_PRESETS={
@@ -124,16 +118,16 @@ const HAND_PRESETS={
   soft:{curl:0.42,spread:0.08,thumb:{opp:0.35,curl:0.3}},
   open:{curl:0.03,spread:0.26,thumb:{opp:0.05,curl:0.05}},
   flat:{curl:0.12,spread:0.03,thumb:{opp:0.25,curl:0.15}},
-  fist:{curl:1.32,spread:0,thumb:{opp:0.75,curl:0.55}},
+  fist:{curl:1.22,spread:0,thumb:{opp:0.75,curl:0.55}},
   looseFist:{curl:0.95,spread:0.02,thumb:{opp:0.55,curl:0.4}},
   sleepy:{curl:0.5,spread:0.05,thumb:{opp:0.35,curl:0.3}},
   cover:{curl:0.4,spread:0.1,thumb:{opp:0.4,curl:0.3}},
   chin:{curl:0.6,spread:0.05,thumb:{opp:0.5,curl:0.4}},
   invite:{curl:0.3,spread:0.1,thumb:{opp:0.2,curl:0.2}},
-  peace:{curl:1.3,spread:0,thumb:{opp:0.85,curl:0.6},fingers:{Index:{curl:0.02,spread:0.5},Middle:{curl:0.02,spread:0.45}}},
+  peace:{curl:1.22,spread:0,thumb:{opp:0.85,curl:0.6},fingers:{Index:{curl:0.02,spread:0.5},Middle:{curl:0.02,spread:0.45}}},
   ok:{curl:0.05,spread:0.24,thumb:{opp:0.95,curl:0.55},fingers:{Index:{curl:1.05,spread:0.1}}},
-  thumbUp:{curl:1.32,spread:0,thumb:{opp:0.2,curl:0.02}},
-  fingerHeart:{curl:1.3,spread:0,thumb:{opp:0.95,curl:0.55},fingers:{Index:{curl:0.85,spread:0.05}}},
+  thumbUp:{curl:1.22,spread:0,thumb:{opp:0.2,curl:0.02}},
+  fingerHeart:{curl:1.22,spread:0,thumb:{opp:0.95,curl:0.55},fingers:{Index:{curl:0.85,spread:0.05}}},
   heart:{curl:0.55,spread:0.12,thumb:{opp:0.5,curl:0.35}}
 };
 function handBones(side,spec){
@@ -158,8 +152,43 @@ const BASE={
   leftLowerArm:[0,-0.28,0],rightLowerArm:[0,0.28,0],
   leftHand:[0,0,0.08],rightHand:[0,0,-0.08],
   leftShoulder:[0,0,0.06],rightShoulder:[0,0,-0.06],
+  leftUpperLeg:[0,0,0.03],rightUpperLeg:[0,0,-0.03],
+  leftLowerLeg:[0,0,0],rightLowerLeg:[0,0,0],
+  leftFoot:[0.04,0,0],rightFoot:[0.04,0,0],
   ...handBones('left','relaxed'),...handBones('right','relaxed')
 };
+const LIMITS={
+  hips:{x:[-0.25,0.2],y:[-0.4,0.4],z:[-0.18,0.18]},
+  spine:{x:[-0.48,0.32],y:[-0.28,0.28],z:[-0.22,0.22]},
+  chest:{x:[-0.4,0.28],y:[-0.3,0.3],z:[-0.22,0.22]},
+  neck:{x:[-0.45,0.4],y:[-0.7,0.7],z:[-0.4,0.4]},
+  head:{x:[-0.62,0.5],y:[-0.95,0.95],z:[-0.5,0.5]},
+  leftShoulder:{x:[-0.2,0.25],y:[-0.35,0.35],z:[-0.15,0.35]},
+  rightShoulder:{x:[-0.2,0.25],y:[-0.35,0.35],z:[-0.35,0.15]},
+  leftUpperArm:{x:[-0.9,0.85],y:[-1.2,1.2],z:[-1.55,1.45]},
+  rightUpperArm:{x:[-0.9,0.85],y:[-1.2,1.2],z:[-1.45,1.55]},
+  leftLowerArm:{x:[-0.4,0.4],y:[-2.45,0.08],z:[-0.7,0.7]},
+  rightLowerArm:{x:[-0.4,0.4],y:[-0.08,2.45],z:[-0.7,0.7]},
+  leftHand:{x:[-0.7,0.7],y:[-0.45,0.45],z:[-0.7,0.7]},
+  rightHand:{x:[-0.7,0.7],y:[-0.45,0.45],z:[-0.7,0.7]},
+  leftUpperLeg:{x:[-0.7,1.15],y:[-0.45,0.45],z:[-0.35,0.45]},
+  rightUpperLeg:{x:[-0.7,1.15],y:[-0.45,0.45],z:[-0.45,0.35]},
+  leftLowerLeg:{x:[-2.25,0.06],y:[-0.12,0.12],z:[-0.12,0.12]},
+  rightLowerLeg:{x:[-2.25,0.06],y:[-0.12,0.12],z:[-0.12,0.12]},
+  leftFoot:{x:[-0.55,0.7],y:[-0.35,0.35],z:[-0.3,0.3]},
+  rightFoot:{x:[-0.55,0.7],y:[-0.35,0.35],z:[-0.3,0.3]}
+};
+function clampRot(name,rot){
+  const lim=LIMITS[name];
+  if(!lim){
+    if(name.includes('Proximal')||name.includes('Intermediate')||name.includes('Distal')||name.includes('Thumb')){
+      return [clamp(rot[0],-0.4,0.4),clamp(rot[1],-1.1,1.1),clamp(rot[2],-1.45,1.45)];
+    }
+    return rot;
+  }
+  return [clamp(rot[0],lim.x[0],lim.x[1]),clamp(rot[1],lim.y[0],lim.y[1]),clamp(rot[2],lim.z[0],lim.z[1])];
+}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const P=(bones,expr,hipsY,hands)=>{
   const merged={...(bones||{})};
   if(hands)for(const side of Object.keys(hands))Object.assign(merged,handBones(side,hands[side]));
@@ -169,124 +198,154 @@ const K=(t,pose)=>({t,pose});
 const MOTIONS=[
  {label:'揮手',line:'嗨嗨嗨！我在這裡～',dur:2.6,keys:[
    K(0,P()),
-   K(0.18,P({rightUpperArm:[0.3,0.15,-0.05],rightLowerArm:[0,1.7,1.2],head:[0,0,-0.08],chest:[0,0,-0.02]},{happy:0.85},0,{right:'open'})),
-   K(0.32,P({rightUpperArm:[0.3,0.15,-0.27],rightLowerArm:[0,1.52,1.2],rightHand:[0,0,-0.2],head:[0,0,-0.1],chest:[0,0,-0.035]},{happy:0.9},0,{right:{curl:0.14,spread:0.22,thumb:{opp:0.12,curl:0.12}}})),
-   K(0.46,P({rightUpperArm:[0.3,0.15,0.17],rightLowerArm:[0,1.88,1.2],rightHand:[0,0,0.04],head:[0,0,-0.05],chest:[0,0,0.01]},{happy:0.9},0,{right:'open'})),
-   K(0.6,P({rightUpperArm:[0.3,0.15,-0.27],rightLowerArm:[0,1.52,1.2],rightHand:[0,0,-0.2],head:[0,0,-0.1],chest:[0,0,-0.035]},{happy:0.9},0,{right:{curl:0.14,spread:0.22,thumb:{opp:0.12,curl:0.12}}})),
-   K(0.74,P({rightUpperArm:[0.3,0.15,0.17],rightLowerArm:[0,1.88,1.2],rightHand:[0,0,0.04],head:[0,0,-0.05],chest:[0,0,0.01]},{happy:0.88},0,{right:'open'})),
-   K(0.86,P({rightUpperArm:[0.3,0.15,-0.05],rightLowerArm:[0,1.7,1.2],head:[0,0,-0.06]},{happy:0.75},0,{right:'soft'})),
+   K(0.18,P({rightUpperArm:[0.18,0.1,-0.08],rightLowerArm:[0,1.52,0.55],head:[0,0,-0.08],chest:[0,0,-0.02]},{happy:0.85},0,{right:'open'})),
+   K(0.32,P({rightUpperArm:[0.18,0.1,-0.28],rightLowerArm:[0,1.42,0.72],rightHand:[0,0,-0.16],head:[0,0,-0.1],chest:[0,0,-0.035]},{happy:0.9},0,{right:{curl:0.14,spread:0.22,thumb:{opp:0.12,curl:0.12}}})),
+   K(0.46,P({rightUpperArm:[0.18,0.1,0.12],rightLowerArm:[0,1.68,0.42],rightHand:[0,0,0.04],head:[0,0,-0.05],chest:[0,0,0.01]},{happy:0.9},0,{right:'open'})),
+   K(0.6,P({rightUpperArm:[0.18,0.1,-0.28],rightLowerArm:[0,1.42,0.72],rightHand:[0,0,-0.16],head:[0,0,-0.1],chest:[0,0,-0.035]},{happy:0.9},0,{right:{curl:0.14,spread:0.22,thumb:{opp:0.12,curl:0.12}}})),
+   K(0.74,P({rightUpperArm:[0.18,0.1,0.12],rightLowerArm:[0,1.68,0.42],rightHand:[0,0,0.04],head:[0,0,-0.05],chest:[0,0,0.01]},{happy:0.88},0,{right:'open'})),
+   K(0.86,P({rightUpperArm:[0.16,0.08,-0.18],rightLowerArm:[0,1.48,0.4],head:[0,0,-0.06]},{happy:0.75},0,{right:'soft'})),
    K(1,P())]},
  {label:'點頭',line:'嗯嗯，我懂我懂！',dur:2.0,keys:[
-   K(0,P()),K(0.22,P({head:[-0.34,0,0],neck:[-0.14,0,0],chest:[-0.06,0,0]},{happy:0.5},0,{left:'soft',right:'soft'})),
-   K(0.42,P({head:[0.06,0,0]})),K(0.62,P({head:[-0.34,0,0],neck:[-0.14,0,0],chest:[-0.06,0,0]},{happy:0.5},0,{left:'soft',right:'soft'})),
+   K(0,P()),K(0.22,P({head:[-0.32,0,0],neck:[-0.12,0,0],chest:[-0.05,0,0]},{happy:0.5},0,{left:'soft',right:'soft'})),
+   K(0.42,P({head:[0.06,0,0]})),K(0.62,P({head:[-0.32,0,0],neck:[-0.12,0,0],chest:[-0.05,0,0]},{happy:0.5},0,{left:'soft',right:'soft'})),
    K(0.82,P({head:[0.04,0,0]})),K(1,P())]},
  {label:'搖頭',line:'不行不行，這個我拒絕～',dur:2.2,keys:[
-   K(0,P()),K(0.2,P({head:[0,0.5,0],neck:[0,0.18,0],leftUpperArm:[0.45,-0.25,0.55],leftLowerArm:[0,-1.55,-0.25],rightUpperArm:[0.45,0.25,-0.55],rightLowerArm:[0,1.55,0.25]},{angry:0.45},0,{left:'open',right:'open'})),
-   K(0.42,P({head:[0,-0.5,0],neck:[0,-0.18,0],leftUpperArm:[0.45,-0.25,0.55],leftLowerArm:[0,-1.55,0.15],rightUpperArm:[0.45,0.25,-0.55],rightLowerArm:[0,1.55,-0.15]},{angry:0.45},0,{left:'open',right:'open'})),
-   K(0.64,P({head:[0,0.44,0],neck:[0,0.16,0],leftUpperArm:[0.45,-0.25,0.55],leftLowerArm:[0,-1.55,-0.25],rightUpperArm:[0.45,0.25,-0.55],rightLowerArm:[0,1.55,0.25]},{angry:0.4},0,{left:'open',right:'open'})),
-   K(0.84,P({head:[0,-0.22,0]})),K(1,P())]},
+   K(0,P()),K(0.2,P({head:[0,0.46,0],neck:[0,0.16,0],leftUpperArm:[0.35,-0.18,0.72],leftLowerArm:[0,-1.35,-0.2],rightUpperArm:[0.35,0.18,-0.72],rightLowerArm:[0,1.35,0.2]},{angry:0.45},0,{left:'open',right:'open'})),
+   K(0.42,P({head:[0,-0.46,0],neck:[0,-0.16,0],leftUpperArm:[0.35,-0.18,0.72],leftLowerArm:[0,-1.35,0.12],rightUpperArm:[0.35,0.18,-0.72],rightLowerArm:[0,1.35,-0.12]},{angry:0.45},0,{left:'open',right:'open'})),
+   K(0.64,P({head:[0,0.4,0],neck:[0,0.14,0],leftUpperArm:[0.35,-0.18,0.72],leftLowerArm:[0,-1.35,-0.2],rightUpperArm:[0.35,0.18,-0.72],rightLowerArm:[0,1.35,0.2]},{angry:0.4},0,{left:'open',right:'open'})),
+   K(0.84,P({head:[0,-0.2,0]})),K(1,P())]},
  {label:'伸懶腰',line:'嗯～～伸個懶腰，舒服！',dur:3.4,keys:[
    K(0,P()),
-   K(0.16,P({leftUpperArm:[0.05,0,0.05],rightUpperArm:[0.05,0,-0.05],leftLowerArm:[0,-0.2,0],rightLowerArm:[0,0.2,0]},{relaxed:0.5},0,{left:'open',right:'open'})),
-   K(0.38,P({leftUpperArm:[-0.18,0,-1.42],rightUpperArm:[-0.18,0,1.42],leftLowerArm:[0,-0.12,0],rightLowerArm:[0,0.12,0],chest:[0.1,0,0],head:[0.16,0,0]},{relaxed:0.85,oh:0.5},0.02,{left:'open',right:'open'})),
-   K(0.58,P({leftUpperArm:[-0.18,0,-1.38],rightUpperArm:[-0.18,0,1.38],leftLowerArm:[0,-0.2,-0.15],rightLowerArm:[0,0.2,0.15],chest:[0.12,0,-0.1],head:[0.18,0,-0.1]},{relaxed:0.9,oh:0.6},0.03,{left:{curl:0.18,spread:0.3,thumb:{opp:0.1,curl:0.15}},right:{curl:0.18,spread:0.3,thumb:{opp:0.1,curl:0.15}}})),
-   K(0.78,P({leftUpperArm:[0.05,0,0.05],rightUpperArm:[0.05,0,-0.05],leftLowerArm:[0,-0.2,0],rightLowerArm:[0,0.2,0]},{relaxed:0.55},0,{left:'open',right:'open'})),
+   K(0.16,P({leftUpperArm:[0.08,0,0.62],rightUpperArm:[0.08,0,-0.62],leftLowerArm:[0,-0.22,0],rightLowerArm:[0,0.22,0]},{relaxed:0.5},0,{left:'open',right:'open'})),
+   K(0.38,P({leftUpperArm:[-0.12,0,-1.28],rightUpperArm:[-0.12,0,1.28],leftLowerArm:[0,-0.18,0],rightLowerArm:[0,0.18,0],chest:[0.08,0,0],head:[0.14,0,0],leftFoot:[0.18,0,0],rightFoot:[0.18,0,0]},{relaxed:0.85,oh:0.5},0,{left:'open',right:'open'})),
+   K(0.58,P({leftUpperArm:[-0.12,0,-1.22],rightUpperArm:[-0.12,0,1.22],leftLowerArm:[0,-0.22,-0.12],rightLowerArm:[0,0.22,0.12],chest:[0.1,0,-0.08],head:[0.16,0,-0.08],leftFoot:[0.16,0,0],rightFoot:[0.16,0,0]},{relaxed:0.9,oh:0.6},0,{left:{curl:0.18,spread:0.3,thumb:{opp:0.1,curl:0.15}},right:{curl:0.18,spread:0.3,thumb:{opp:0.1,curl:0.15}}})),
+   K(0.78,P({leftUpperArm:[0.08,0,0.62],rightUpperArm:[0.08,0,-0.62],leftLowerArm:[0,-0.22,0],rightLowerArm:[0,0.22,0]},{relaxed:0.55},0,{left:'open',right:'open'})),
    K(1,P())]},
  {label:'打哈欠',line:'哈啊～有點想睡了…',dur:3.0,keys:[
-   K(0,P()),K(0.3,P({rightUpperArm:[0.35,0.7,-0.5],rightLowerArm:[0,2.3,0.35],head:[0.14,0,-0.08],neck:[0.06,0,0]},{oh:0.95,blink:0.75},0,{right:'cover'})),
-   K(0.58,P({rightUpperArm:[0.35,0.7,-0.5],rightLowerArm:[0,2.38,0.35],head:[0.18,0,-0.1],neck:[0.08,0,0]},{oh:1,blink:0.9},0,{right:'cover'})),
+   K(0,P()),K(0.3,P({rightUpperArm:[0.28,0.55,-0.42],rightLowerArm:[0,2.15,0.28],head:[0.12,0,-0.08],neck:[0.05,0,0]},{oh:0.95,blink:0.75},0,{right:'cover'})),
+   K(0.58,P({rightUpperArm:[0.28,0.55,-0.42],rightLowerArm:[0,2.22,0.28],head:[0.16,0,-0.1],neck:[0.07,0,0]},{oh:1,blink:0.9},0,{right:'cover'})),
    K(0.82,P({head:[0.05,0,0]},{relaxed:0.5,blink:0.4})),K(1,P())]},
  {label:'開心跳',line:'耶！太開心啦！',dur:2.2,keys:[
-   K(0,P()),K(0.18,P({leftUpperLeg:[0.5,0,0],rightUpperLeg:[0.5,0,0],leftLowerLeg:[-0.75,0,0],rightLowerLeg:[-0.75,0,0],chest:[-0.22,0,0],leftUpperArm:[-0.45,0,1.3],rightUpperArm:[-0.45,0,-1.3],leftLowerArm:[0,-0.15,0],rightLowerArm:[0,0.15,0]},{happy:0.7},-0.09,{left:'looseFist',right:'looseFist'})),
-   K(0.34,P({leftUpperArm:[0.05,0,0.05],rightUpperArm:[0.05,0,-0.05],leftLowerArm:[0,-0.2,0],rightLowerArm:[0,0.2,0]},{happy:0.9},0.05,{left:'open',right:'open'})),
-   K(0.48,P({leftUpperArm:[0.1,0,-1.25],rightUpperArm:[0.1,0,1.25],leftLowerArm:[0,-0.15,0],rightLowerArm:[0,0.15,0],leftUpperLeg:[-0.25,0,0],rightUpperLeg:[-0.25,0,0],leftLowerLeg:[-0.35,0,0],rightLowerLeg:[-0.35,0,0],head:[0.15,0,0]},{happy:1,aa:0.6},0.16,{left:'open',right:'open'})),
-   K(0.64,P({leftUpperArm:[0.05,0,0.05],rightUpperArm:[0.05,0,-0.05],leftLowerArm:[0,-0.2,0],rightLowerArm:[0,0.2,0]},{happy:0.9},0.03,{left:'fist',right:'fist'})),
-   K(0.8,P({leftUpperLeg:[0.4,0,0],rightUpperLeg:[0.4,0,0],leftLowerLeg:[-0.6,0,0],rightLowerLeg:[-0.6,0,0],chest:[-0.16,0,0]},{happy:0.7},-0.07)),K(1,P())]},
+   K(0,P()),
+   K(0.16,P({leftUpperLeg:[0.52,0,0.04],rightUpperLeg:[0.52,0,-0.04],leftLowerLeg:[-1.02,0,0],rightLowerLeg:[-1.02,0,0],leftFoot:[0.42,0,0],rightFoot:[0.42,0,0],chest:[-0.18,0,0],leftUpperArm:[0.25,0,0.95],rightUpperArm:[0.25,0,-0.95],leftLowerArm:[0,-0.35,0],rightLowerArm:[0,0.35,0]},{happy:0.7},-0.05,{left:'looseFist',right:'looseFist'})),
+   K(0.32,P({leftUpperArm:[0.1,0,0.55],rightUpperArm:[0.1,0,-0.55],leftLowerArm:[0,-0.25,0],rightLowerArm:[0,0.25,0],leftUpperLeg:[-0.08,0,0],rightUpperLeg:[-0.08,0,0],leftFoot:[-0.12,0,0],rightFoot:[-0.12,0,0]},{happy:0.9},0.04,{left:'open',right:'open'})),
+   K(0.48,P({leftUpperArm:[0.08,0,-1.12],rightUpperArm:[0.08,0,1.12],leftLowerArm:[0,-0.22,0],rightLowerArm:[0,0.22,0],leftUpperLeg:[-0.18,0,0],rightUpperLeg:[-0.18,0,0],leftLowerLeg:[-0.42,0,0],rightLowerLeg:[-0.42,0,0],leftFoot:[0.18,0,0],rightFoot:[0.18,0,0],head:[0.12,0,0]},{happy:1,aa:0.6},0.13,{left:'open',right:'open'})),
+   K(0.64,P({leftUpperLeg:[0.42,0,0.03],rightUpperLeg:[0.42,0,-0.03],leftLowerLeg:[-0.82,0,0],rightLowerLeg:[-0.82,0,0],leftFoot:[0.32,0,0],rightFoot:[0.32,0,0],chest:[-0.12,0,0],leftUpperArm:[0.12,0,0.7],rightUpperArm:[0.12,0,-0.7]},{happy:0.85},-0.04,{left:'fist',right:'fist'})),
+   K(0.82,P({leftUpperLeg:[0.18,0,0],rightUpperLeg:[0.18,0,0],leftLowerLeg:[-0.28,0,0],rightLowerLeg:[-0.28,0,0],leftFoot:[0.12,0,0],rightFoot:[0.12,0,0]},{happy:0.7},-0.015)),
+   K(1,P())]},
  {label:'歪頭賣萌',line:'這樣看我，會心動嗎？',dur:2.6,keys:[
-   K(0,P()),K(0.3,P({head:[-0.08,0,0.4],neck:[0,0,0.16],leftUpperArm:[0.4,-0.35,0.35],leftLowerArm:[0,-2.15,-0.3],rightUpperArm:[0.4,0.35,-0.35],rightLowerArm:[0,2.15,0.3]},{happy:0.85},0,{left:'soft',right:'soft'})),
-   K(0.62,P({head:[-0.1,0,-0.36],neck:[0,0,-0.14],leftUpperArm:[0.4,-0.35,0.35],leftLowerArm:[0,-2.15,-0.3],rightUpperArm:[0.4,0.35,-0.35],rightLowerArm:[0,2.15,0.3]},{happy:0.85},0,{left:'soft',right:'soft'})),
-   K(0.85,P({head:[0,0,0.14]},{happy:0.5})),K(1,P())]},
+   K(0,P()),K(0.3,P({head:[-0.08,0,0.36],neck:[0,0,0.14],leftUpperArm:[0.32,-0.28,0.48],leftLowerArm:[0,-1.95,-0.22],rightUpperArm:[0.32,0.28,-0.48],rightLowerArm:[0,1.95,0.22]},{happy:0.85},0,{left:'soft',right:'soft'})),
+   K(0.62,P({head:[-0.1,0,-0.32],neck:[0,0,-0.12],leftUpperArm:[0.32,-0.28,0.48],leftLowerArm:[0,-1.95,-0.22],rightUpperArm:[0.32,0.28,-0.48],rightLowerArm:[0,1.95,0.22]},{happy:0.85},0,{left:'soft',right:'soft'})),
+   K(0.85,P({head:[0,0,0.12]},{happy:0.5})),K(1,P())]},
  {label:'鞠躬',line:'請多多指教！',dur:2.8,keys:[
-   K(0,P()),K(0.32,P({spine:[-0.38,0,0],chest:[-0.26,0,0],head:[-0.18,0,0],leftUpperArm:[0.35,-0.05,1.15],rightUpperArm:[0.35,0.05,-1.15],leftLowerArm:[0,-0.3,0],rightLowerArm:[0,0.3,0]},{relaxed:0.6},0,{left:'flat',right:'flat'})),
-   K(0.58,P({spine:[-0.42,0,0],chest:[-0.3,0,0],head:[-0.22,0,0],leftUpperArm:[0.35,-0.05,1.15],rightUpperArm:[0.35,0.05,-1.15],leftLowerArm:[0,-0.3,0],rightLowerArm:[0,0.3,0]},{relaxed:0.7},0,{left:'flat',right:'flat'})),
-   K(0.85,P({spine:[-0.1,0,0],head:[-0.06,0,0]},{happy:0.5})),K(1,P())]},
+   K(0,P()),K(0.32,P({spine:[-0.32,0,0],chest:[-0.22,0,0],head:[-0.16,0,0],leftUpperArm:[0.28,-0.04,1.12],rightUpperArm:[0.28,0.04,-1.12],leftLowerArm:[0,-0.28,0],rightLowerArm:[0,0.28,0]},{relaxed:0.6},0,{left:'flat',right:'flat'})),
+   K(0.58,P({spine:[-0.36,0,0],chest:[-0.24,0,0],head:[-0.18,0,0],leftUpperArm:[0.28,-0.04,1.12],rightUpperArm:[0.28,0.04,-1.12],leftLowerArm:[0,-0.28,0],rightLowerArm:[0,0.28,0]},{relaxed:0.7},0,{left:'flat',right:'flat'})),
+   K(0.85,P({spine:[-0.08,0,0],head:[-0.05,0,0]},{happy:0.5})),K(1,P())]},
  {label:'左右張望',line:'咦？剛剛好像有人叫我？',dur:3.2,keys:[
-   K(0,P()),K(0.22,P({head:[0,0.65,0],neck:[0,0.25,0],chest:[0,0.15,0],rightUpperArm:[0.35,0.35,-0.05],rightLowerArm:[0,2.3,0.45]},{Surprised:0.4},0,{right:'flat',left:'soft'})),
-   K(0.45,P({head:[0,0.65,0],neck:[0,0.25,0],chest:[0,0.15,0],rightUpperArm:[0.35,0.35,-0.05],rightLowerArm:[0,2.3,0.45]},{Surprised:0.3},0,{right:'flat'})),
-   K(0.7,P({head:[0,-0.65,0],neck:[0,-0.25,0],chest:[0,-0.15,0],leftUpperArm:[0.35,-0.35,0.05],leftLowerArm:[0,-2.3,-0.45]},{Surprised:0.4},0,{left:'flat',right:'soft'})),
-   K(0.9,P({head:[0,-0.25,0]})),K(1,P())]},
+   K(0,P()),K(0.22,P({head:[0,0.58,0],neck:[0,0.22,0],chest:[0,0.12,0],rightUpperArm:[0.28,0.28,-0.18],rightLowerArm:[0,2.05,0.32]},{Surprised:0.4},0,{right:'flat',left:'soft'})),
+   K(0.45,P({head:[0,0.58,0],neck:[0,0.22,0],chest:[0,0.12,0],rightUpperArm:[0.28,0.28,-0.18],rightLowerArm:[0,2.05,0.32]},{Surprised:0.3},0,{right:'flat'})),
+   K(0.7,P({head:[0,-0.58,0],neck:[0,-0.22,0],chest:[0,-0.12,0],leftUpperArm:[0.28,-0.28,0.18],leftLowerArm:[0,-2.05,-0.32]},{Surprised:0.4},0,{left:'flat',right:'soft'})),
+   K(0.9,P({head:[0,-0.22,0]})),K(1,P())]},
  {label:'嘆氣低頭',line:'唉…今天有點累呢。',dur:3.0,keys:[
-   K(0,P()),K(0.32,P({head:[-0.46,0,0],neck:[-0.2,0,0],chest:[-0.18,0,0],leftUpperArm:[0.05,0,1.26],rightUpperArm:[0.05,0,-1.26]},{sad:0.8,oh:0.45},-0.02,{left:'sleepy',right:'sleepy'})),
-   K(0.62,P({head:[-0.5,0,-0.06],neck:[-0.22,0,0],chest:[-0.2,0,0],leftUpperArm:[0.05,0,1.26],rightUpperArm:[0.05,0,-1.26]},{sad:0.85},-0.025,{left:'sleepy',right:'sleepy'})),
-   K(0.86,P({head:[-0.14,0,0]},{sad:0.35})),K(1,P())]},
+   K(0,P()),K(0.32,P({head:[-0.42,0,0],neck:[-0.18,0,0],chest:[-0.14,0,0],leftUpperArm:[0.05,0,1.22],rightUpperArm:[0.05,0,-1.22]},{sad:0.8,oh:0.45},-0.01,{left:'sleepy',right:'sleepy'})),
+   K(0.62,P({head:[-0.46,0,-0.05],neck:[-0.2,0,0],chest:[-0.16,0,0],leftUpperArm:[0.05,0,1.22],rightUpperArm:[0.05,0,-1.22]},{sad:0.85},-0.012,{left:'sleepy',right:'sleepy'})),
+   K(0.86,P({head:[-0.12,0,0]},{sad:0.35})),K(1,P())]},
  {label:'驚訝',line:'哇！嚇我一跳！',dur:2.0,keys:[
-   K(0,P()),K(0.16,P({leftUpperArm:[0.35,-0.15,0.05],rightUpperArm:[0.35,0.15,-0.05],leftLowerArm:[0,-2.0,-0.35],rightLowerArm:[0,2.0,0.35],head:[0.2,0,0],chest:[0.12,0,0]},{Surprised:1,aa:0.7},0.035,{left:{curl:0.02,spread:0.38,thumb:{opp:0,curl:0.02}},right:{curl:0.02,spread:0.38,thumb:{opp:0,curl:0.02}}})),
-   K(0.42,P({leftUpperArm:[0.35,-0.15,0.2],rightUpperArm:[0.35,0.15,-0.2],leftLowerArm:[0,-1.85,-0.3],rightLowerArm:[0,1.85,0.3],head:[0.1,0,0]},{Surprised:0.85,aa:0.4},0,{left:'open',right:'open'})),
-   K(0.7,P({head:[-0.06,0,-0.12]},{Surprised:0.4})),K(1,P())]},
+   K(0,P()),K(0.16,P({leftUpperArm:[0.22,-0.12,0.28],rightUpperArm:[0.22,0.12,-0.28],leftLowerArm:[0,-1.85,-0.28],rightLowerArm:[0,1.85,0.28],head:[0.16,0,0],chest:[0.1,0,0]},{Surprised:1,aa:0.7},0.02,{left:{curl:0.02,spread:0.38,thumb:{opp:0,curl:0.02}},right:{curl:0.02,spread:0.38,thumb:{opp:0,curl:0.02}}})),
+   K(0.42,P({leftUpperArm:[0.22,-0.12,0.38],rightUpperArm:[0.22,0.12,-0.38],leftLowerArm:[0,-1.7,-0.24],rightLowerArm:[0,1.7,0.24],head:[0.08,0,0]},{Surprised:0.85,aa:0.4},0,{left:'open',right:'open'})),
+   K(0.7,P({head:[-0.05,0,-0.1]},{Surprised:0.4})),K(1,P())]},
  {label:'想睡',line:'眼皮好重…先瞇一下下…',dur:3.4,keys:[
-   K(0,P()),K(0.28,P({head:[-0.32,0,-0.15],neck:[-0.13,0,-0.07],chest:[-0.11,0,-0.05]},{relaxed:0.7,blink:0.85},-0.015,{left:'sleepy',right:'sleepy'})),
-   K(0.5,P({rightUpperArm:[0.35,0.55,-0.3],rightLowerArm:[0,2.3,0.35],head:[-0.18,0,-0.2],neck:[-0.07,0,-0.09]},{relaxed:0.65,blink:0.9},-0.01,{right:'looseFist',left:'sleepy'})),
-   K(0.74,P({head:[-0.36,0,-0.17],neck:[-0.15,0,-0.08],chest:[-0.13,0,-0.06]},{relaxed:0.8,blink:0.95},-0.02,{left:'sleepy',right:'sleepy'})),
-   K(0.9,P({head:[-0.1,0,0]},{relaxed:0.4,blink:0.3})),K(1,P())]},
+   K(0,P()),K(0.28,P({head:[-0.28,0,-0.12],neck:[-0.12,0,-0.06],chest:[-0.1,0,-0.04]},{relaxed:0.7,blink:0.85},-0.01,{left:'sleepy',right:'sleepy'})),
+   K(0.5,P({rightUpperArm:[0.28,0.48,-0.28],rightLowerArm:[0,2.12,0.28],head:[-0.16,0,-0.16],neck:[-0.06,0,-0.08]},{relaxed:0.65,blink:0.9},-0.008,{right:'looseFist',left:'sleepy'})),
+   K(0.74,P({head:[-0.32,0,-0.14],neck:[-0.13,0,-0.07],chest:[-0.11,0,-0.05]},{relaxed:0.8,blink:0.95},-0.012,{left:'sleepy',right:'sleepy'})),
+   K(0.9,P({head:[-0.08,0,0]},{relaxed:0.4,blink:0.3})),K(1,P())]},
  {label:'伸手邀請',line:'來，牽著我的手一起走吧！',dur:2.8,keys:[
-   K(0,P()),K(0.3,P({rightUpperArm:[0.15,1.25,-0.45],rightLowerArm:[0.85,0.2,0],head:[-0.06,0,-0.16],chest:[-0.08,0.14,0]},{happy:0.9},0,{right:'invite'})),
-   K(0.62,P({rightUpperArm:[0.18,1.3,-0.4],rightLowerArm:[0.85,0.28,0],head:[-0.04,0,-0.2]},{happy:0.95},0,{right:{curl:0.48,spread:0.08,thumb:{opp:0.3,curl:0.3}}})),
-   K(0.85,P({rightUpperArm:[0.1,0.7,-0.8],rightLowerArm:[0.4,0.25,0]},{happy:0.6})),K(1,P())]},
+   K(0,P()),K(0.3,P({rightUpperArm:[0.12,0.95,-0.55],rightLowerArm:[0.15,0.55,0],head:[-0.05,0,-0.14],chest:[-0.06,0.12,0]},{happy:0.9},0,{right:'invite'})),
+   K(0.62,P({rightUpperArm:[0.14,1.0,-0.5],rightLowerArm:[0.15,0.62,0],head:[-0.04,0,-0.16]},{happy:0.95},0,{right:{curl:0.48,spread:0.08,thumb:{opp:0.3,curl:0.3}}})),
+   K(0.85,P({rightUpperArm:[0.1,0.55,-0.85],rightLowerArm:[0.1,0.35,0]},{happy:0.6})),K(1,P())]},
  {label:'托腮思考',line:'嗯…讓我想想喔。',dur:3.0,keys:[
-   K(0,P()),K(0.3,P({rightUpperArm:[0.3,0.55,-0.35],rightLowerArm:[0,2.35,0.3],head:[-0.16,-0.14,-0.24],neck:[0,0,-0.1],leftUpperArm:[-0.1,-0.25,0.6],leftLowerArm:[0,-0.7,0.95]},{relaxed:0.55},0,{right:'chin',left:'flat'})),
-   K(0.62,P({rightUpperArm:[0.3,0.55,-0.35],rightLowerArm:[0,2.4,0.3],head:[-0.2,-0.08,-0.3],neck:[0,0,-0.12],leftUpperArm:[-0.1,-0.25,0.6],leftLowerArm:[0,-0.7,0.95]},{relaxed:0.6,oh:0.3},0,{right:'chin',left:'flat'})),
-   K(0.86,P({head:[-0.05,0,-0.08]},{happy:0.4})),K(1,P())]},
+   K(0,P()),K(0.3,P({rightUpperArm:[0.26,0.48,-0.32],rightLowerArm:[0,2.15,0.24],head:[-0.14,-0.12,-0.2],neck:[0,0,-0.08],leftUpperArm:[-0.08,-0.2,0.72],leftLowerArm:[0,-0.85,0.55]},{relaxed:0.55},0,{right:'chin',left:'flat'})),
+   K(0.62,P({rightUpperArm:[0.26,0.48,-0.32],rightLowerArm:[0,2.2,0.24],head:[-0.18,-0.06,-0.24],neck:[0,0,-0.1],leftUpperArm:[-0.08,-0.2,0.72],leftLowerArm:[0,-0.85,0.55]},{relaxed:0.6,oh:0.3},0,{right:'chin',left:'flat'})),
+   K(0.86,P({head:[-0.04,0,-0.06]},{happy:0.4})),K(1,P())]},
  {label:'開懷笑',line:'哈哈哈，太好笑了！',dur:2.6,keys:[
-   K(0,P()),K(0.2,P({head:[0.3,0,-0.1],chest:[0.16,0,0],leftUpperArm:[0.1,0,0.72],rightUpperArm:[0.1,0,-0.72],leftLowerArm:[0,-0.35,0],rightLowerArm:[0,0.35,0]},{happy:1,aa:0.85},0.015,{left:'open',right:'open'})),
-   K(0.42,P({head:[0.16,0,0.12],chest:[0.08,0,0],leftUpperArm:[0.3,-0.3,0.85],rightUpperArm:[0.3,0.3,-0.85],leftLowerArm:[0,-0.55,0.85],rightLowerArm:[0,0.55,-0.85]},{happy:1,aa:0.7},0,{left:'flat',right:'flat'})),
-   K(0.64,P({head:[0.32,0,-0.1],chest:[0.17,0,0],leftUpperArm:[0.1,0,0.72],rightUpperArm:[0.1,0,-0.72],leftLowerArm:[0,-0.35,0],rightLowerArm:[0,0.35,0]},{happy:1,aa:0.9},0.015,{left:'soft',right:'soft'})),
-   K(0.86,P({head:[0.08,0,0]},{happy:0.7,aa:0.3})),K(1,P())]},
+   K(0,P()),K(0.2,P({head:[0.24,0,-0.08],chest:[0.12,0,0],leftUpperArm:[0.1,0,0.82],rightUpperArm:[0.1,0,-0.82],leftLowerArm:[0,-0.32,0],rightLowerArm:[0,0.32,0]},{happy:1,aa:0.85},0.008,{left:'open',right:'open'})),
+   K(0.42,P({head:[0.14,0,0.1],chest:[0.06,0,0],leftUpperArm:[0.24,-0.22,0.9],rightUpperArm:[0.24,0.22,-0.9],leftLowerArm:[0,-0.5,0.55],rightLowerArm:[0,0.5,-0.55]},{happy:1,aa:0.7},0,{left:'flat',right:'flat'})),
+   K(0.64,P({head:[0.26,0,-0.08],chest:[0.13,0,0],leftUpperArm:[0.1,0,0.82],rightUpperArm:[0.1,0,-0.82],leftLowerArm:[0,-0.32,0],rightLowerArm:[0,0.32,0]},{happy:1,aa:0.9},0.008,{left:'soft',right:'soft'})),
+   K(0.86,P({head:[0.06,0,0]},{happy:0.7,aa:0.3})),K(1,P())]},
  {label:'眨眼放電',line:'只對你眨眼喔，保密！',dur:2.2,keys:[
-   K(0,P()),K(0.26,P({head:[-0.05,0,-0.3],neck:[0,0,-0.12],rightUpperArm:[0.35,0.35,-0.15],rightLowerArm:[0,1.95,0.25],rightHand:[0,0,1.2]},{happy:0.8,blinkRight:1},0,{right:'soft'})),
-   K(0.5,P({head:[-0.05,0,-0.3],neck:[0,0,-0.12],rightUpperArm:[0.35,0.35,-0.15],rightLowerArm:[0,1.95,0.25],rightHand:[0,0,1.2]},{happy:0.85},0,{right:'soft'})),
-   K(0.72,P({head:[-0.05,0,-0.34],neck:[0,0,-0.13],rightUpperArm:[0.35,0.35,-0.15],rightLowerArm:[0,1.95,0.25],rightHand:[0,0,1.2]},{happy:0.85,blinkRight:1},0,{right:'soft'})),
-   K(0.9,P({head:[0,0,-0.1]},{happy:0.5})),K(1,P())]},
+   K(0,P()),K(0.26,P({head:[-0.05,0,-0.26],neck:[0,0,-0.1],rightUpperArm:[0.28,0.28,-0.22],rightLowerArm:[0,1.82,0.2],rightHand:[0,0,0.7]},{happy:0.8,blinkRight:1},0,{right:'soft'})),
+   K(0.5,P({head:[-0.05,0,-0.26],neck:[0,0,-0.1],rightUpperArm:[0.28,0.28,-0.22],rightLowerArm:[0,1.82,0.2],rightHand:[0,0,0.7]},{happy:0.85},0,{right:'soft'})),
+   K(0.72,P({head:[-0.05,0,-0.3],neck:[0,0,-0.11],rightUpperArm:[0.28,0.28,-0.22],rightLowerArm:[0,1.82,0.2],rightHand:[0,0,0.7]},{happy:0.85,blinkRight:1},0,{right:'soft'})),
+   K(0.9,P({head:[0,0,-0.08]},{happy:0.5})),K(1,P())]},
  {label:'比心',line:'送你一顆心，接好喔！',dur:3.4,keys:[
-   K(0,P()),K(0.22,P({rightUpperArm:[0.35,0.35,-0.15],rightLowerArm:[0,1.95,0.25],rightHand:[0,0,1.2],head:[-0.05,0,-0.24],neck:[0,0,-0.1]},{happy:0.9,blinkRight:0.85},0,{right:'fingerHeart'})),
-   K(0.42,P({rightUpperArm:[0.35,0.35,-0.15],rightLowerArm:[0,1.95,0.25],rightHand:[0,0,1.2],head:[-0.05,0,-0.28],neck:[0,0,-0.11]},{happy:0.95},0,{right:'fingerHeart'})),
-   K(0.56,P({leftUpperArm:[0.05,0,0.05],rightUpperArm:[0.05,0,-0.05],leftLowerArm:[0,-0.2,0],rightLowerArm:[0,0.2,0]},{happy:0.95},0.01,{left:'heart',right:'heart'})),
-   K(0.74,P({leftUpperArm:[0,0.3,-1.0],rightUpperArm:[0,-0.3,1.0],leftLowerArm:[0,-0.15,-1.05],rightLowerArm:[0,0.15,1.05],head:[0.12,0,0.08]},{happy:1,aa:0.5},0.02,{left:'heart',right:'heart'})),
-   K(0.9,P({leftUpperArm:[0,0.3,-1.0],rightUpperArm:[0,-0.3,1.0],leftLowerArm:[0,-0.15,-1.05],rightLowerArm:[0,0.15,1.05],head:[0.12,0,-0.08]},{happy:1,aa:0.5},0.02,{left:'heart',right:'heart'})),K(1,P())]},
+   K(0,P()),K(0.22,P({rightUpperArm:[0.28,0.28,-0.22],rightLowerArm:[0,1.82,0.2],rightHand:[0,0,0.7],head:[-0.05,0,-0.2],neck:[0,0,-0.08]},{happy:0.9,blinkRight:0.85},0,{right:'fingerHeart'})),
+   K(0.42,P({rightUpperArm:[0.28,0.28,-0.22],rightLowerArm:[0,1.82,0.2],rightHand:[0,0,0.7],head:[-0.05,0,-0.24],neck:[0,0,-0.09]},{happy:0.95},0,{right:'fingerHeart'})),
+   K(0.56,P({leftUpperArm:[0.08,0,0.55],rightUpperArm:[0.08,0,-0.55],leftLowerArm:[0,-0.25,0],rightLowerArm:[0,0.25,0]},{happy:0.95},0.006,{left:'heart',right:'heart'})),
+   K(0.74,P({leftUpperArm:[0,0.22,-1.05],rightUpperArm:[0,-0.22,1.05],leftLowerArm:[0,-0.35,-0.55],rightLowerArm:[0,0.35,0.55],head:[0.1,0,0.06]},{happy:1,aa:0.5},0.01,{left:'heart',right:'heart'})),
+   K(0.9,P({leftUpperArm:[0,0.22,-1.05],rightUpperArm:[0,-0.22,1.05],leftLowerArm:[0,-0.35,-0.55],rightLowerArm:[0,0.35,0.55],head:[0.1,0,-0.06]},{happy:1,aa:0.5},0.01,{left:'heart',right:'heart'})),K(1,P())]},
  {label:'比讚',line:'讚！你今天超棒的！',dur:2.6,keys:[
-   K(0,P()),K(0.26,P({rightUpperArm:[0.35,0.35,-0.15],rightLowerArm:[0,1.95,0.25],rightHand:[0,0,1.2],head:[-0.04,0,-0.16]},{happy:0.95},0,{right:'thumbUp'})),
-   K(0.5,P({rightUpperArm:[0.35,0.35,-0.15],rightLowerArm:[0,2.0,0.25],rightHand:[0,0,1.2],head:[-0.04,0,-0.2]},{happy:1,aa:0.4},0.01,{right:'thumbUp'})),
-   K(0.72,P({rightUpperArm:[0.35,0.35,-0.15],rightLowerArm:[0,1.95,0.25],rightHand:[0,0,1.2],head:[-0.04,0,-0.16]},{happy:0.95},0,{right:'thumbUp'})),
-   K(0.9,P({head:[0,0,-0.06]},{happy:0.6})),K(1,P())]},
+   K(0,P()),K(0.26,P({rightUpperArm:[0.28,0.28,-0.22],rightLowerArm:[0,1.82,0.2],rightHand:[0,0,0.7],head:[-0.04,0,-0.14]},{happy:0.95},0,{right:'thumbUp'})),
+   K(0.5,P({rightUpperArm:[0.28,0.28,-0.22],rightLowerArm:[0,1.88,0.2],rightHand:[0,0,0.7],head:[-0.04,0,-0.16]},{happy:1,aa:0.4},0.006,{right:'thumbUp'})),
+   K(0.72,P({rightUpperArm:[0.28,0.28,-0.22],rightLowerArm:[0,1.82,0.2],rightHand:[0,0,0.7],head:[-0.04,0,-0.14]},{happy:0.95},0,{right:'thumbUp'})),
+   K(0.9,P({head:[0,0,-0.05]},{happy:0.6})),K(1,P())]},
  {label:'OK手勢',line:'OK！交給我沒問題！',dur:2.6,keys:[
-   K(0,P()),K(0.26,P({rightUpperArm:[0.35,0.35,-0.15],rightLowerArm:[0,1.95,0.25],rightHand:[0,0,1.2],head:[-0.05,0,-0.2]},{happy:0.9,blinkRight:0.9},0,{right:'ok'})),
-   K(0.52,P({rightUpperArm:[0.35,0.35,-0.15],rightLowerArm:[0,2.0,0.25],rightHand:[0,0,1.15],head:[-0.05,0,-0.24]},{happy:0.95},0.01,{right:'ok'})),
-   K(0.76,P({rightUpperArm:[0.35,0.35,-0.15],rightLowerArm:[0,1.95,0.25],rightHand:[0,0,1.2],head:[-0.05,0,-0.2]},{happy:0.9,blinkRight:0.9},0,{right:'ok'})),
-   K(0.92,P({head:[0,0,-0.06]},{happy:0.6})),K(1,P())]},
+   K(0,P()),K(0.26,P({rightUpperArm:[0.28,0.28,-0.22],rightLowerArm:[0,1.82,0.2],rightHand:[0,0,0.7],head:[-0.05,0,-0.16]},{happy:0.9,blinkRight:0.9},0,{right:'ok'})),
+   K(0.52,P({rightUpperArm:[0.28,0.28,-0.22],rightLowerArm:[0,1.88,0.2],rightHand:[0,0,0.65],head:[-0.05,0,-0.2]},{happy:0.95},0.006,{right:'ok'})),
+   K(0.76,P({rightUpperArm:[0.28,0.28,-0.22],rightLowerArm:[0,1.82,0.2],rightHand:[0,0,0.7],head:[-0.05,0,-0.16]},{happy:0.9,blinkRight:0.9},0,{right:'ok'})),
+   K(0.92,P({head:[0,0,-0.05]},{happy:0.6})),K(1,P())]},
  {label:'剪刀手',line:'耶！拍照就用這個姿勢！',dur:2.6,keys:[
-   K(0,P()),K(0.26,P({rightUpperArm:[0.35,0.35,-0.15],rightLowerArm:[0,1.95,0.25],rightHand:[0,0,1.2],head:[-0.06,0,-0.3],neck:[0,0,-0.12]},{happy:0.95,blinkRight:1},0,{right:'peace'})),
-   K(0.5,P({rightUpperArm:[0.35,0.35,-0.15],rightLowerArm:[0,2.0,0.25],rightHand:[0,0,1.28],head:[-0.06,0,-0.34],neck:[0,0,-0.14]},{happy:1,aa:0.45},0.01,{right:'peace'})),
-   K(0.74,P({rightUpperArm:[0.35,0.35,-0.15],rightLowerArm:[0,1.95,0.25],rightHand:[0,0,1.2],head:[-0.06,0,-0.3],neck:[0,0,-0.12]},{happy:0.95,blinkRight:1},0,{right:'peace'})),
-   K(0.92,P({head:[0,0,-0.08]},{happy:0.6})),K(1,P())]},
+   K(0,P()),K(0.26,P({rightUpperArm:[0.28,0.28,-0.22],rightLowerArm:[0,1.82,0.2],rightHand:[0,0,0.7],head:[-0.05,0,-0.26],neck:[0,0,-0.1]},{happy:0.95,blinkRight:1},0,{right:'peace'})),
+   K(0.5,P({rightUpperArm:[0.28,0.28,-0.22],rightLowerArm:[0,1.88,0.2],rightHand:[0,0,0.72],head:[-0.05,0,-0.28],neck:[0,0,-0.12]},{happy:1,aa:0.45},0.006,{right:'peace'})),
+   K(0.74,P({rightUpperArm:[0.28,0.28,-0.22],rightLowerArm:[0,1.82,0.2],rightHand:[0,0,0.7],head:[-0.05,0,-0.26],neck:[0,0,-0.1]},{happy:0.95,blinkRight:1},0,{right:'peace'})),
+   K(0.92,P({head:[0,0,-0.06]},{happy:0.6})),K(1,P())]},
  {label:'握拳加油',line:'加油加油！衝啊！',dur:2.8,keys:[
-   K(0,P()),K(0.18,P({rightUpperArm:[0.3,0.25,-0.15],rightLowerArm:[0,2.05,0.45],leftUpperArm:[0.4,-0.25,0.35],leftLowerArm:[0,-1.85,-0.3],chest:[-0.1,0,0]},{happy:0.8},-0.03,{right:'fist',left:'fist'})),
-   K(0.38,P({rightUpperArm:[0.15,0,1.25],rightLowerArm:[0,0.55,0.35],leftUpperArm:[0.4,-0.25,0.35],leftLowerArm:[0,-1.85,-0.3],head:[0.14,0,-0.08]},{happy:1,aa:0.65},0.05,{right:'fist',left:'fist'})),
-   K(0.56,P({rightUpperArm:[0.3,0.25,-0.15],rightLowerArm:[0,2.05,0.45],leftUpperArm:[0.4,-0.25,0.35],leftLowerArm:[0,-1.85,-0.3],chest:[-0.08,0,0]},{happy:0.85},-0.02,{right:'fist',left:'fist'})),
-   K(0.74,P({rightUpperArm:[0.15,0,1.25],rightLowerArm:[0,0.55,0.35],leftUpperArm:[0.4,-0.25,0.35],leftLowerArm:[0,-1.85,-0.3],head:[0.14,0,-0.08]},{happy:1,aa:0.65},0.05,{right:'fist',left:'fist'})),
-   K(0.9,P({head:[0.05,0,0]},{happy:0.7},0.01,{right:'fist',left:'fist'})),K(1,P())]}
+   K(0,P()),K(0.18,P({rightUpperArm:[0.22,0.18,-0.28],rightLowerArm:[0,1.85,0.28],leftUpperArm:[0.28,-0.18,0.48],leftLowerArm:[0,-1.7,-0.22],chest:[-0.08,0,0]},{happy:0.8},-0.02,{right:'fist',left:'fist'})),
+   K(0.38,P({rightUpperArm:[0.12,0.08,0.72],rightLowerArm:[0,0.85,0.18],leftUpperArm:[0.28,-0.18,0.48],leftLowerArm:[0,-1.7,-0.22],head:[0.12,0,-0.06]},{happy:1,aa:0.65},0.03,{right:'fist',left:'fist'})),
+   K(0.56,P({rightUpperArm:[0.22,0.18,-0.28],rightLowerArm:[0,1.85,0.28],leftUpperArm:[0.28,-0.18,0.48],leftLowerArm:[0,-1.7,-0.22],chest:[-0.06,0,0]},{happy:0.85},-0.015,{right:'fist',left:'fist'})),
+   K(0.74,P({rightUpperArm:[0.12,0.08,0.72],rightLowerArm:[0,0.85,0.18],leftUpperArm:[0.28,-0.18,0.48],leftLowerArm:[0,-1.7,-0.22],head:[0.12,0,-0.06]},{happy:1,aa:0.65},0.03,{right:'fist',left:'fist'})),
+   K(0.9,P({head:[0.04,0,0]},{happy:0.7},0.006,{right:'fist',left:'fist'})),K(1,P())]}
 ];
 
 const EXPR_NAMES=['happy','angry','sad','relaxed','Surprised','aa','ih','ou','ee','oh','blink','blinkLeft','blinkRight'];
 let vrm=null,bones={},hipsBaseY=0,current=null,currentStart=0,idleTimer=0,blinkAt=2+Math.random()*3;
+let restFootY=null,blendFrom=null,blendLeft=0,lastApplied=P();
 const clock=new THREE.Clock();
+const loco={x:0.12,z:0.32,yaw:0.15,tx:0.12,tz:0.32,speed:0,phase:0,walking:false,wanderAt:8,arriveMotion:null,arriveLine:null};
+const cam={yaw:0.72,pitch:0.52,dist:5.15,drag:false,lx:0,ly:0,moved:0};
+const keysDown=new Set();
+const raycaster=new THREE.Raycaster();
+const pointer=new THREE.Vector2();
+const floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+const hitPoint=new THREE.Vector3();
+const tmpV=new THREE.Vector3();
+
 function scheduleIdle(delay){clearTimeout(idleTimer);idleTimer=setTimeout(playIdle,delay)}
+function stopWalk(){loco.walking=false;loco.speed=0;loco.tx=loco.x;loco.tz=loco.z;loco.arriveMotion=null;loco.arriveLine=null}
+function walkTo(x,z,arriveMotion,arriveLine){
+  const p=nearestFreePoint(x,z,RADIUS,room.colliders,room.walkBounds,loco.x,loco.z);
+  loco.tx=p.x;loco.tz=p.z;loco.walking=true;loco.arriveMotion=arriveMotion||null;loco.arriveLine=arriveLine||null;
+}
 function playMotion(i,announce){
   if(!vrm){say('等我一下，還在載入喔！');return}
+  stopWalk();
+  blendFrom=lastApplied;blendLeft=0.2;
   current=MOTIONS[i];currentStart=clock.elapsedTime;
   if(announce)say(current.line);
   scheduleIdle(current.dur*1000+6000+Math.random()*9000);
 }
+function playMotionByLabel(label,announce,line){
+  const i=MOTIONS.findIndex(m=>m.label===label);
+  if(i>=0){playMotion(i,false);if(announce&&line)say(line);else if(announce)say(MOTIONS[i].line)}
+}
 function playIdle(){
   if(!vrm){scheduleIdle(6000);return}
+  if(loco.walking){scheduleIdle(2500);return}
+  if(Math.random()<0.45){
+    const p=randomFreePoint(RADIUS,room.colliders,room.walkBounds);
+    walkTo(p.x,p.z);
+    scheduleIdle(7000+Math.random()*6000);
+    return;
+  }
   const i=Math.floor(Math.random()*MOTIONS.length);
   playMotion(i,Math.random()<0.5);
 }
@@ -298,6 +357,14 @@ function buildButtons(){
     b.onclick=()=>playMotion(i,true);
     box.appendChild(b);
   });
+  const walk=document.createElement('button');
+  walk.textContent='散步';
+  walk.onclick=()=>{
+    const p=randomFreePoint(RADIUS,room.colliders,room.walkBounds);
+    walkTo(p.x,p.z);say('我在房間裡走走～');
+    scheduleIdle(8000);
+  };
+  box.appendChild(walk);
   const tap=document.createElement('button');
   tap.textContent='點她';
   tap.onclick=()=>{playMotion(Math.floor(Math.random()*MOTIONS.length),false);nextLine()};
@@ -306,30 +373,51 @@ function buildButtons(){
 buildButtons();
 const ease=t=>t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
 function lerpPose(a,b,t){
-  const out={bones:{},expr:{},hipsY:a.hipsY+(b.hipsY-a.hipsY)*t};
-  const names=new Set([...Object.keys(a.bones),...Object.keys(b.bones)]);
+  const out={bones:{},expr:{},hipsY:(a.hipsY||0)+((b.hipsY||0)-(a.hipsY||0))*t};
+  const names=new Set([...Object.keys(a.bones||{}),...Object.keys(b.bones||{})]);
   names.forEach(n=>{
     const va=a.bones[n]||BASE[n]||[0,0,0],vb=b.bones[n]||BASE[n]||[0,0,0];
     out.bones[n]=[0,1,2].map(i=>va[i]+(vb[i]-va[i])*t);
   });
-  const es=new Set([...Object.keys(a.expr),...Object.keys(b.expr)]);
+  const es=new Set([...Object.keys(a.expr||{}),...Object.keys(b.expr||{})]);
   es.forEach(n=>{out.expr[n]=(a.expr[n]||0)+((b.expr[n]||0)-(a.expr[n]||0))*t});
   return out;
 }
+function walkCyclePose(phase,amount){
+  const s=Math.sin(phase),c=Math.cos(phase);
+  const swing=0.22*amount;
+  const kneeL=Math.max(0,-s)*0.5*amount+0.05*amount;
+  const kneeR=Math.max(0,s)*0.5*amount+0.05*amount;
+  return P({
+    leftUpperLeg:[s*swing,0,0.04],
+    rightUpperLeg:[-s*swing,0,-0.04],
+    leftLowerLeg:[-kneeL,0,0],
+    rightLowerLeg:[-kneeR,0,0],
+    leftFoot:[0.04+Math.max(0,-s)*0.12*amount-Math.max(0,s)*0.06*amount,0,0],
+    rightFoot:[0.04+Math.max(0,s)*0.12*amount-Math.max(0,-s)*0.06*amount,0,0],
+    leftUpperArm:[0.04,0,1.12],
+    rightUpperArm:[0.04,0,-1.12],
+    leftLowerArm:[0,-0.32-0.12*amount,0],
+    rightLowerArm:[0,0.32+0.12*amount,0],
+    chest:[0.02,c*0.04*amount,0],
+    spine:[0,c*0.03*amount,s*0.02*amount],
+    head:[0,-c*0.03*amount,0]
+  },{},Math.abs(Math.sin(phase*2))*0.016*amount-0.004*amount,{left:'soft',right:'soft'});
+}
 function applyPose(pose,time){
-  const breathe=Math.sin(time*1.7)*0.018;
-  const sway=Math.sin(time*0.55)*0.02;
+  const breathe=Math.sin(time*1.7)*0.016;
+  const sway=loco.walking?0:Math.sin(time*0.55)*0.016;
   const all={...BASE,...pose.bones};
   for(const [name,rot] of Object.entries(all)){
     const bone=bones[name];if(!bone)continue;
-    let [x,y,z]=rot;
+    let [x,y,z]=clampRot(name,rot);
     if(name==='chest')x+=breathe;
     if(name==='hips')z+=sway*0.5;
-    if(name==='head')y+=sway*0.4;
-    if(name.endsWith('Proximal')&&!name.includes('Thumb'))z+=(name.startsWith('left')?1:-1)*Math.sin(time*1.7+name.length)*0.035;
+    if(name==='head'&&!loco.walking)y+=sway*0.35;
+    if(name.endsWith('Proximal')&&!name.includes('Thumb'))z+=(name.startsWith('left')?1:-1)*Math.sin(time*1.7+name.length)*0.03;
     bone.rotation.set(x,y,z);
   }
-  if(bones.hips)bones.hips.position.y=hipsBaseY+pose.hipsY+Math.sin(time*1.7)*0.004;
+  if(bones.hips)bones.hips.position.y=hipsBaseY+(pose.hipsY||0)+Math.sin(time*1.7)*0.003;
   if(vrm&&vrm.expressionManager){
     EXPR_NAMES.forEach(n=>{
       let v=pose.expr[n]||0;
@@ -339,8 +427,22 @@ function applyPose(pose,time){
   }
   if(time>blinkAt+0.2)blinkAt=time+2.2+Math.random()*3.2;
 }
+function groundCharacter(airborne){
+  if(!vrm||!bones.leftFoot||!bones.rightFoot)return;
+  vrm.scene.updateMatrixWorld(true);
+  const lf=bones.leftFoot.getWorldPosition(tmpV).y;
+  const rf=bones.rightFoot.getWorldPosition(tmpV).y;
+  const minY=Math.min(lf,rf);
+  if(restFootY==null)restFootY=minY;
+  if(!airborne&&bones.hips){
+    bones.hips.position.y+=restFootY-minY;
+  }
+}
 function currentPose(time){
-  if(!current)return P();
+  if(!current){
+    if(loco.walking||loco.speed>0.04)return walkCyclePose(loco.phase,clamp(loco.speed/0.85,0.25,1));
+    return P();
+  }
   const t=(time-currentStart)/current.dur;
   if(t>=1){current=null;return P()}
   const keys=current.keys;
@@ -351,6 +453,73 @@ function currentPose(time){
     }
   }
   return P();
+}
+function updateLocomotion(dt){
+  if(!vrm)return;
+  let wishX=0,wishZ=0;
+  if(keysDown.has('w')||keysDown.has('arrowup'))wishZ-=1;
+  if(keysDown.has('s')||keysDown.has('arrowdown'))wishZ+=1;
+  if(keysDown.has('a')||keysDown.has('arrowleft'))wishX-=1;
+  if(keysDown.has('d')||keysDown.has('arrowright'))wishX+=1;
+  if(wishX||wishZ){
+    current=null;
+    const cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw);
+    const fx=wishX*cy+wishZ*sy, fz=-wishX*sy+wishZ*cy;
+    const len=Math.hypot(fx,fz)||1;
+    loco.tx=loco.x+fx/len*0.8;loco.tz=loco.z+fz/len*0.8;
+    loco.walking=true;loco.arriveMotion=null;
+  }
+  const dx=loco.tx-loco.x, dz=loco.tz-loco.z;
+  const dist=Math.hypot(dx,dz);
+  if(loco.walking&&dist>0.05){
+    const targetYaw=Math.atan2(dx,dz);
+    let dyaw=targetYaw-loco.yaw;
+    while(dyaw>Math.PI)dyaw-=Math.PI*2;
+    while(dyaw<-Math.PI)dyaw+=Math.PI*2;
+    const turn=clamp(dyaw,-2.4*dt,2.4*dt);
+    loco.yaw+=turn;
+    const aligned=Math.abs(dyaw)<0.55;
+    const targetSpeed=aligned?0.82:0.18;
+    loco.speed+=(targetSpeed-loco.speed)*Math.min(1,dt*4.5);
+    const step=loco.speed*dt;
+    const nx=loco.x+Math.sin(loco.yaw)*step;
+    const nz=loco.z+Math.cos(loco.yaw)*step;
+    const resolved=resolveCollision(nx,nz,RADIUS,room.colliders,room.walkBounds);
+    const moved=Math.hypot(resolved.x-loco.x,resolved.z-loco.z);
+    loco.x=resolved.x;loco.z=resolved.z;
+    loco.phase+=moved*7.4;
+    if(moved<step*0.15&&dist>0.12){
+      const px=Math.cos(loco.yaw), pz=-Math.sin(loco.yaw);
+      let best=null, bestD=dist;
+      for(const side of [1,-1]){
+        const cand=resolveCollision(loco.x+px*side*0.22,loco.z+pz*side*0.22,RADIUS,room.colliders,room.walkBounds);
+        if(pointBlocked(cand.x,cand.z,RADIUS,room.colliders,room.walkBounds))continue;
+        const d=Math.hypot(loco.tx-cand.x,loco.tz-cand.z);
+        if(d<bestD-0.01){bestD=d;best=cand}
+      }
+      if(best){loco.x=best.x;loco.z=best.z}
+    }
+  }else{
+    loco.speed+=(0-loco.speed)*Math.min(1,dt*6);
+    if(loco.walking&&dist<=0.05){
+      loco.walking=false;
+      if(loco.arriveMotion){
+        const m=loco.arriveMotion,line=loco.arriveLine;
+        loco.arriveMotion=null;loco.arriveLine=null;
+        playMotionByLabel(m,true,line);
+      }
+    }
+  }
+  vrm.scene.position.set(loco.x,0,loco.z);
+  vrm.scene.rotation.y=loco.yaw;
+  lookTarget.position.set(loco.x,1.45,loco.z+2.4);
+}
+function updateCamera(){
+  const px=loco.x+Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist;
+  const py=0.95+Math.sin(cam.pitch)*cam.dist;
+  const pz=loco.z+Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist;
+  camera.position.lerp(new THREE.Vector3(px,py,pz),0.12);
+  camera.lookAt(loco.x,1.05,loco.z);
 }
 
 const wardrobeState=Object.assign({dress:-1,shoe:'orig',sole:4,hanao:2,socks:-1,sockColor:0},
@@ -549,6 +718,7 @@ async function init(){
   VRMUtils.rotateVRM0(vrm);
   vrm.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});
   scene.add(vrm.scene);
+  vrm.scene.position.set(loco.x,0,loco.z);
   ['hips','spine','chest','upperChest','neck','head','leftShoulder','rightShoulder',
    'leftUpperArm','rightUpperArm','leftLowerArm','rightLowerArm','leftHand','rightHand',
    'leftUpperLeg','rightUpperLeg','leftLowerLeg','rightLowerLeg','leftFoot','rightFoot',
@@ -563,36 +733,96 @@ async function init(){
   setupWardrobeMeshes();
   applyWardrobe();
   window.__vrm=vrm;
+  window.__loco=loco;
+  window.__room=room;
+  window.__playMotion=playMotion;
+  window.__walkTo=walkTo;
+  window.__pointBlocked=(x,z)=>pointBlocked(x,z,RADIUS,room.colliders,room.walkBounds);
   loading.style.display='none';
-  say('載入完成！移動手指看看，我會看著你喔！');
+  say('載入完成！點地板我可以在房間裡走走喔！');
   scheduleIdle(5000);
 }
 init().catch(err=>{loading.textContent='載入失敗：'+err.message});
-stage.addEventListener('pointermove',e=>{
+
+function setPointerFromEvent(e){
   const r=stage.getBoundingClientRect();
-  const nx=(e.clientX-r.left)/r.width*2-1,ny=(e.clientY-r.top)/r.height*2-1;
-  lookTarget.position.set(nx*1.6,1.45-ny*0.7,3);
-  camera.position.x=nx*0.22;camera.position.y=1.32-ny*0.1;
-  camera.lookAt(0,0.92,0);
-});
+  pointer.x=((e.clientX-r.left)/r.width)*2-1;
+  pointer.y=-((e.clientY-r.top)/r.height)*2+1;
+}
 stage.addEventListener('pointerdown',e=>{
+  cam.drag=true;cam.lx=e.clientX;cam.ly=e.clientY;cam.moved=0;
+  stage.setPointerCapture(e.pointerId);
+});
+stage.addEventListener('pointermove',e=>{
+  setPointerFromEvent(e);
   const r=stage.getBoundingClientRect();
   const nx=(e.clientX-r.left)/r.width*2-1,ny=(e.clientY-r.top)/r.height*2-1;
-  lookTarget.position.set(nx*1.6,1.45-ny*0.7,3);
-  playMotion(Math.floor(Math.random()*MOTIONS.length),false);
-  nextLine();
+  lookTarget.position.set(loco.x+nx*1.4,1.45-ny*0.55,loco.z+2.4);
+  if(cam.drag){
+    const dx=e.clientX-cam.lx, dy=e.clientY-cam.ly;
+    cam.moved+=Math.hypot(dx,dy);
+    cam.yaw-=dx*0.008;
+    cam.pitch=clamp(cam.pitch+dy*0.006,0.18,1.15);
+    cam.lx=e.clientX;cam.ly=e.clientY;
+  }
 });
+stage.addEventListener('pointerup',e=>{
+  cam.drag=false;
+  if(cam.moved>8)return;
+  if(!vrm)return;
+  setPointerFromEvent(e);
+  raycaster.setFromCamera(pointer,camera);
+  const charPos=new THREE.Vector3(loco.x,0.9,loco.z);
+  const hits=raycaster.intersectObject(vrm.scene,true);
+  if(hits.length&&hits[0].distance<8){
+    playMotion(Math.floor(Math.random()*MOTIONS.length),false);
+    nextLine();
+    return;
+  }
+  if(raycaster.ray.intersectPlane(floorPlane,hitPoint)){
+    let best=null,bestD=0.55;
+    for(const h of room.hotspots){
+      const d=Math.hypot(hitPoint.x-h.x,hitPoint.z-h.z);
+      if(d<bestD){best=h;bestD=d}
+    }
+    if(best){walkTo(best.x,best.z,best.motion,best.line);say('我走過去看看～');return}
+    walkTo(hitPoint.x,hitPoint.z);
+  }
+});
+stage.addEventListener('wheel',e=>{
+  e.preventDefault();
+  cam.dist=clamp(cam.dist+e.deltaY*0.004,2.6,7.4);
+},{passive:false});
+window.addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){
+    keysDown.add(k);e.preventDefault();
+  }
+});
+window.addEventListener('keyup',e=>keysDown.delete(e.key.toLowerCase()));
 window.addEventListener('resize',()=>{
   const w=stage.clientWidth,h=stage.clientHeight;
   renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
 });
+camera.position.set(3.4,2.6,3.7);
 renderer.setAnimationLoop(()=>{
   const dt=Math.min(clock.getDelta(),0.05);
   const time=clock.elapsedTime;
   if(vrm){
-    applyPose(currentPose(time),time);
+    updateLocomotion(dt);
+    let pose=currentPose(time);
+    if(blendFrom&&blendLeft>0){
+      blendLeft-=dt;
+      pose=lerpPose(blendFrom,pose,1-clamp(blendLeft/0.2,0,1));
+      if(blendLeft<=0)blendFrom=null;
+    }
+    lastApplied=pose;
+    applyPose(pose,time);
+    const airborne=!!(current&&current.label==='開心跳'&&(pose.hipsY||0)>0.06);
+    groundCharacter(airborne);
     vrm.update(dt);
   }
+  updateCamera();
   renderer.render(scene,camera);
 });
 function tick(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
@@ -611,7 +841,6 @@ BGS.forEach(([name,c],i)=>{
   if(i===0)b.classList.add('on');
   b.onclick=()=>{
     document.getElementById('bg').style.background='radial-gradient(circle at 50% 20%,'+c+',#17121f 70%)';
-    stage.style.background='radial-gradient(120% 90% at 50% 0%,'+c+' 0%,#241d38 60%,#171226 100%)';
     bgBox.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
   };
   bgBox.appendChild(b);

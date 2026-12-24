@@ -147,7 +147,7 @@ const LINES=['……看什麼。','活了一千年，還是第一次被這樣盯
 let li=0;
 stage.addEventListener('pointerdown',e=>{
   setTarget(e.clientX,e.clientY);
-  bounceV=-7.5;
+  bounceV=-3.2;
   say(LINES[li%LINES.length]);li++;
 });
 document.getElementById('dialogue').onclick=()=>{say(LINES[li%LINES.length]);li++};
@@ -164,17 +164,18 @@ function frame(now){
   const t=(now-t0)/1000;
   cx+=(tx-cx)*0.055;cy+=(ty-cy)*0.055;
   px+=(cx-px)*0.03;py+=(cy-py)*0.03;
-  bounceV+=(-bounce*0.16-bounceV*0.12);bounce+=bounceV;
+  bounceV+=(-bounce*0.18-bounceV*0.16);bounce+=bounceV;
   const breath=reduce?0:Math.sin(t*1.55);
-  const sway=reduce?0:Math.sin(t*1.1)*0.35;
-  const by=bounce;
-  headWrap.style.transform='translate('+(cx*7)+'px,'+(cy*4+breath*1.6+by)+'px) rotate('+(cx*2.6+sway*0.4)+'deg)';
-  braidL.style.transform='translate('+(px*5)+'px,'+(py*3+breath*1.2+by)+'px) rotate('+(px*1.7+sway)+'deg)';
-  braidR.style.transform='translate('+(px*5)+'px,'+(py*3+breath*1.2+by)+'px) rotate('+(px*1.7-sway)+'deg)';
-  bodyWrap.style.transform='translate('+(cx*2.5)+'px,'+by+'px) rotate('+(cx*0.7)+'deg) scale(1,'+(1+breath*0.0045)+')';
-  backWrap.style.transform='translate('+(px*1.6)+'px,'+(by*0.9)+'px) rotate('+(px*0.45)+'deg)';
-  shadow.style.transform='scaleX('+(1+by*0.006)+')';
-  shadow.style.opacity=String(0.85+by*0.01);
+  const sway=reduce?0:Math.sin(t*1.1)*0.28;
+  const by=bounce*0.35;
+  const squat=Math.max(0,-bounce)*0.012;
+  headWrap.style.transform='translate('+(cx*3.4)+'px,'+(cy*2.2+breath*1.4+by)+'px) rotate('+(cx*2.2+sway*0.35)+'deg)';
+  braidL.style.transform='translate('+(px*3.2+cx*1.2)+'px,'+(py*2.2+breath*1.1+by)+'px) rotate('+(px*1.4+sway)+'deg)';
+  braidR.style.transform='translate('+(px*3.2+cx*1.2)+'px,'+(py*2.2+breath*1.1+by)+'px) rotate('+(px*1.4-sway)+'deg)';
+  bodyWrap.style.transform='translate('+(cx*2.2)+'px,'+(by*0.25)+'px) rotate('+(cx*0.55)+'deg) scale(1,'+(1+breath*0.0045-squat)+')';
+  backWrap.style.transform='translate('+(px*1.4)+'px,'+(by*0.2)+'px) rotate('+(px*0.35)+'deg)';
+  shadow.style.transform='scaleX('+(1+Math.abs(bounce)*0.004)+')';
+  shadow.style.opacity=String(0.85-Math.abs(bounce)*0.008);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
