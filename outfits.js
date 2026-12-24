@@ -54,6 +54,12 @@ export const OUTFITS = [
   }
 ];
 
+const _bindWorld = new THREE.Matrix4();
+const _predWorld = new THREE.Matrix4();
+const _predPos = new THREE.Vector3();
+const _bindPos = new THREE.Vector3();
+const _restEuler = new THREE.Euler();
+
 function findBodyMeshes(vrm) {
   const meshes = [];
   vrm.scene.traverse((o) => {
@@ -87,34 +93,152 @@ function gatherOutfitBones(gltf) {
   return bones;
 }
 
-function adoptExtraBones(bones, vividBones) {
-  const extras = [];
+function isHumanoidBone(name) {
+  return !!name && (name === 'Root' || name.startsWith('J_Bip_'));
+}
+
+function fallbackParentName(name) {
+  if (!name) return 'J_Bip_C_Hips';
+  if (name === 'J_Bip_C_Hips') return 'Root';
+  if (name === 'J_Bip_C_Spine') return 'J_Bip_C_Hips';
+  if (name === 'J_Bip_C_Chest') return 'J_Bip_C_Spine';
+  if (name === 'J_Bip_C_UpperChest') return 'J_Bip_C_Chest';
+  if (name === 'J_Bip_C_Neck') return 'J_Bip_C_UpperChest';
+  if (name === 'J_Bip_C_Head') return 'J_Bip_C_Neck';
+  if (/J_Bip_L_Shoulder/.test(name)) return 'J_Bip_C_UpperChest';
+  if (/J_Bip_R_Shoulder/.test(name)) return 'J_Bip_C_UpperChest';
+  if (/J_Bip_L_UpperArm/.test(name)) return 'J_Bip_L_Shoulder';
+  if (/J_Bip_R_UpperArm/.test(name)) return 'J_Bip_R_Shoulder';
+  if (/J_Bip_L_LowerArm/.test(name)) return 'J_Bip_L_UpperArm';
+  if (/J_Bip_R_LowerArm/.test(name)) return 'J_Bip_R_UpperArm';
+  if (/J_Bip_L_Hand/.test(name)) return 'J_Bip_L_LowerArm';
+  if (/J_Bip_R_Hand/.test(name)) return 'J_Bip_R_LowerArm';
+  if (/J_Bip_L_UpperLeg/.test(name)) return 'J_Bip_C_Hips';
+  if (/J_Bip_R_UpperLeg/.test(name)) return 'J_Bip_C_Hips';
+  if (/J_Bip_L_LowerLeg/.test(name)) return 'J_Bip_L_UpperLeg';
+  if (/J_Bip_R_LowerLeg/.test(name)) return 'J_Bip_R_UpperLeg';
+  if (/J_Bip_L_Foot/.test(name)) return 'J_Bip_L_LowerLeg';
+  if (/J_Bip_R_Foot/.test(name)) return 'J_Bip_R_LowerLeg';
+  if (/J_Bip_L_ToeBase/.test(name)) return 'J_Bip_L_Foot';
+  if (/J_Bip_R_ToeBase/.test(name)) return 'J_Bip_R_Foot';
+  if (/Bust2$/.test(name)) return name.replace(/2$/, '1');
+  if (/Bust1$/.test(name)) return 'J_Bip_C_UpperChest';
+  if (/TipSleeve$/.test(name)) return name.replace('TipSleeve', 'LowerSleeve');
+  if (/LowerSleeve$/.test(name) && name.includes('_L_')) return 'J_Bip_L_LowerArm';
+  if (/LowerSleeve$/.test(name) && name.includes('_R_')) return 'J_Bip_R_LowerArm';
+  if (/SkirtSide1$/.test(name)) return name.replace(/1$/, '0');
+  if (/SkirtSide2$/.test(name)) return name.replace(/2$/, '1');
+  if (/SkirtBack1$/.test(name)) return name.replace(/1$/, '0');
+  if (/SkirtBack2$/.test(name)) return name.replace(/2$/, '1');
+  if (/SkirtFront1$/.test(name)) return name.replace(/1$/, '0');
+  if (/SkirtFront2$/.test(name)) return name.replace(/2$/, '1');
+  if (/SkirtSide/.test(name)) return 'J_Bip_C_Hips';
+  if (/Skirt(Back|Front)/.test(name) && name.includes('_L_')) return 'J_Bip_L_UpperLeg';
+  if (/Skirt(Back|Front)/.test(name) && name.includes('_R_')) return 'J_Bip_R_UpperLeg';
+  if (/Sleeve/.test(name) && name.includes('_L_')) return 'J_Bip_L_LowerArm';
+  if (/Sleeve/.test(name) && name.includes('_R_')) return 'J_Bip_R_LowerArm';
+  if (/Bust/.test(name)) return 'J_Bip_C_UpperChest';
+  if (/Skirt/.test(name) && name.includes('_L_')) return 'J_Bip_L_UpperLeg';
+  if (/Skirt/.test(name) && name.includes('_R_')) return 'J_Bip_R_UpperLeg';
+  return 'J_Bip_C_Hips';
+}
+
+function hostForExtra(bone, vividBones, parent) {
+  const parentName = (parent && parent.name) || bone.userData.outfitParentName || fallbackParentName(bone.name);
+  if (parent && parent.userData && parent.userData.outfitExtra) return parent;
+  if (parentName && vividBones[parentName]) return vividBones[parentName];
+  const named = fallbackParentName(bone.name);
+  if (named && vividBones[named]) return vividBones[named];
+  if (/Sleeve/.test(bone.name || '')) {
+    return bone.name.includes('_R_') ? vividBones.J_Bip_R_LowerArm : vividBones.J_Bip_L_LowerArm;
+  }
+  if (/Bust/.test(bone.name || '')) return vividBones.J_Bip_C_UpperChest;
+  if (/Skirt/.test(bone.name || '')) {
+    return bone.name.includes('_R_') ? vividBones.J_Bip_R_UpperLeg : vividBones.J_Bip_L_UpperLeg;
+  }
+  return vividBones.J_Bip_C_Spine || vividBones.J_Bip_C_Hips;
+}
+
+function collectBindWorlds(gltf, bones) {
+  const bindWorld = new Map();
+  const consider = (mesh) => {
+    if (!mesh || !mesh.isSkinnedMesh || !mesh.skeleton) return;
+    mesh.skeleton.bones.forEach((bone, i) => {
+      if (!bone || bindWorld.has(bone) || !mesh.skeleton.boneInverses[i]) return;
+      bindWorld.set(bone, mesh.skeleton.boneInverses[i].clone().invert());
+    });
+  };
+  gltf.scene.traverse(consider);
+  bones.forEach((bone) => {
+    if (!bindWorld.has(bone)) {
+      bone.updateMatrix();
+      bindWorld.set(bone, bone.matrix.clone());
+    }
+  });
+  return bindWorld;
+}
+
+function restoreDonorHierarchy(gltf) {
+  const bones = gatherOutfitBones(gltf);
   const byName = {};
   bones.forEach((bone) => {
     if (bone.name && !byName[bone.name]) byName[bone.name] = bone;
+    bone.updateMatrix();
   });
-  const pending = bones.filter((bone) => bone.name && !vividBones[bone.name]);
-  let guard = 0;
-  while (pending.length && guard < 64) {
-    guard += 1;
-    for (let i = pending.length - 1; i >= 0; i--) {
-      const bone = pending[i];
-      const parent = bone.parent;
-      const parentName = parent && parent.name;
-      const host = parentName
-        ? (vividBones[parentName] || (byName[parentName] && byName[parentName].userData.outfitExtra ? byName[parentName] : null))
-        : null;
-      if (!host) continue;
-      if (bone.parent !== host) host.add(bone);
-      bone.userData.outfitExtra = true;
-      bone.userData.outfitHost = host.name || '';
-      extras.push(bone);
-      pending.splice(i, 1);
-    }
-  }
-  pending.forEach((bone) => {
+  const bindWorld = collectBindWorlds(gltf, bones);
+  const root = byName.Root || byName.J_Bip_C_Hips || bones[0];
+
+  bones.forEach((bone) => {
+    if (!bone || bone === root) return;
+    bone.updateMatrix();
+    const target = bindWorld.get(bone);
+    if (!target) return;
+    _bindPos.setFromMatrixPosition(target);
+    let best = null;
+    let bestErr = Infinity;
+    const close = [];
+    bones.forEach((other) => {
+      if (!other || other === bone) return;
+      const parentBind = bindWorld.get(other);
+      if (!parentBind) return;
+      _predWorld.multiplyMatrices(parentBind, bone.matrix);
+      _predPos.setFromMatrixPosition(_predWorld);
+      const err = _predPos.distanceTo(_bindPos);
+      if (err < bestErr) {
+        bestErr = err;
+        best = other;
+      }
+      if (err < 0.006) close.push(other);
+    });
+    const named = byName[fallbackParentName(bone.name)];
+    let parent = null;
+    if (named && named !== bone && close.includes(named)) parent = named;
+    else if (best && bestErr < 0.006) parent = best;
+    else parent = named;
+    if (!parent || parent === bone) parent = root;
+    if (parent && bone.parent !== parent) parent.add(bone);
+    bone.userData.outfitParentName = parent.name || '';
+  });
+  if (root) root.userData.outfitParentName = '';
+  return bones;
+}
+
+function adoptExtraBones(bones, vividBones) {
+  const extras = [];
+  const extraSet = new Set();
+  bones.forEach((bone) => {
+    if (!bone || !bone.name || isHumanoidBone(bone.name)) return;
+    extraSet.add(bone);
+  });
+  bones.forEach((bone) => {
+    if (!extraSet.has(bone)) return;
+    const parent = bone.parent;
+    const host = hostForExtra(bone, vividBones, parent);
+    if (host && bone.parent !== host && !(parent && extraSet.has(parent))) host.add(bone);
     bone.userData.outfitExtra = true;
-    bone.userData.outfitHost = (bone.parent && bone.parent.name) || 'J_Bip_C_Hips';
+    bone.userData.outfitHost = (parent && extraSet.has(parent)) ? parent.name : ((host && host.name) || fallbackParentName(bone.name));
+    bone.userData.restPosition = bone.position.clone();
+    bone.userData.restQuaternion = bone.quaternion.clone();
     extras.push(bone);
   });
   return extras;
@@ -134,15 +258,17 @@ function attachExtras(extras, vividBones) {
     const hostName = bone.userData.outfitHost;
     const host = (hostName && vividBones[hostName])
       || (extras || []).find((other) => other.name === hostName)
-      || vividBones.J_Bip_C_Hips
-      || vividBones.J_Bip_C_UpperChest;
+      || hostForExtra(bone, vividBones, null);
     if (host && bone.parent !== host) host.add(bone);
+    if (bone.userData.restPosition) bone.position.copy(bone.userData.restPosition);
+    if (bone.userData.restQuaternion) bone.quaternion.copy(bone.userData.restQuaternion);
     bone.updateMatrixWorld(true);
   });
 }
 
 function convertMaterials(mesh) {
   const src = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+  const cloth = /CLOTH|Tops|Bottoms|Skirt|Accessory/i;
   const next = src.map((mat) => {
     if (!mat) return mat;
     const map = mat.map || null;
@@ -150,18 +276,23 @@ function convertMaterials(mesh) {
       map.colorSpace = THREE.SRGBColorSpace;
       map.needsUpdate = true;
     }
-    const alphaMode = mat.alphaTest > 0 || mat.transparent;
+    const name = mat.name || '';
+    const isCloth = cloth.test(name);
+    const alphaMode = mat.alphaTest > 0 || mat.transparent || isCloth;
     const converted = new THREE.MeshStandardMaterial({
-      name: mat.name || '',
+      name,
       map,
       color: 0xffffff,
-      roughness: (mat.name || '').includes('SKIN') ? 0.62 : 0.7,
+      roughness: name.includes('SKIN') ? 0.62 : 0.7,
       metalness: 0.02,
       side: THREE.DoubleSide,
       transparent: !!mat.transparent,
       opacity: mat.opacity ?? 1,
-      alphaTest: mat.alphaTest || (alphaMode ? 0.45 : 0),
-      depthWrite: !mat.transparent
+      alphaTest: mat.alphaTest || (alphaMode ? 0.35 : 0),
+      depthWrite: !mat.transparent,
+      polygonOffset: isCloth,
+      polygonOffsetFactor: isCloth ? -1 : 0,
+      polygonOffsetUnits: isCloth ? -1 : 0
     });
     converted.needsUpdate = true;
     return converted;
@@ -170,6 +301,7 @@ function convertMaterials(mesh) {
 }
 
 function bindOutfitScene(gltf, vrm, body) {
+  restoreDonorHierarchy(gltf);
   const vividBones = collectBones(vrm.scene);
   const outfitBones = gatherOutfitBones(gltf);
   const extras = adoptExtraBones(outfitBones, vividBones);
@@ -180,13 +312,24 @@ function bindOutfitScene(gltf, vrm, body) {
   gltf.scene.traverse((o) => {
     if (!o.isSkinnedMesh) return;
     convertMaterials(o);
-    const nextBones = o.skeleton.bones.map((bone) => vividBones[bone.name] || bone);
+    const nextBones = o.skeleton.bones.map((bone) => {
+      if (!bone) return bone;
+      if (isHumanoidBone(bone.name) && vividBones[bone.name]) return vividBones[bone.name];
+      return bone;
+    });
+    nextBones.forEach((bone, i) => {
+      if (bone) return;
+      nextBones[i] = o.skeleton.bones[i];
+    });
     const skeleton = new THREE.Skeleton(nextBones, o.skeleton.boneInverses);
     o.bind(skeleton, o.bindMatrix);
     o.castShadow = true;
     o.receiveShadow = true;
     o.frustumCulled = false;
     o.name = 'vroidOutfit';
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    const cloth = mats.some((m) => m && /CLOTH|Tops|Bottoms|Skirt|Accessory/i.test(m.name || ''));
+    o.renderOrder = cloth ? 2 : 1;
     meshes.push(o);
   });
 
@@ -195,10 +338,10 @@ function bindOutfitScene(gltf, vrm, body) {
   meshes.forEach((mesh) => group.add(mesh));
   extras.forEach((bone) => {
     if (!bone.parent) {
-      const hips = vividBones.J_Bip_C_Hips;
-      if (hips) {
-        hips.add(bone);
-        bone.userData.outfitHost = hips.name;
+      const host = hostForExtra(bone, vividBones, null);
+      if (host) {
+        host.add(bone);
+        bone.userData.outfitHost = host.name;
       }
     }
     bone.updateMatrixWorld(true);
@@ -207,6 +350,72 @@ function bindOutfitScene(gltf, vrm, body) {
   (body && body.parent ? body.parent : vrm.scene).add(group);
   group.visible = false;
   return { group, meshes, extras };
+}
+
+function skirtKind(name) {
+  if (!name || !/Skirt/i.test(name)) return null;
+  if (/Front/i.test(name)) return 'front';
+  if (/Back/i.test(name)) return 'back';
+  if (/Side/i.test(name)) return 'side';
+  return 'other';
+}
+
+function applySkirtFollow(extras, vividBones, state) {
+  if (!extras || !extras.length) return;
+  const leftLeg = vividBones.J_Bip_L_UpperLeg;
+  const rightLeg = vividBones.J_Bip_R_UpperLeg;
+  const leftPitch = leftLeg ? leftLeg.rotation.x : 0;
+  const rightPitch = rightLeg ? rightLeg.rotation.x : 0;
+  const avgPitch = (leftPitch + rightPitch) * 0.5;
+  const sit = THREE.MathUtils.clamp(avgPitch / 1.35, 0, 1);
+  const walk = state && state.walking ? THREE.MathUtils.clamp((state.speed || 0) / 1.02, 0, 1) : 0;
+  const seated = !!(state && state.seated);
+  const sitAmt = Math.max(sit, seated ? 1 : 0);
+
+  extras.forEach((bone) => {
+    const kind = skirtKind(bone.name);
+    if (!kind || !bone.userData.restQuaternion) return;
+    bone.quaternion.copy(bone.userData.restQuaternion);
+    if (bone.userData.restPosition) bone.position.copy(bone.userData.restPosition);
+    _restEuler.setFromQuaternion(bone.quaternion, 'XYZ');
+
+    const sideSign = /_L_/.test(bone.name) ? 1 : -1;
+    const tip = /2$/.test(bone.name) ? 1 : (/1$/.test(bone.name) ? 0.72 : 0.5);
+    let dx = 0;
+    let dy = 0;
+    let dz = 0;
+    let lift = 0;
+    let outward = 0;
+
+    if (kind === 'front') {
+      dx -= sitAmt * 0.62 * tip;
+      dx -= Math.max(0, leftPitch, rightPitch) * 0.18 * walk;
+      lift += sitAmt * 0.018 * tip;
+      outward += sitAmt * 0.012 * tip;
+    } else if (kind === 'back') {
+      dx += sitAmt * 0.58 * tip;
+      dx += sitAmt * 0.12;
+      lift += sitAmt * 0.01 * tip;
+      outward += sitAmt * 0.016 * tip;
+    } else if (kind === 'side') {
+      dz += sideSign * sitAmt * 0.28 * tip;
+      dx += sitAmt * 0.08 * tip;
+      outward += sitAmt * 0.02 * tip;
+    }
+
+    if (walk > 0) {
+      const swing = kind === 'front' ? leftPitch - rightPitch : rightPitch - leftPitch;
+      dx += swing * 0.22 * tip;
+      if (kind === 'side') dz += sideSign * Math.abs(swing) * 0.16 * tip;
+      outward += walk * 0.008 * tip;
+    }
+
+    bone.rotation.set(_restEuler.x + dx, _restEuler.y + dy, _restEuler.z + dz);
+    if (kind === 'side') bone.position.x += sideSign * outward;
+    else if (kind === 'front') bone.position.z -= outward;
+    else if (kind === 'back') bone.position.z += outward;
+    bone.position.y += lift;
+  });
 }
 
 export function createOutfitSystem(vrm) {
@@ -274,11 +483,20 @@ export function createOutfitSystem(vrm) {
     return current;
   }
 
+  function update(dt, state) {
+    if (!active || !active.extras) return;
+    applySkirtFollow(active.extras, collectBones(vrm.scene), state || {});
+  }
+
   apply('default');
   return {
     outfits: OUTFITS,
     apply,
+    update,
     get current() { return current; },
+    get wideSleeves() {
+      return !!(active && active.extras && active.extras.some((bone) => /Sleeve/i.test(bone.name || '')));
+    },
     clothing,
     bodyMesh: body,
     bodyMeshes,

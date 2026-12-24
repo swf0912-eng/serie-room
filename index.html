@@ -5,62 +5,81 @@
 <link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:system-ui,"Noto Sans TC","PingFang TC",sans-serif;background:#1a1210;color:#f3ead8;min-height:100dvh;touch-action:manipulation}
-main{position:relative;max-width:920px;margin:0 auto;padding:14px 14px 28px}
-.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.card{background:rgba(20,14,30,.72);border:1px solid rgba(220,190,120,.35);border-radius:16px;padding:12px;backdrop-filter:blur(6px)}
-#clock{font-size:30px;font-weight:700}#date{opacity:.8;font-size:13px}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#1a1210}
+body{font-family:system-ui,"Noto Sans TC","PingFang TC",sans-serif;color:#f3ead8;touch-action:manipulation}
+main{position:relative;width:100vw;height:100dvh;overflow:hidden}
+.cards{display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}
+.card{background:rgba(20,14,30,.72);border:1px solid rgba(220,190,120,.35);border-radius:14px;padding:8px 10px;backdrop-filter:blur(6px);pointer-events:auto}
+#clock{font-size:22px;font-weight:700;line-height:1.1}#date{opacity:.8;font-size:12px}
+#weather{font-size:13px}
 button{background:#3a2a52;color:#f3ead8;border:1px solid rgba(220,190,120,.4);border-radius:999px;padding:9px 15px;cursor:pointer;font:inherit;font-size:14.5px}
 button.on{background:#c9a45c;color:#241a10;font-weight:700}
 button:active{background:#c9a45c;color:#241a10}
-#stageWrap{position:relative;margin:14px auto 0;width:min(96vw,860px)}
-#stage{position:relative;width:100%;height:min(68dvh,640px);border-radius:20px;overflow:hidden;border:1px solid rgba(220,190,120,.45);background:#1a1210;box-shadow:0 18px 44px rgba(0,0,0,.5);cursor:pointer}
+#stageWrap{position:fixed;inset:0;width:100vw;height:100dvh}
+#stage{position:relative;width:100%;height:100%;overflow:hidden;background:#1a1210;cursor:pointer}
 #stage canvas{display:block;width:100%;height:100%;touch-action:none}
-#bubble{position:absolute;top:4%;right:2%;max-width:66%;background:rgba(255,250,238,.95);color:#4a3a28;font-size:14px;line-height:1.45;padding:9px 13px;border-radius:14px;border-bottom-left-radius:4px;opacity:0;transform:translateY(6px);transition:opacity .25s ease,transform .25s ease;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.35);z-index:9}
+#hudTop{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;z-index:12;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+#bubble{position:absolute;top:max(86px,calc(env(safe-area-inset-top) + 78px));right:10px;max-width:min(66%,360px);background:rgba(255,250,238,.95);color:#4a3a28;font-size:14px;line-height:1.45;padding:9px 13px;border-radius:14px;border-bottom-left-radius:4px;opacity:0;transform:translateY(6px);transition:opacity .25s ease,transform .25s ease;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.35);z-index:9}
 #bubble.show{opacity:1;transform:translateY(0)}
-#loading{position:absolute;left:12px;right:12px;top:12px;background:rgba(20,14,30,.72);border:1px solid rgba(220,190,120,.35);border-radius:14px;padding:10px 12px;font-size:14px;pointer-events:none;z-index:8}
-#hint{position:absolute;left:12px;bottom:10px;background:rgba(20,14,30,.62);border:1px solid rgba(220,190,120,.28);border-radius:999px;padding:6px 12px;font-size:12px;pointer-events:none;z-index:8;opacity:.9}
+#loading{position:absolute;left:12px;right:12px;top:max(86px,calc(env(safe-area-inset-top) + 78px));background:rgba(20,14,30,.72);border:1px solid rgba(220,190,120,.35);border-radius:14px;padding:10px 12px;font-size:14px;pointer-events:none;z-index:8}
+#hint{position:absolute;left:12px;bottom:calc(62px + env(safe-area-inset-bottom));background:rgba(20,14,30,.62);border:1px solid rgba(220,190,120,.28);border-radius:999px;padding:6px 12px;font-size:12px;pointer-events:none;z-index:8;opacity:.9;transition:bottom .28s ease,opacity .2s ease}
+body.menu-open #hint{opacity:0}
 #tip{position:absolute;display:none;pointer-events:none;z-index:10;background:rgba(255,248,232,.96);color:#4a3420;border:1px solid rgba(180,140,70,.55);border-radius:999px;padding:5px 10px;font-size:12px;box-shadow:0 6px 16px rgba(0,0,0,.28);white-space:nowrap}
-#dialogue{margin:12px auto 0;width:min(100%,640px);background:rgba(20,14,30,.78);border:1px solid rgba(220,190,120,.35);border-radius:16px;padding:13px 15px;cursor:pointer;min-height:58px}
+#dialogue{position:absolute;left:12px;right:12px;top:max(86px,calc(env(safe-area-inset-top) + 78px));max-width:min(520px,calc(100% - 24px));background:rgba(20,14,30,.78);border:1px solid rgba(220,190,120,.35);border-radius:16px;padding:10px 13px;cursor:pointer;z-index:11}
 #dialogue b{color:#e8c87e}
-.row{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:12px}
+#menuDock{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:0 10px calc(8px + env(safe-area-inset-bottom));pointer-events:none;display:flex;flex-direction:column;justify-content:flex-end}
+#menuToggle{pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:8px;width:min(220px,70vw);margin:8px auto 0;min-height:44px;background:rgba(28,18,14,.86);border:1px solid rgba(220,190,120,.45);box-shadow:0 8px 22px rgba(0,0,0,.35);font-weight:700}
+#menuPanel{pointer-events:none;visibility:hidden;max-height:0;overflow:hidden;opacity:0;transform:translateY(12px);transition:max-height .28s ease,opacity .22s ease,transform .28s ease,visibility .28s ease;background:rgba(20,14,24,.88);border:1px solid rgba(220,190,120,.35);border-radius:18px 18px 0 0;backdrop-filter:blur(10px)}
+body.menu-open #menuPanel{pointer-events:auto;visibility:visible;max-height:min(52dvh,540px);overflow-y:auto;opacity:1;transform:translateY(0);padding:12px 12px 16px}
+.row{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:8px}
 #motions button{min-height:44px;padding:10px 16px;touch-action:manipulation}
-#outfitBtn{min-height:44px;padding:10px 20px;font-weight:700}
-#outfits{display:none;background:rgba(28,18,14,.78);border:1px solid rgba(220,190,120,.35);border-radius:16px;padding:12px;margin-top:10px}
-#outfits.open{display:block}
+#outfitBtn{display:none}
+#outfits{display:block;background:transparent;border:0;padding:0;margin-top:4px}
 #outfits .row{justify-content:flex-start;margin-top:8px}
 #outfits button{min-height:44px;padding:10px 14px;touch-action:manipulation}
 #outfitLoad{display:none;margin-top:8px;font-size:13px;opacity:.85}
 #outfitLoad.show{display:block}
-h2{font-size:14px;opacity:.85;margin:20px 0 4px}
-#chatlog{display:flex;flex-direction:column;gap:8px;margin-top:8px;max-height:260px;overflow:auto}
+h2{font-size:14px;opacity:.85;margin:12px 0 4px}
+#chatlog{display:flex;flex-direction:column;gap:8px;margin-top:8px;max-height:160px;overflow:auto}
 .msg{padding:9px 12px;border-radius:14px;max-width:85%;line-height:1.5}
 .me{align-self:flex-end;background:#5b437f}.her{align-self:flex-start;background:rgba(20,14,30,.85);border:1px solid rgba(220,190,120,.3)}
 #chatform{display:flex;gap:8px;margin-top:10px}#chatinput{flex:1;border-radius:999px;border:1px solid rgba(220,190,120,.4);background:rgba(20,14,30,.8);color:#f3ead8;padding:10px 14px;font-size:16px}
 .note{font-size:12px;opacity:.65;line-height:1.6;margin-top:14px}
 .note a{color:#e8c87e}
+@media (max-width:640px){
+  #clock{font-size:18px}
+  #menuPanel{border-radius:16px 16px 0 0}
+  body.menu-open #menuPanel{max-height:min(55dvh,560px)}
+}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@2.1.0/lib/three-vrm.module.js"}}
 </script>
 </head><body><main>
-<div class="cards">
- <div class="card"><div id="clock">--:--</div><div id="date"></div></div>
- <div class="card"><div id="weather">天氣載入中…</div>
- <div style="margin-top:8px"><button id="w-tp" class="on">台北</button> <button id="w-kh">高雄</button></div></div>
+<div id="stageWrap"><div id="stage">
+ <div id="hudTop" class="cards">
+  <div class="card"><div id="clock">--:--</div><div id="date"></div></div>
+  <div class="card"><div id="weather">天氣載入中…</div>
+  <div style="margin-top:6px"><button id="w-tp" class="on">台北</button> <button id="w-kh">高雄</button></div></div>
+ </div>
+ <div id="loading">Vivid 載入中…</div><div id="bubble"></div><div id="tip"></div><div id="hint">點地板走動 · 拖曳旋轉 · 滑過家具會出現提示</div>
+ <div id="dialogue"><b>Vivid</b><div id="line">嗨！我是 Vivid，今天也要閃閃發亮喔！</div></div>
+</div></div>
+<div id="menuDock">
+ <div id="menuPanel">
+  <h2>動作（點了馬上播）</h2><div class="row" id="motions"></div>
+  <h2>換裝</h2><div class="row" style="justify-content:flex-start"><button id="outfitBtn">選擇服裝</button></div>
+  <div id="outfits"><div class="row" id="outfitRow"></div><div id="outfitLoad">服裝載入中…</div></div>
+  <h2>聊天（靜態版）</h2>
+  <div id="chatlog"></div>
+  <form id="chatform"><input id="chatinput" placeholder="跟 Vivid 說話…" autocomplete="off"><button>送出</button></form>
+  <p class="note">VRM 3D 模型：129 根骨骼即時動作（含手指）、表情與視線跟隨。她可以在寬敞的房間裡走動，碰到家具會繞開。滑過家具會出現提示，點下去就能坐下、開關燈、摸貓或玩其他角落。可隨時換上原本服裝，以及七套來自 pixiv 官方 CC0 VRoid 樣本的真實服裝。移動手指或滑鼠，她會看著你；點她有反應。聊天為本機罐頭回覆（存在你的瀏覽器），沒有 AI 後端。<br>
+  其他版本：<a href="hiyori.html">日和版</a>・<a href="serie.html">賽莉耶版</a>・<a href="video.html">影片版</a>・<a href="3d.html">3D版</a>・<a href="miara.html">Miara版</a><br>
+  模型來源：BOOTH「【VRoid製オリジナル3Dモデル】-Vivid-」作者 日常文化.Online／旻，依作者授權使用（可商用・可修改，禁止再散布）。<br>
+  換裝素材：pixiv 官方 CC0 VRoid 樣本（Sendagaya Shibu / Shino、Darkness Shibu、Victoria Rubin、Vita、Vivi、HairSample Female），僅擷取身體與服裝網格。</p>
+ </div>
+ <button id="menuToggle" type="button" aria-expanded="false" aria-controls="menuPanel">選單 ▲</button>
 </div>
-<div id="stageWrap"><div id="stage"><div id="loading">Vivid 載入中…</div><div id="bubble"></div><div id="tip"></div><div id="hint">點地板走動 · 拖曳旋轉 · 滑過家具會出現提示</div></div></div>
-<div id="dialogue"><b>Vivid</b><div id="line">嗨！我是 Vivid，今天也要閃閃發亮喔！</div></div>
-<h2>動作（點了馬上播）</h2><div class="row" id="motions"></div>
-<h2>換裝</h2><div class="row" style="justify-content:flex-start"><button id="outfitBtn">選擇服裝</button></div>
-<div id="outfits"><div class="row" id="outfitRow"></div><div id="outfitLoad">服裝載入中…</div></div>
-<h2>聊天（靜態版）</h2>
-<div id="chatlog"></div>
-<form id="chatform"><input id="chatinput" placeholder="跟 Vivid 說話…" autocomplete="off"><button>送出</button></form>
-<p class="note">VRM 3D 模型：129 根骨骼即時動作（含手指）、表情與視線跟隨。她可以在寬敞的房間裡走動，碰到家具會繞開。滑過家具會出現提示，點下去就能坐下、開關燈、摸貓或玩其他角落。可隨時換上原本服裝，以及七套來自 pixiv 官方 CC0 VRoid 樣本的真實服裝。移動手指或滑鼠，她會看著你；點她有反應。聊天為本機罐頭回覆（存在你的瀏覽器），沒有 AI 後端。<br>
-其他版本：<a href="hiyori.html">日和版</a>・<a href="serie.html">賽莉耶版</a>・<a href="video.html">影片版</a>・<a href="3d.html">3D版</a>・<a href="miara.html">Miara版</a><br>
-模型來源：BOOTH「【VRoid製オリジナル3Dモデル】-Vivid-」作者 日常文化.Online／旻，依作者授權使用（可商用・可修改，禁止再散布）。<br>
-換裝素材：pixiv 官方 CC0 VRoid 樣本（Sendagaya Shibu / Shino、Darkness Shibu、Victoria Rubin、Vita、Vivi、HairSample Female），僅擷取身體與服裝網格。</p>
 </main>
 <script src="vivid-model-1.js"></script>
 <script src="vivid-model-2.js"></script>
@@ -305,7 +324,19 @@ const loco={x:0.18,z:0.42,yaw:0.15,tx:0.18,tz:0.42,speed:0,phase:0,walking:false
 const act={phase:'free',item:null,t:0,pending:null,holdPose:null,ignore:null,fromX:0,fromZ:0,fromYaw:0};
 const tip=document.getElementById('tip');
 let hoverId=null;
-const cam={yaw:0.72,pitch:0.48,dist:7.15,drag:false,lx:0,ly:0,moved:0};
+const cam={yaw:0.72,pitch:0.42,dist:6.4,drag:false,lx:0,ly:0,moved:0,snap:false};
+const CAM_MARGIN=0.42;
+const CAM_MIN_DIST=2.35;
+const CAM_MAX_DIST=11.2;
+const CAM_MIN_PITCH=0.14;
+const CAM_MAX_PITCH=1.05;
+const CAM_MIN_FRAME=2.2;
+const CAM_LOOK_Y=1.05;
+const camTarget=new THREE.Vector3();
+const camDesired=new THREE.Vector3();
+const camDir=new THREE.Vector3();
+const camBodyOrigin=new THREE.Vector3();
+const camWallRay=new THREE.Raycaster();
 const avatar=new THREE.Group();
 avatar.name='avatar';
 scene.add(avatar);
@@ -497,6 +528,12 @@ function applyPose(pose,time){
   const breathe=Math.sin(time*1.7)*0.016;
   const sway=loco.walking?0:Math.sin(time*0.55)*0.016;
   const all={...BASE,...pose.bones};
+  if(outfitSys&&outfitSys.wideSleeves){
+    if(!pose.bones.leftUpperArm)all.leftUpperArm=[0.03,0,1.02];
+    else if(loco.walking)all.leftUpperArm=[all.leftUpperArm[0],all.leftUpperArm[1],Math.min(all.leftUpperArm[2],1.02)];
+    if(!pose.bones.rightUpperArm)all.rightUpperArm=[0.03,0,-1.02];
+    else if(loco.walking)all.rightUpperArm=[all.rightUpperArm[0],all.rightUpperArm[1],Math.max(all.rightUpperArm[2],-1.02)];
+  }
   for(const [name,rot] of Object.entries(all)){
     const bone=bones[name];if(!bone)continue;
     let [x,y,z]=clampRot(name,rot);
@@ -677,12 +714,210 @@ function updateLocomotion(dt){
   avatar.rotation.y=loco.yaw;
   lookTarget.position.set(loco.x+Math.sin(loco.yaw)*2.4,1.45,loco.z+Math.cos(loco.yaw)*2.4);
 }
+function cameraInteriorBounds(){
+  const R=room.ROOM;
+  return {
+    minX:R.minX+0.62+CAM_MARGIN,
+    maxX:R.maxX-CAM_MARGIN,
+    minY:CAM_MARGIN,
+    maxY:R.wallH-CAM_MARGIN,
+    minZ:R.minZ+0.05+CAM_MARGIN,
+    maxZ:R.maxZ-CAM_MARGIN
+  };
+}
+function cameraBlockers(){
+  const list=[];
+  room.root.traverse(o=>{if(o.userData&&(o.userData.wall||o.userData.cameraOccluder))list.push(o)});
+  return list;
+}
+function cameraKeepOuts(){
+  const R=room.ROOM,deskX=-3.55,deskZ=R.minZ+0.72;
+  return [
+    {minX:R.minX,maxX:R.minX+0.70,minZ:R.minZ,maxZ:R.maxZ},
+    {minX:deskX-0.92,maxX:deskX+0.92,minZ:deskZ-0.44,maxZ:deskZ+0.44}
+  ];
+}
+function keepOutExitInside(exit){
+  const b=cameraInteriorBounds();
+  return exit.x>=b.minX&&exit.x<=b.maxX&&exit.z>=b.minZ&&exit.z<=b.maxZ;
+}
+function pushCameraOutOfKeepOuts(target,pos){
+  const b=cameraInteriorBounds();
+  for(const box of cameraKeepOuts()){
+    if(pos.x<=box.minX||pos.x>=box.maxX||pos.z<=box.minZ||pos.z>=box.maxZ)continue;
+    const exits=[
+      {x:box.minX-0.02,z:pos.z,d:pos.x-box.minX},
+      {x:box.maxX+0.02,z:pos.z,d:box.maxX-pos.x},
+      {x:pos.x,z:box.minZ-0.02,d:pos.z-box.minZ},
+      {x:pos.x,z:box.maxZ+0.02,d:box.maxZ-pos.z}
+    ].filter(keepOutExitInside);
+    exits.sort((a,c)=>a.d-c.d);
+    const pick=exits.find(e=>Math.hypot(e.x-target.x,e.z-target.z)>=Math.hypot(pos.x-target.x,pos.z-target.z)-0.05)||exits[0];
+    if(pick){pos.x=pick.x;pos.z=pick.z}
+    else{
+      pos.x=clamp(pos.x,b.minX,b.maxX);
+      pos.z=clamp(pos.z,b.minZ,b.maxZ);
+    }
+  }
+  pos.x=clamp(pos.x,b.minX,b.maxX);
+  pos.z=clamp(pos.z,b.minZ,b.maxZ);
+  pos.y=clamp(pos.y,b.minY,b.maxY);
+  if(cameraInsideKeepOut(pos)){
+    for(const box of cameraKeepOuts()){
+      if(pos.x<=box.minX||pos.x>=box.maxX||pos.z<=box.minZ||pos.z>=box.maxZ)continue;
+      const exits=[
+        {x:clamp(box.minX-0.02,b.minX,b.maxX),z:pos.z},
+        {x:clamp(box.maxX+0.02,b.minX,b.maxX),z:pos.z},
+        {x:pos.x,z:clamp(box.minZ-0.02,b.minZ,b.maxZ)},
+        {x:pos.x,z:clamp(box.maxZ+0.02,b.minZ,b.maxZ)}
+      ].filter(e=>!cameraKeepOuts().some(k=>e.x>k.minX&&e.x<k.maxX&&e.z>k.minZ&&e.z<k.maxZ));
+      if(exits.length){
+        exits.sort((a,c)=>Math.hypot(a.x-target.x,a.z-target.z)-Math.hypot(c.x-target.x,c.z-target.z));
+        pos.x=exits[exits.length-1].x;
+        pos.z=exits[exits.length-1].z;
+      }
+    }
+  }
+  return pos;
+}
+function clampCameraTarget(){
+  const b=cameraInteriorBounds();
+  camTarget.set(
+    clamp(loco.x,b.minX,b.maxX),
+    CAM_LOOK_Y,
+    clamp(loco.z,b.minZ,b.maxZ)
+  );
+  return camTarget;
+}
+function pullCameraInsideBox(target,pos){
+  const b=cameraInteriorBounds();
+  pos.y=clamp(pos.y,b.minY,b.maxY);
+  const dx=pos.x-target.x, dz=pos.z-target.z;
+  let t=1;
+  if(dx>1e-6) t=Math.min(t,(b.maxX-target.x)/dx);
+  else if(dx<-1e-6) t=Math.min(t,(b.minX-target.x)/dx);
+  if(dz>1e-6) t=Math.min(t,(b.maxZ-target.z)/dz);
+  else if(dz<-1e-6) t=Math.min(t,(b.minZ-target.z)/dz);
+  t=clamp(t,0,1);
+  pos.x=target.x+dx*t;
+  pos.z=target.z+dz*t;
+  pos.x=clamp(pos.x,b.minX,b.maxX);
+  pos.z=clamp(pos.z,b.minZ,b.maxZ);
+  return pos;
+}
+function wallBlocksView(target,pos){
+  camDir.copy(pos).sub(target);
+  const dist=camDir.length();
+  if(dist<1e-4)return false;
+  camDir.multiplyScalar(1/dist);
+  camWallRay.set(target,camDir);
+  camWallRay.near=0.05;
+  camWallRay.far=Math.max(0.06,dist-0.02);
+  const blockers=cameraBlockers();
+  return blockers.length?camWallRay.intersectObjects(blockers,true).length>0:false;
+}
+function furnitureBlocksBody(pos){
+  if(act.phase==='sitDown'||act.phase==='seated'||act.phase==='standUp')return false;
+  camBodyOrigin.set(loco.x,0.72,loco.z);
+  camDir.copy(pos).sub(camBodyOrigin);
+  const dist=camDir.length();
+  if(dist<1e-4)return false;
+  camDir.multiplyScalar(1/dist);
+  camWallRay.set(camBodyOrigin,camDir);
+  camWallRay.near=0.08;
+  camWallRay.far=Math.max(0.1,dist-0.04);
+  const soft=[];
+  room.root.traverse(o=>{if(o.userData&&(o.userData.cameraOccluder||o.userData.cameraSoftOccluder))soft.push(o)});
+  return soft.length?camWallRay.intersectObjects(soft,true).length>0:false;
+}
+function pullCameraBeforeWalls(target,pos){
+  camDir.copy(pos).sub(target);
+  const dist=camDir.length();
+  if(dist<1e-4)return pos;
+  camDir.multiplyScalar(1/dist);
+  camWallRay.set(target,camDir);
+  camWallRay.near=0.05;
+  camWallRay.far=dist;
+  const blockers=cameraBlockers();
+  const hits=blockers.length?camWallRay.intersectObjects(blockers,true):[];
+  if(hits.length){
+    const safe=Math.max(0.55,hits[0].distance-CAM_MARGIN);
+    pos.copy(target).addScaledVector(camDir,Math.min(dist,safe));
+  }
+  return pos;
+}
+function cameraInsideKeepOut(pos){
+  return cameraKeepOuts().some(box=>pos.x>box.minX&&pos.x<box.maxX&&pos.z>box.minZ&&pos.z<box.maxZ);
+}
+function cameraInsideInterior(pos){
+  const b=cameraInteriorBounds();
+  return pos.x>=b.minX-1e-4&&pos.x<=b.maxX+1e-4&&pos.z>=b.minZ-1e-4&&pos.z<=b.maxZ+1e-4&&pos.y>=b.minY-1e-4&&pos.y<=b.maxY+1e-4&&!cameraInsideKeepOut(pos);
+}
+function settleCameraHeight(pos){
+  const b=cameraInteriorBounds();
+  const flat=Math.hypot(pos.x-camTarget.x,pos.z-camTarget.z);
+  const natural=0.95+Math.sin(cam.pitch)*Math.max(flat,1.8);
+  pos.y=clamp(natural,b.minY,b.maxY);
+  return pos;
+}
+function restoreCameraFraming(target,pos){
+  const flat=Math.hypot(pos.x-target.x,pos.z-target.z);
+  const blocked=wallBlocksView(target,pos)||furnitureBlocksBody(pos)||cameraInsideKeepOut(pos)||!cameraInsideInterior(pos);
+  if(!blocked&&flat>=CAM_MIN_FRAME)return pos;
+  const b=cameraInteriorBounds();
+  const base=cam.yaw;
+  const want=Math.max(CAM_MIN_FRAME,Math.min(cam.dist*Math.cos(cam.pitch),6.4));
+  let best=null,bestScore=-1e9,fallback=null,fallbackScore=-1e9;
+  for(let i=0;i<=24;i++){
+    for(const sign of i===0?[0]:[1,-1]){
+      const ang=base+sign*i*0.1;
+      const candX=clamp(target.x+Math.sin(ang)*want,b.minX,b.maxX);
+      const candZ=clamp(target.z+Math.cos(ang)*want,b.minZ,b.maxZ);
+      const cand={x:candX,y:clamp(pos.y,b.minY,b.maxY),z:candZ};
+      if(!cameraInsideInterior(cand)||wallBlocksView(target,cand)||furnitureBlocksBody(cand))continue;
+      const dist=Math.hypot(cand.x-target.x,cand.z-target.z);
+      if(dist<1.15)continue;
+      const align=Math.cos(ang-base);
+      const score=align*3.6+dist*0.28;
+      if(dist>=CAM_MIN_FRAME){
+        if(score>bestScore){bestScore=score;best=cand}
+      }else if(score>fallbackScore){
+        fallbackScore=score;fallback=cand;
+      }
+    }
+  }
+  const pick=best||fallback;
+  if(pick){pos.x=pick.x;pos.y=pick.y;pos.z=pick.z}
+  return pos;
+}
+function constrainCameraPosition(pos){
+  const target=clampCameraTarget();
+  pullCameraInsideBox(target,pos);
+  pushCameraOutOfKeepOuts(target,pos);
+  pullCameraBeforeWalls(target,pos);
+  pullCameraInsideBox(target,pos);
+  pushCameraOutOfKeepOuts(target,pos);
+  restoreCameraFraming(target,pos);
+  pullCameraInsideBox(target,pos);
+  pushCameraOutOfKeepOuts(target,pos);
+  pullCameraInsideBox(target,pos);
+  settleCameraHeight(pos);
+  return pos;
+}
 function updateCamera(){
-  const px=loco.x+Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist;
-  const py=0.95+Math.sin(cam.pitch)*cam.dist;
-  const pz=loco.z+Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist;
-  camera.position.lerp(new THREE.Vector3(px,py,pz),0.12);
-  camera.lookAt(loco.x,1.05,loco.z);
+  cam.pitch=clamp(cam.pitch,CAM_MIN_PITCH,CAM_MAX_PITCH);
+  cam.dist=clamp(cam.dist,CAM_MIN_DIST,CAM_MAX_DIST);
+  const target=clampCameraTarget();
+  camDesired.set(
+    loco.x+Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist,
+    0.95+Math.sin(cam.pitch)*cam.dist,
+    loco.z+Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist
+  );
+  constrainCameraPosition(camDesired);
+  if(cam.snap) camera.position.copy(camDesired);
+  else camera.position.lerp(camDesired,0.12);
+  constrainCameraPosition(camera.position);
+  camera.lookAt(target.x,target.y,target.z);
 }
 
 async function applyOutfit(id, announce){
@@ -719,6 +954,28 @@ function buildOutfitUI(){
   document.getElementById('outfitBtn').onclick=()=>panel.classList.toggle('open');
   panel.classList.add('open');
 }
+function setMenuOpen(open){
+  document.body.classList.toggle('menu-open', !!open);
+  const btn=document.getElementById('menuToggle');
+  btn.setAttribute('aria-expanded', open?'true':'false');
+  btn.textContent=open?'收合 ▼':'選單 ▲';
+}
+function bindMenuDock(){
+  const dock=document.getElementById('menuDock');
+  const toggle=document.getElementById('menuToggle');
+  setMenuOpen(false);
+  toggle.onclick=()=>setMenuOpen(!document.body.classList.contains('menu-open'));
+  ['pointerdown','pointerup','pointermove','click','wheel','touchstart','touchmove'].forEach(ev=>{
+    dock.addEventListener(ev,e=>e.stopPropagation(),{passive:ev==='touchstart'||ev==='touchmove'||ev==='wheel'?false:true});
+  });
+}
+bindMenuDock();
+['hudTop','dialogue'].forEach(id=>{
+  const el=document.getElementById(id);
+  ['pointerdown','pointerup','pointermove','click','wheel'].forEach(ev=>{
+    el.addEventListener(ev,e=>e.stopPropagation());
+  });
+});
 
 async function init(){
   const bin=atob(window.VIVID_PARTS.join(""));
@@ -751,6 +1008,10 @@ async function init(){
   window.__loco=loco;
   window.__room=room;
   window.__cam=cam;
+  window.__camera=camera;
+  window.__snapCamera=()=>{cam.snap=true;updateCamera();cam.snap=false;return {x:camera.position.x,y:camera.position.y,z:camera.position.z,tx:camTarget.x,ty:camTarget.y,tz:camTarget.z}};
+  window.__cameraBounds=cameraInteriorBounds;
+  window.__cameraBlocked=()=>wallBlocksView(clampCameraTarget(),camera.position);
   window.__avatar=avatar;
   window.__outfitSys=outfitSys;
   window.__applyOutfit=applyOutfit;
@@ -795,7 +1056,7 @@ stage.addEventListener('pointermove',e=>{
     const dx=e.clientX-cam.lx, dy=e.clientY-cam.ly;
     cam.moved+=Math.hypot(dx,dy);
     cam.yaw-=dx*0.008;
-    cam.pitch=clamp(cam.pitch+dy*0.006,0.18,1.15);
+    cam.pitch=clamp(cam.pitch+dy*0.006,CAM_MIN_PITCH,CAM_MAX_PITCH);
     cam.lx=e.clientX;cam.ly=e.clientY;
   }else if(vrm){
     const id=pickInteractable();
@@ -836,7 +1097,7 @@ stage.addEventListener('pointerup',e=>{
 });
 stage.addEventListener('wheel',e=>{
   e.preventDefault();
-  cam.dist=clamp(cam.dist+e.deltaY*0.006,3.4,16.5);
+  cam.dist=clamp(cam.dist+e.deltaY*0.006,CAM_MIN_DIST,CAM_MAX_DIST);
 },{passive:false});
 window.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
@@ -850,7 +1111,8 @@ window.addEventListener('resize',()=>{
   const w=stage.clientWidth,h=stage.clientHeight;
   renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
 });
-camera.position.set(6.2,4.4,6.8);
+camera.position.set(4.6,2.35,4.4);
+constrainCameraPosition(camera.position);
 renderer.setAnimationLoop(()=>{
   const dt=Math.min(clock.getDelta(),0.05);
   const time=clock.elapsedTime;
@@ -868,6 +1130,13 @@ renderer.setAnimationLoop(()=>{
     const seatedNow=act.phase==='sitDown'||act.phase==='seated'||act.phase==='standUp'||(act.phase==='acting'&&act.item&&act.item.pose==='petCat');
     if(!seatedNow)groundCharacter(airborne);
     vrm.update(dt);
+    if(outfitSys&&outfitSys.update){
+      outfitSys.update(dt,{
+        walking:!!loco.walking,
+        speed:loco.speed||0,
+        seated:act.phase==='sitDown'||act.phase==='seated'||act.phase==='standUp'
+      });
+    }
   }
   if(room.updateEffects)room.updateEffects(dt,time);
   updateCamera();
