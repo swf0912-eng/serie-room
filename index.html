@@ -19,6 +19,7 @@ button:active{background:#c9a45c;color:#241a10}
 #bubble.show{opacity:1;transform:translateY(0)}
 #loading{position:absolute;left:12px;right:12px;top:12px;background:rgba(20,14,30,.72);border:1px solid rgba(220,190,120,.35);border-radius:14px;padding:10px 12px;font-size:14px;pointer-events:none;z-index:8}
 #hint{position:absolute;left:12px;bottom:10px;background:rgba(20,14,30,.62);border:1px solid rgba(220,190,120,.28);border-radius:999px;padding:6px 12px;font-size:12px;pointer-events:none;z-index:8;opacity:.9}
+#tip{position:absolute;display:none;pointer-events:none;z-index:10;background:rgba(255,248,232,.96);color:#4a3420;border:1px solid rgba(180,140,70,.55);border-radius:999px;padding:5px 10px;font-size:12px;box-shadow:0 6px 16px rgba(0,0,0,.28);white-space:nowrap}
 #dialogue{margin:12px auto 0;width:min(100%,640px);background:rgba(20,14,30,.78);border:1px solid rgba(220,190,120,.35);border-radius:16px;padding:13px 15px;cursor:pointer;min-height:58px}
 #dialogue b{color:#e8c87e}
 .row{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:12px}
@@ -45,7 +46,7 @@ h2{font-size:14px;opacity:.85;margin:20px 0 4px}
  <div class="card"><div id="weather">天氣載入中…</div>
  <div style="margin-top:8px"><button id="w-tp" class="on">台北</button> <button id="w-kh">高雄</button></div></div>
 </div>
-<div id="stageWrap"><div id="stage"><div id="loading">Vivid 載入中…</div><div id="bubble"></div><div id="hint">點地板走動 · 拖曳旋轉 · 點家具互動</div></div></div>
+<div id="stageWrap"><div id="stage"><div id="loading">Vivid 載入中…</div><div id="bubble"></div><div id="tip"></div><div id="hint">點地板走動 · 拖曳旋轉 · 滑過家具會出現提示</div></div></div>
 <div id="dialogue"><b>Vivid</b><div id="line">嗨！我是 Vivid，今天也要閃閃發亮喔！</div></div>
 <h2>動作（點了馬上播）</h2><div class="row" id="motions"></div>
 <h2>換裝</h2><div class="row" style="justify-content:flex-start"><button id="outfitBtn">選擇服裝</button></div>
@@ -53,7 +54,7 @@ h2{font-size:14px;opacity:.85;margin:20px 0 4px}
 <h2>聊天（靜態版）</h2>
 <div id="chatlog"></div>
 <form id="chatform"><input id="chatinput" placeholder="跟 Vivid 說話…" autocomplete="off"><button>送出</button></form>
-<p class="note">VRM 3D 模型：129 根骨骼即時動作（含手指）、表情與視線跟隨。她可以在寬敞的房間裡走動，碰到家具會繞開。可隨時換上六套服裝。移動手指或滑鼠，她會看著你；點她有反應。聊天為本機罐頭回覆（存在你的瀏覽器），沒有 AI 後端。<br>
+<p class="note">VRM 3D 模型：129 根骨骼即時動作（含手指）、表情與視線跟隨。她可以在寬敞的房間裡走動，碰到家具會繞開。滑過家具會出現提示，點下去就能坐下、開關燈、摸貓或玩其他角落。可隨時換上六套服裝。移動手指或滑鼠，她會看著你；點她有反應。聊天為本機罐頭回覆（存在你的瀏覽器），沒有 AI 後端。<br>
 其他版本：<a href="hiyori.html">日和版</a>・<a href="serie.html">賽莉耶版</a>・<a href="video.html">影片版</a>・<a href="3d.html">3D版</a>・<a href="miara.html">Miara版</a><br>
 模型來源：BOOTH「【VRoid製オリジナル3Dモデル】-Vivid-」作者 日常文化.Online／旻，依作者授權使用（可商用・可修改，禁止再散布）。</p>
 </main>
@@ -66,6 +67,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import { buildCozyRoom, resolveCollision, pointBlocked, randomFreePoint, nearestFreePoint } from './cozy-room.js';
 import { OUTFITS, createOutfitSystem } from './outfits.js';
+import { INTERACT_POSES, poseFromSpec } from './room-interact.js';
 
 const stage=document.getElementById('stage'),bubble=document.getElementById('bubble'),
 lineEl=document.getElementById('line'),loading=document.getElementById('loading');
@@ -156,8 +158,8 @@ const LIMITS={
   rightLowerArm:{x:[-0.4,0.4],y:[-0.08,2.45],z:[-0.7,0.7]},
   leftHand:{x:[-0.7,0.7],y:[-0.45,0.45],z:[-0.7,0.7]},
   rightHand:{x:[-0.7,0.7],y:[-0.45,0.45],z:[-0.7,0.7]},
-  leftUpperLeg:{x:[-0.7,1.15],y:[-0.45,0.45],z:[-0.35,0.45]},
-  rightUpperLeg:{x:[-0.7,1.15],y:[-0.45,0.45],z:[-0.45,0.35]},
+  leftUpperLeg:{x:[-0.7,1.58],y:[-0.45,0.45],z:[-0.35,0.45]},
+  rightUpperLeg:{x:[-0.7,1.58],y:[-0.45,0.45],z:[-0.45,0.35]},
   leftLowerLeg:{x:[-2.25,0.06],y:[-0.12,0.12],z:[-0.12,0.12]},
   rightLowerLeg:{x:[-2.25,0.06],y:[-0.12,0.12],z:[-0.12,0.12]},
   leftFoot:{x:[-0.55,0.7],y:[-0.35,0.35],z:[-0.3,0.3]},
@@ -296,6 +298,9 @@ let vrm=null,bones={},hipsBaseY=0,current=null,currentStart=0,idleTimer=0,blinkA
 let restFootY=null,blendFrom=null,blendLeft=0,lastApplied=P();
 const clock=new THREE.Clock();
 const loco={x:0.18,z:0.42,yaw:0.15,tx:0.18,tz:0.42,speed:0,phase:0,walking:false,wanderAt:8,arriveMotion:null,arriveLine:null,faceX:null,faceZ:null,faceCamera:false,turning:false};
+const act={phase:'free',item:null,t:0,pending:null,holdPose:null,ignore:null,fromX:0,fromZ:0,fromYaw:0};
+const tip=document.getElementById('tip');
+let hoverId=null;
 const cam={yaw:0.72,pitch:0.48,dist:7.15,drag:false,lx:0,ly:0,moved:0};
 const avatar=new THREE.Group();
 avatar.name='avatar';
@@ -309,14 +314,88 @@ const hitPoint=new THREE.Vector3();
 const tmpV=new THREE.Vector3();
 
 function scheduleIdle(delay){clearTimeout(idleTimer);idleTimer=setTimeout(playIdle,delay)}
+function busyHeld(){return act.phase==='seated'||act.phase==='sitDown'||act.phase==='standUp'||act.phase==='acting'}
 function stopWalk(){loco.walking=false;loco.turning=false;loco.speed=0;loco.tx=loco.x;loco.tz=loco.z;loco.arriveMotion=null;loco.arriveLine=null;loco.faceX=null;loco.faceZ=null;loco.faceCamera=false}
 function walkTo(x,z,arriveMotion,arriveLine,face){
-  const p=nearestFreePoint(x,z,RADIUS,room.colliders,room.walkBounds,loco.x,loco.z);
+  const p=nearestFreePoint(x,z,RADIUS,room.colliders,room.walkBounds,loco.x,loco.z,act.ignore);
   loco.tx=p.x;loco.tz=p.z;loco.walking=true;loco.turning=false;
   loco.arriveMotion=arriveMotion||null;loco.arriveLine=arriveLine||null;
   loco.faceX=face&&face.x!=null?face.x:null;
   loco.faceZ=face&&face.z!=null?face.z:null;
   loco.faceCamera=!(face&&face.x!=null);
+}
+function requestStand(pending){
+  if(act.phase==='seated'||act.phase==='sitDown'){
+    act.pending=pending||null;
+    act.phase='standUp';
+    act.t=0;
+    act.fromX=loco.x;act.fromZ=loco.z;act.fromYaw=loco.yaw;
+    current=null;
+    blendFrom=lastApplied;blendLeft=0.28;
+    return true;
+  }
+  if(act.phase==='acting'){
+    act.phase='free';act.item=null;act.holdPose=null;act.ignore=null;
+  }
+  return false;
+}
+function beginInteract(id){
+  const item=room.findInteractable(id);
+  if(!item)return;
+  if(act.phase==='seated'||act.phase==='sitDown'){
+    requestStand({type:'interact',id});
+    return;
+  }
+  act.item=item;act.phase='approach';act.pending=null;act.holdPose=null;
+  const face=item.kind==='sit'?{x:item.seat.x,z:item.seat.z}:item.face;
+  walkTo(item.approach.x,item.approach.z,null,null,face);
+  say('我走過去看看～');
+}
+function finishApproach(){
+  const item=act.item;
+  if(!item){act.phase='free';return}
+  if(item.kind==='sit'){
+    act.phase='sitDown';act.t=0;
+    act.fromX=loco.x;act.fromZ=loco.z;act.fromYaw=loco.yaw;
+    act.ignore=item.ignore||null;
+    current=null;
+    blendFrom=lastApplied;blendLeft=0.35;
+    return;
+  }
+  act.phase='acting';act.t=0;
+  act.holdPose=poseFromSpec(INTERACT_POSES[item.pose],P);
+  blendFrom=lastApplied;blendLeft=0.25;
+  const on=room.trigger(item.id);
+  const line=item.line|| (on?item.lineOn:item.lineOff) || item.lineOn;
+  if(line)say(line);
+}
+function interactPose(time){
+  if(act.phase==='sitDown'||act.phase==='seated'){
+    const spec=INTERACT_POSES[act.item.pose];
+    const pose=poseFromSpec(spec,P);
+    if(act.phase==='seated'&&act.item.pose==='deskSit'){
+      const tap=Math.sin(time*7)*0.04;
+      pose.bones.leftLowerArm=[0,-1.22+tap,0.12];
+      pose.bones.rightLowerArm=[0,1.22-tap,-0.12];
+    }
+    if(act.phase==='seated'){
+      pose.bones.head=[(spec.bones.head&&spec.bones.head[0]||0)+Math.sin(time*0.7)*0.03, Math.sin(time*0.45)*0.05, 0];
+    }
+    return pose;
+  }
+  if(act.phase==='standUp')return P();
+  if(act.phase==='acting'&&act.holdPose){
+    const pose=poseFromSpec(INTERACT_POSES[act.item.pose],P);
+    if(act.item.pose==='groove'){
+      pose.bones.hips=[0,Math.sin(time*3.2)*0.12,Math.sin(time*2.4)*0.05];
+      pose.hipsY=Math.abs(Math.sin(time*3.2))*0.012;
+    }
+    if(act.item.pose==='petCat'){
+      pose.bones.rightLowerArm=[0,0.85+Math.sin(time*6)*0.08,0.1];
+    }
+    return pose;
+  }
+  return null;
 }
 function turnToward(targetYaw,dt,rate){
   let dyaw=targetYaw-loco.yaw;
@@ -327,7 +406,9 @@ function turnToward(targetYaw,dt,rate){
 }
 function playMotion(i,announce){
   if(!vrm){say('等我一下，還在載入喔！');return}
+  if(requestStand({type:'motion',i,announce}))return;
   stopWalk();
+  act.phase='free';act.item=null;act.holdPose=null;
   blendFrom=lastApplied;blendLeft=0.2;
   current=MOTIONS[i];currentStart=clock.elapsedTime;
   if(announce)say(current.line);
@@ -339,7 +420,7 @@ function playMotionByLabel(label,announce,line){
 }
 function playIdle(){
   if(!vrm){scheduleIdle(6000);return}
-  if(loco.walking){scheduleIdle(2500);return}
+  if(loco.walking||busyHeld()||act.phase==='approach'){scheduleIdle(2500);return}
   if(Math.random()<0.45){
     const p=randomFreePoint(RADIUS,room.colliders,room.walkBounds);
     walkTo(p.x,p.z);
@@ -360,9 +441,13 @@ function buildButtons(){
   const walk=document.createElement('button');
   walk.textContent='散步';
   walk.onclick=()=>{
-    const p=randomFreePoint(RADIUS,room.colliders,room.walkBounds);
-    walkTo(p.x,p.z);say('我在房間裡走走～');
-    scheduleIdle(8000);
+    const go=()=>{
+      const p=randomFreePoint(RADIUS,room.colliders,room.walkBounds);
+      walkTo(p.x,p.z);say('我在房間裡走走～');
+      scheduleIdle(8000);
+    };
+    if(requestStand({type:'custom',fn:go}))return;
+    go();
   };
   box.appendChild(walk);
   const tap=document.createElement('button');
@@ -439,6 +524,8 @@ function groundCharacter(airborne){
   }
 }
 function currentPose(time){
+  const held=interactPose(time);
+  if(held)return held;
   if(!current){
     if(loco.walking||loco.speed>0.04)return walkCyclePose(loco.phase,clamp(loco.speed/1.02,0.25,1));
     return P();
@@ -456,13 +543,76 @@ function currentPose(time){
 }
 function updateLocomotion(dt){
   if(!vrm)return;
+  if(act.phase==='sitDown'){
+    act.t+=dt;
+    const u=Math.min(1,act.t/0.72);
+    const e=ease(u);
+    loco.x=act.fromX+(act.item.seat.x-act.fromX)*e;
+    loco.z=act.fromZ+(act.item.seat.z-act.fromZ)*e;
+    let dy=act.item.seat.yaw-act.fromYaw;
+    while(dy>Math.PI)dy-=Math.PI*2;
+    while(dy<-Math.PI)dy+=Math.PI*2;
+    loco.yaw=act.fromYaw+dy*e;
+    loco.walking=false;loco.speed=0;
+    if(u>=1){
+      act.phase='seated';
+      loco.x=act.item.seat.x;loco.z=act.item.seat.z;loco.yaw=act.item.seat.yaw;
+      if(act.item.line)say(act.item.line);
+    }
+    avatar.position.set(loco.x,0,loco.z);
+    avatar.rotation.y=loco.yaw;
+    lookTarget.position.set(loco.x+Math.sin(loco.yaw)*2.4,1.15,loco.z+Math.cos(loco.yaw)*2.4);
+    return;
+  }
+  if(act.phase==='standUp'){
+    act.t+=dt;
+    const stand=act.item&&act.item.stand?act.item.stand:{x:loco.x,z:loco.z};
+    const u=Math.min(1,act.t/0.58);
+    const e=ease(u);
+    loco.x=act.fromX+(stand.x-act.fromX)*e;
+    loco.z=act.fromZ+(stand.z-act.fromZ)*e;
+    loco.walking=false;loco.speed=0;
+    if(u>=1){
+      const pending=act.pending;
+      act.phase='free';act.item=null;act.holdPose=null;act.ignore=null;act.pending=null;
+      const resolved=resolveCollision(loco.x,loco.z,RADIUS,room.colliders,room.walkBounds);
+      loco.x=resolved.x;loco.z=resolved.z;
+      if(pending){
+        if(pending.type==='walk')walkTo(pending.x,pending.z);
+        else if(pending.type==='interact')beginInteract(pending.id);
+        else if(pending.type==='motion')playMotion(pending.i,pending.announce);
+        else if(pending.type==='custom'&&pending.fn)pending.fn();
+      }
+    }
+    avatar.position.set(loco.x,0,loco.z);
+    avatar.rotation.y=loco.yaw;
+    return;
+  }
+  if(act.phase==='seated'){
+    loco.walking=false;loco.speed=0;
+    avatar.position.set(loco.x,0,loco.z);
+    avatar.rotation.y=loco.yaw;
+    lookTarget.position.set(loco.x+Math.sin(loco.yaw)*1.6,1.2,loco.z+Math.cos(loco.yaw)*1.6);
+    return;
+  }
+  if(act.phase==='acting'){
+    act.t+=dt;
+    if(act.t>2.8){
+      act.phase='free';act.item=null;act.holdPose=null;
+      scheduleIdle(5000+Math.random()*4000);
+    }
+    avatar.position.set(loco.x,0,loco.z);
+    avatar.rotation.y=loco.yaw;
+    return;
+  }
   let wishX=0,wishZ=0;
   if(keysDown.has('w')||keysDown.has('arrowup'))wishZ-=1;
   if(keysDown.has('s')||keysDown.has('arrowdown'))wishZ+=1;
   if(keysDown.has('a')||keysDown.has('arrowleft'))wishX-=1;
   if(keysDown.has('d')||keysDown.has('arrowright'))wishX+=1;
   if(wishX||wishZ){
-    current=null;
+    if(act.phase==='seated'||act.phase==='sitDown'){requestStand(null);return}
+    current=null;act.phase='free';act.item=null;
     const cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw);
     const fx=wishX*cy+wishZ*sy, fz=-wishX*sy+wishZ*cy;
     const len=Math.hypot(fx,fz)||1;
@@ -480,7 +630,7 @@ function updateLocomotion(dt){
     const step=aligned?loco.speed*dt:0;
     const nx=loco.x+Math.sin(loco.yaw)*step;
     const nz=loco.z+Math.cos(loco.yaw)*step;
-    const resolved=resolveCollision(nx,nz,RADIUS,room.colliders,room.walkBounds);
+    const resolved=resolveCollision(nx,nz,RADIUS,room.colliders,room.walkBounds,act.ignore);
     const moved=Math.hypot(resolved.x-loco.x,resolved.z-loco.z);
     loco.x=resolved.x;loco.z=resolved.z;
     loco.phase+=moved*7.4;
@@ -489,7 +639,7 @@ function updateLocomotion(dt){
       let best=null, bestD=dist;
       for(const side of [1,-1]){
         const cand=resolveCollision(loco.x+px*side*0.22,loco.z+pz*side*0.22,RADIUS,room.colliders,room.walkBounds);
-        if(pointBlocked(cand.x,cand.z,RADIUS,room.colliders,room.walkBounds))continue;
+        if(pointBlocked(cand.x,cand.z,RADIUS,room.colliders,room.walkBounds,act.ignore))continue;
         const d=Math.hypot(loco.tx-cand.x,loco.tz-cand.z);
         if(d<bestD-0.01){bestD=d;best=cand}
       }
@@ -510,7 +660,9 @@ function updateLocomotion(dt){
     if(left<0.08){
       loco.turning=false;
       loco.faceCamera=false;
-      if(loco.arriveMotion){
+      if(act.phase==='approach'){
+        finishApproach();
+      }else if(loco.arriveMotion){
         const m=loco.arriveMotion,line=loco.arriveLine;
         loco.arriveMotion=null;loco.arriveLine=null;
         playMotionByLabel(m,true,line);
@@ -587,6 +739,8 @@ async function init(){
   window.__applyOutfit=applyOutfit;
   window.__playMotion=playMotion;
   window.__walkTo=walkTo;
+  window.__beginInteract=beginInteract;
+  window.__act=act;
   window.__pointBlocked=(x,z)=>pointBlocked(x,z,RADIUS,room.colliders,room.walkBounds);
   loading.style.display='none';
   say('載入完成！點地板我可以在房間裡走走喔！');
@@ -603,6 +757,18 @@ stage.addEventListener('pointerdown',e=>{
   cam.drag=true;cam.lx=e.clientX;cam.ly=e.clientY;cam.moved=0;
   stage.setPointerCapture(e.pointerId);
 });
+function pickInteractable(){
+  raycaster.setFromCamera(pointer,camera);
+  const hits=raycaster.intersectObject(room.root,true);
+  for(const h of hits){
+    let o=h.object;
+    while(o){
+      if(o.userData&&o.userData.interactId)return o.userData.interactId;
+      o=o.parent;
+    }
+  }
+  return null;
+}
 stage.addEventListener('pointermove',e=>{
   setPointerFromEvent(e);
   const r=stage.getBoundingClientRect();
@@ -614,6 +780,21 @@ stage.addEventListener('pointermove',e=>{
     cam.yaw-=dx*0.008;
     cam.pitch=clamp(cam.pitch+dy*0.006,0.18,1.15);
     cam.lx=e.clientX;cam.ly=e.clientY;
+  }else if(vrm){
+    const id=pickInteractable();
+    hoverId=id;
+    room.setHover(id);
+    const item=id&&room.findInteractable(id);
+    if(item){
+      tip.style.display='block';
+      tip.textContent=item.label;
+      tip.style.left=(e.clientX-r.left+14)+'px';
+      tip.style.top=(e.clientY-r.top+14)+'px';
+      stage.style.cursor='pointer';
+    }else{
+      tip.style.display='none';
+      stage.style.cursor='pointer';
+    }
   }
 });
 stage.addEventListener('pointerup',e=>{
@@ -629,13 +810,10 @@ stage.addEventListener('pointerup',e=>{
     nextLine();
     return;
   }
+  const picked=pickInteractable();
+  if(picked){beginInteract(picked);return}
   if(raycaster.ray.intersectPlane(floorPlane,hitPoint)){
-    let best=null,bestD=0.9;
-    for(const h of room.hotspots){
-      const d=Math.hypot(hitPoint.x-h.x,hitPoint.z-h.z);
-      if(d<bestD){best=h;bestD=d}
-    }
-    if(best){walkTo(best.x,best.z,best.motion,best.line,{x:best.faceX,z:best.faceZ});say('我走過去看看～');return}
+    if(requestStand({type:'walk',x:hitPoint.x,z:hitPoint.z}))return;
     walkTo(hitPoint.x,hitPoint.z);
   }
 });
@@ -647,6 +825,7 @@ window.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){
     keysDown.add(k);e.preventDefault();
+    if(act.phase==='seated'||act.phase==='sitDown')requestStand(null);
   }
 });
 window.addEventListener('keyup',e=>keysDown.delete(e.key.toLowerCase()));
@@ -669,9 +848,11 @@ renderer.setAnimationLoop(()=>{
     lastApplied=pose;
     applyPose(pose,time);
     const airborne=!!(current&&current.label==='開心跳'&&(pose.hipsY||0)>0.06);
-    groundCharacter(airborne);
+    const seatedNow=act.phase==='sitDown'||act.phase==='seated'||act.phase==='standUp'||(act.phase==='acting'&&act.item&&act.item.pose==='petCat');
+    if(!seatedNow)groundCharacter(airborne);
     vrm.update(dt);
   }
+  if(room.updateEffects)room.updateEffects(dt,time);
   updateCamera();
   renderer.render(scene,camera);
 });
