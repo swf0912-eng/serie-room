@@ -270,6 +270,12 @@ function makeCat() {
   return cat;
 }
 
+function tagInteract(obj, id) {
+  obj.userData.interactId = id;
+  obj.traverse((o) => { o.userData.interactId = id; });
+  return obj;
+}
+
 function makeBookshelf(darkWood, trimMat, bookCols, depth = 1.7) {
   const shelf = new THREE.Group();
   shelf.add(box(0.4, 2.2, depth, darkWood, 0, 1.1, 0));
@@ -334,12 +340,14 @@ export function buildCozyRoom(scene) {
 
   const shelf = makeBookshelf(darkWood, trimMat, bookCols, 2.15);
   shelf.position.set(ROOM.minX + 0.32, 0, -1.35);
+  tagInteract(shelf, 'shelf');
   root.add(shelf);
   root.add(plant(ROOM.minX + 0.38, 2.22, -2.15, 1.2, true));
   root.add(plant(ROOM.minX + 0.38, 2.22, -0.55, 0.95, false));
 
   const shelf2 = makeBookshelf(darkWood, trimMat, bookCols, 1.35);
   shelf2.position.set(ROOM.minX + 0.32, 0, 1.55);
+  tagInteract(shelf2, 'shelf');
   root.add(shelf2);
 
   const deskX = -3.55, deskZ = ROOM.minZ + 0.72;
@@ -349,16 +357,20 @@ export function buildCozyRoom(scene) {
   desk.add(box(0.38, 0.62, 0.54, mat(0x2a2d33), 0.58, 0.31, 0.02));
   for (let i = 0; i < 3; i++) desk.add(box(0.34, 0.04, 0.5, mat(0x3a3e46), 0.58, 0.18 + i * 0.16, 0.02));
   const monMat = mat(0x111318, { roughness: 0.35 });
+  const screens = [];
   [-0.32, 0.32].forEach((x, i) => {
     desk.add(box(0.54, 0.32, 0.03, monMat, x, 1.04, 0.2));
     const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.28), mat(0xffffff, { map: screenTex(i === 1), emissive: 0x88aacc, emissiveIntensity: 0.45 }));
     screen.position.set(x, 1.04, 0.218);
     desk.add(screen);
+    screens.push(screen);
+    tagInteract(screen, 'monitors');
     desk.add(box(0.04, 0.16, 0.04, black, x, 0.85, 0.18));
   });
   desk.add(box(0.46, 0.02, 0.15, black, -0.08, 0.78, -0.14));
   desk.add(cyl(0.035, 0.03, 0.08, mat(0xf2efe8), 0.48, 0.8, -0.12, 10));
   desk.position.set(deskX, 0, deskZ);
+  tagInteract(desk, 'desk');
   root.add(desk);
 
   const chair = new THREE.Group();
@@ -376,7 +388,8 @@ export function buildCozyRoom(scene) {
     chair.add(cyl(0.025, 0.025, 0.04, black, Math.cos(a) * 0.22, 0.03, Math.sin(a) * 0.22, 8));
   }
   chair.position.set(deskX + 0.04, 0, deskZ + 0.68);
-  chair.rotation.y = Math.PI + 0.12;
+  chair.rotation.y = 0.12;
+  tagInteract(chair, 'chair');
   root.add(chair);
 
   const pc = new THREE.Group();
@@ -392,7 +405,9 @@ export function buildCozyRoom(scene) {
   root.add(peg);
   root.add(box(0.18, 0.16, 0.04, black, deskX - 0.38, 1.84, ROOM.minZ + 0.1));
   root.add(box(1.4, 0.04, 0.18, darkWood, deskX, 2.32, ROOM.minZ + 0.14));
-  root.add(box(1.32, 0.015, 0.03, mat(0xffd9a0, { emissive: 0xffb45a, emissiveIntensity: 2.2 }), deskX, 2.29, ROOM.minZ + 0.22, false));
+  const ledStrip = box(1.32, 0.015, 0.03, mat(0xffd9a0, { emissive: 0xffb45a, emissiveIntensity: 2.2 }), deskX, 2.29, ROOM.minZ + 0.22, false);
+  tagInteract(ledStrip, 'led');
+  root.add(ledStrip);
   root.add(plant(deskX - 0.48, 2.34, ROOM.minZ + 0.16, 0.75, true));
   root.add(box(0.12, 0.16, 0.1, mat(0x6ea0d8), deskX + 0.48, 2.42, ROOM.minZ + 0.16));
 
@@ -411,8 +426,14 @@ export function buildCozyRoom(scene) {
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(2.32, 1.4), mat(0xffffff, { map: sunsetTex(), emissive: 0xffaa66, emissiveIntensity: 0.45 }));
   glass.position.z = 0.04;
   win.add(glass);
-  for (let i = 0; i < 8; i++) win.add(box(2.32, 0.028, 0.02, mat(0xd8c4a4), 0, 0.58 - i * 0.15, 0.055, false));
+  const blinds = [];
+  for (let i = 0; i < 8; i++) {
+    const slat = box(2.32, 0.028, 0.02, mat(0xd8c4a4), 0, 0.58 - i * 0.15, 0.055, false);
+    win.add(slat);
+    blinds.push(slat);
+  }
   win.position.set(winX, 1.72, winZ);
+  tagInteract(win, 'window');
   root.add(win);
 
   const p1 = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.62), mat(0xffffff, { map: posterTex('rpg') }));
@@ -431,11 +452,14 @@ export function buildCozyRoom(scene) {
   bean.position.set(beanX, 0.3, beanZ);
   bean.castShadow = true;
   bean.receiveShadow = true;
+  tagInteract(bean, 'beanbag');
   root.add(bean);
   const cat = makeCat();
   cat.position.set(beanX - 0.03, 0.54, beanZ - 0.03);
   cat.rotation.y = -0.6;
+  tagInteract(cat, 'beanbag');
   root.add(cat);
+  const catTail = cat.children[cat.children.length - 1];
   const cushion = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), mat(0xf2efe6));
   cushion.scale.set(1.1, 0.55, 1);
   cushion.position.set(beanX + 0.28, 0.5, beanZ - 0.14);
@@ -447,11 +471,18 @@ export function buildCozyRoom(scene) {
   root.add(box(0.12, 0.02, 0.16, mat(0x6b4a32), beanX + 0.76, 0.45, beanZ + 0.4));
 
   const lampX = ROOM.maxX - 0.55, lampZ = 0.15;
-  root.add(cyl(0.13, 0.15, 0.03, darkWood, lampX, 0.02, lampZ, 12));
-  root.add(cyl(0.016, 0.016, 1.28, mat(0x3a2a20), lampX, 0.66, lampZ, 8));
-  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.21, 0.24, 16, 1, true), mat(0xf3e0b8, { emissive: 0xffc878, emissiveIntensity: 0.55, roughness: 0.8 }));
-  shade.position.set(lampX, 1.36, lampZ);
-  root.add(shade);
+  const lamp = new THREE.Group();
+  lamp.add(cyl(0.13, 0.15, 0.03, darkWood, 0, 0.02, 0, 12));
+  lamp.add(cyl(0.016, 0.016, 1.28, mat(0x3a2a20), 0, 0.66, 0, 8));
+  const shadeMat = mat(0xf3e0b8, { emissive: 0xffc878, emissiveIntensity: 0.55, roughness: 0.8 });
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.21, 0.24, 16, 1, true), shadeMat);
+  shade.position.set(0, 1.36, 0);
+  lamp.add(shade);
+  const lampSwitch = box(0.05, 0.08, 0.03, mat(0xd8c49a, { metalness: 0.2 }), 0.04, 1.12, 0.02);
+  lamp.add(lampSwitch);
+  lamp.position.set(lampX, 0, lampZ);
+  tagInteract(lamp, 'lamp');
+  root.add(lamp);
 
   root.add(plant(ROOM.maxX - 0.55, 0, 2.55, 1.25, false));
   root.add(plant(0.15, 0, ROOM.minZ + 0.28, 0.95, false));
@@ -459,7 +490,9 @@ export function buildCozyRoom(scene) {
   root.add(plant(-1.85, 0, 2.85, 1.1, false));
   root.add(plant(winX - 1.55, 0, ROOM.minZ + 0.38, 1.0, false));
 
-  root.add(box(0.16, 0.03, 0.1, black, 0.7, 0.025, 1.15));
+  const gamepad = box(0.16, 0.03, 0.1, black, 2.55, 0.58, ROOM.maxZ - 0.78);
+  tagInteract(gamepad, 'tv');
+  root.add(gamepad);
 
   const consoleX = -1.55, consoleZ = ROOM.maxZ - 0.55;
   const consoleG = new THREE.Group();
@@ -475,12 +508,13 @@ export function buildCozyRoom(scene) {
   const sofaX = -3.35, sofaZ = 3.15;
   const sofa = new THREE.Group();
   sofa.add(box(1.85, 0.38, 0.78, fabricWarm, 0, 0.28, 0));
-  sofa.add(box(1.85, 0.42, 0.16, fabricWarm, 0, 0.62, -0.32));
+  sofa.add(box(1.85, 0.42, 0.16, fabricWarm, 0, 0.62, 0.32));
   sofa.add(box(0.16, 0.32, 0.78, fabricWarm, -0.92, 0.5, 0));
   sofa.add(box(0.16, 0.32, 0.78, fabricWarm, 0.92, 0.5, 0));
-  sofa.add(box(0.42, 0.12, 0.32, mat(0xf0e2cc), -0.4, 0.52, 0.08));
-  sofa.add(box(0.38, 0.12, 0.3, mat(0xd9c4a4), 0.38, 0.52, 0.06));
+  sofa.add(box(0.42, 0.12, 0.32, mat(0xf0e2cc), -0.4, 0.52, -0.08));
+  sofa.add(box(0.38, 0.12, 0.3, mat(0xd9c4a4), 0.38, 0.52, -0.06));
   sofa.position.set(sofaX, 0, sofaZ);
+  tagInteract(sofa, 'sofa');
   root.add(sofa);
   root.add(plant(sofaX - 1.35, 0, sofaZ - 0.15, 0.95, false));
   const floorCushion = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), mat(0xd9b48a, { roughness: 0.95 }));
@@ -488,19 +522,129 @@ export function buildCozyRoom(scene) {
   floorCushion.position.set(sofaX + 1.35, 0.1, sofaZ + 0.15);
   floorCushion.castShadow = true;
   root.add(floorCushion);
-  root.add(cyl(0.38, 0.38, 0.05, darkWood, sofaX + 0.15, 0.32, sofaZ - 1.05, 18));
-  root.add(cyl(0.05, 0.06, 0.3, darkWood, sofaX + 0.15, 0.15, sofaZ - 1.05, 10));
-  root.add(box(0.18, 0.03, 0.24, mat(0x6b4a32), sofaX + 0.02, 0.36, sofaZ - 1.12));
-  root.add(cyl(0.03, 0.028, 0.07, mat(0xf4f0ea), sofaX + 0.28, 0.38, sofaZ - 0.96, 10));
+  root.add(cyl(0.38, 0.38, 0.05, darkWood, sofaX + 0.15, 0.32, sofaZ - 1.28, 18));
+  root.add(cyl(0.05, 0.06, 0.3, darkWood, sofaX + 0.15, 0.15, sofaZ - 1.28, 10));
+  root.add(box(0.18, 0.03, 0.24, mat(0x6b4a32), sofaX + 0.02, 0.36, sofaZ - 1.35));
+  root.add(cyl(0.03, 0.028, 0.07, mat(0xf4f0ea), sofaX + 0.28, 0.38, sofaZ - 1.18, 10));
 
   // Low media cabinet on the right-front
   const mediaX = 2.55, mediaZ = ROOM.maxZ - 0.62;
-  root.add(box(1.45, 0.48, 0.4, darkWood, mediaX, 0.24, mediaZ));
-  root.add(box(0.7, 0.08, 0.08, black, mediaX, 0.56, mediaZ));
-  root.add(box(0.55, 0.32, 0.04, mat(0x111318), mediaX, 0.78, mediaZ - 0.02));
-  const tv = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.28), mat(0xffffff, { map: screenTex(false), emissive: 0x88aacc, emissiveIntensity: 0.35 }));
-  tv.position.set(mediaX, 0.78, mediaZ + 0.01);
-  root.add(tv);
+  const media = new THREE.Group();
+  media.add(box(1.45, 0.48, 0.4, darkWood, 0, 0.24, 0));
+  media.add(box(0.7, 0.08, 0.08, black, 0, 0.56, 0));
+  media.add(box(0.55, 0.32, 0.04, mat(0x111318), 0, 0.78, -0.02));
+  const tvMat = mat(0xffffff, { map: screenTex(false), emissive: 0x88aacc, emissiveIntensity: 0.35 });
+  const tv = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.28), tvMat);
+  tv.position.set(0, 0.78, 0.01);
+  media.add(tv);
+  media.position.set(mediaX, 0, mediaZ);
+  tagInteract(media, 'tv');
+  root.add(media);
+  const tvCushion = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), mat(0xc4a484, { roughness: 0.95 }));
+  tvCushion.scale.set(1.25, 0.38, 1.05);
+  tvCushion.position.set(mediaX, 0.1, mediaZ - 0.95);
+  tvCushion.castShadow = true;
+  tagInteract(tvCushion, 'tv');
+  root.add(tvCushion);
+
+  // Vinyl / lo-fi corner along the right wall
+  const vinylX = ROOM.maxX - 1.15, vinylZ = -2.55;
+  const vinyl = new THREE.Group();
+  vinyl.add(box(0.72, 0.52, 0.46, darkWood, 0, 0.26, 0));
+  vinyl.add(box(0.66, 0.04, 0.4, mat(0x3a2a20), 0, 0.54, 0));
+  const platter = cyl(0.16, 0.16, 0.018, mat(0x1a1a1e, { metalness: 0.35, roughness: 0.4 }), 0, 0.57, 0.02, 24);
+  vinyl.add(platter);
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.008, 28), mat(0x1c1c22, { roughness: 0.35, metalness: 0.15 }));
+  disc.position.set(0, 0.585, 0.02);
+  vinyl.add(disc);
+  const label = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.01, 16), mat(0xc45c4a, { roughness: 0.6 }));
+  label.position.set(0, 0.59, 0.02);
+  vinyl.add(label);
+  vinyl.add(box(0.18, 0.012, 0.02, mat(0xc9a45c, { metalness: 0.4 }), 0.16, 0.6, -0.08));
+  const vinylLed = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), mat(0x3a2a20, { emissive: 0x221108, emissiveIntensity: 0.2 }));
+  vinylLed.position.set(-0.26, 0.56, 0.16);
+  vinyl.add(vinylLed);
+  vinyl.add(box(0.16, 0.22, 0.14, mat(0x4a3020), -0.42, 0.63, 0));
+  vinyl.add(box(0.16, 0.22, 0.14, mat(0x4a3020), 0.42, 0.63, 0));
+  vinyl.position.set(vinylX, 0, vinylZ);
+  tagInteract(vinyl, 'vinyl');
+  root.add(vinyl);
+
+  // Full-length mirror dressing corner
+  const mirrorX = ROOM.minX + 0.72, mirrorZ = 3.55;
+  const mirror = new THREE.Group();
+  mirror.add(box(0.08, 1.72, 0.52, darkWood, 0, 0.9, 0));
+  const glassM = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 1.58), mat(0xc9d8e8, { roughness: 0.08, metalness: 0.72, emissive: 0x88aacc, emissiveIntensity: 0.12 }));
+  glassM.rotation.y = Math.PI / 2;
+  glassM.position.set(0.05, 0.92, 0);
+  mirror.add(glassM);
+  mirror.add(box(0.42, 0.04, 0.42, darkWood, 0.12, 0.02, 0));
+  mirror.position.set(mirrorX, 0, mirrorZ);
+  tagInteract(mirror, 'mirror');
+  root.add(mirror);
+
+  // Coffee & tea bar on the back-right
+  const teaX = 3.85, teaZ = ROOM.minZ + 0.62;
+  const tea = new THREE.Group();
+  tea.add(box(1.35, 0.86, 0.48, darkWood, 0, 0.43, 0));
+  tea.add(box(1.4, 0.05, 0.52, mat(0x6b4630, { map: woodFurn }), 0, 0.88, 0));
+  tea.add(cyl(0.07, 0.08, 0.16, mat(0xd9cfc2), -0.38, 0.98, 0.02, 12));
+  const kettle = cyl(0.08, 0.09, 0.14, mat(0xc9a45c, { metalness: 0.45, roughness: 0.35 }), 0.05, 0.97, 0, 12);
+  tea.add(kettle);
+  tea.add(cyl(0.012, 0.012, 0.1, mat(0xc9a45c, { metalness: 0.4 }), 0.16, 1.02, 0, 8));
+  tea.add(cyl(0.035, 0.03, 0.07, mat(0xf4f0ea), 0.38, 0.95, 0.08, 10));
+  tea.add(box(0.18, 0.12, 0.12, mat(0x8b3a3a), -0.12, 0.96, -0.1));
+  tea.position.set(teaX, 0, teaZ);
+  tagInteract(tea, 'tea');
+  root.add(tea);
+  const steam = [];
+  for (let i = 0; i < 7; i++) {
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 5), mat(0xf7f1e6, { transparent: true, opacity: 0.0, roughness: 1 }));
+    puff.position.set(teaX + 0.38, 1.05, teaZ + 0.08);
+    puff.visible = false;
+    root.add(puff);
+    steam.push(puff);
+  }
+
+  // Plant watering shelf on the right-front wall side
+  const plantX = ROOM.maxX - 0.85, plantZ = 2.85;
+  const plantShelf = new THREE.Group();
+  plantShelf.add(box(0.42, 1.15, 0.85, darkWood, 0, 0.58, 0));
+  plantShelf.add(box(0.38, 0.03, 0.8, trimMat, 0.04, 0.42, 0));
+  plantShelf.add(box(0.38, 0.03, 0.8, trimMat, 0.04, 0.82, 0));
+  plantShelf.position.set(plantX, 0, plantZ);
+  root.add(plantShelf);
+  const potA = plant(plantX - 0.08, 0.44, plantZ - 0.22, 1.05, false);
+  const potB = plant(plantX - 0.08, 0.84, plantZ + 0.18, 0.9, true);
+  const potC = plant(plantX - 0.08, 0.02, plantZ + 0.05, 1.15, false);
+  tagInteract(potA, 'plants');
+  tagInteract(potB, 'plants');
+  tagInteract(potC, 'plants');
+  tagInteract(plantShelf, 'plants');
+  root.add(potA, potB, potC);
+  const can = new THREE.Group();
+  can.add(cyl(0.055, 0.06, 0.12, mat(0x7aa2d6, { metalness: 0.2 }), 0, 0.06, 0, 10));
+  can.add(cyl(0.012, 0.012, 0.16, mat(0x7aa2d6), 0.08, 0.1, 0, 8));
+  can.position.set(plantX - 0.28, 0.84, plantZ - 0.28);
+  tagInteract(can, 'plants');
+  root.add(can);
+
+  const notes = [];
+  for (let i = 0; i < 8; i++) {
+    const note = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 5), mat(0xf2d48a, { emissive: 0xf2d48a, emissiveIntensity: 0.8, transparent: true, opacity: 0 }));
+    note.visible = false;
+    root.add(note);
+    notes.push(note);
+  }
+
+  const hoverRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.28, 0.36, 28),
+    new THREE.MeshBasicMaterial({ color: 0xf2d48a, transparent: true, opacity: 0.0, side: THREE.DoubleSide })
+  );
+  hoverRing.rotation.x = -Math.PI / 2;
+  hoverRing.position.y = 0.02;
+  hoverRing.visible = false;
+  root.add(hoverRing);
 
   scene.fog = new THREE.Fog(0x241810, 16, 34);
   const hemi = new THREE.HemisphereLight(0xffe2c4, 0x3a2a22, 0.78);
@@ -547,20 +691,157 @@ export function buildCozyRoom(scene) {
     collider(ROOM.maxX - 0.78, ROOM.maxX - 0.32, 2.32, 2.78, 'plantR'),
     collider(consoleX - 0.88, consoleX + 0.88, consoleZ - 0.28, consoleZ + 0.28, 'console'),
     collider(sofaX - 1.05, sofaX + 1.05, sofaZ - 0.48, sofaZ + 0.48, 'sofa'),
-    collider(sofaX - 0.28, sofaX + 0.58, sofaZ - 1.48, sofaZ - 0.62, 'coffee'),
+    collider(sofaX - 0.28, sofaX + 0.58, sofaZ - 1.7, sofaZ - 0.86, 'coffee'),
     collider(mediaX - 0.82, mediaX + 0.82, mediaZ - 0.28, mediaZ + 0.28, 'media'),
+    collider(vinylX - 0.48, vinylX + 0.48, vinylZ - 0.32, vinylZ + 0.32, 'vinyl'),
+    collider(mirrorX - 0.22, mirrorX + 0.28, mirrorZ - 0.32, mirrorZ + 0.32, 'mirror'),
+    collider(teaX - 0.75, teaX + 0.75, teaZ - 0.32, teaZ + 0.32, 'tea'),
+    collider(plantX - 0.28, plantX + 0.28, plantZ - 0.5, plantZ + 0.5, 'plants'),
     collider(ROOM.minX, ROOM.minX + 0.22, ROOM.minZ, ROOM.maxZ, 'wallL'),
     collider(ROOM.minX, ROOM.maxX, ROOM.minZ, ROOM.minZ + 0.22, 'wallB')
   ];
 
-  const hotspots = [
-    { name: 'window', x: winX, z: ROOM.minZ + 1.35, faceX: winX, faceZ: winZ, motion: '左右張望', line: '夕陽好漂亮…窗外的城市亮起來了。' },
-    { name: 'beanbag', x: beanX - 1.05, z: beanZ, faceX: beanX, faceZ: beanZ, motion: '想睡', line: '貓咪睡得好香，我也想窩一下…' },
-    { name: 'desk', x: deskX + 0.15, z: deskZ + 1.25, faceX: deskX, faceZ: deskZ, motion: '托腮思考', line: '桌上的畫面好複雜，讓我想想。' },
-    { name: 'lamp', x: lampX - 0.85, z: lampZ - 0.15, faceX: lampX, faceZ: lampZ, motion: '眨眼放電', line: '這盞燈暖暖的，好舒服。' },
-    { name: 'shelf', x: ROOM.minX + 1.15, z: -1.35, faceX: ROOM.minX + 0.32, faceZ: -1.35, motion: '伸手邀請', line: '架上好多小玩偶，要一起看嗎？' },
-    { name: 'sofa', x: sofaX + 0.1, z: sofaZ - 1.55, faceX: sofaX, faceZ: sofaZ, motion: '想睡', line: '沙發看起來軟軟的，坐一下也好。' }
+  const chairX = deskX + 0.04, chairZ = deskZ + 0.68;
+  const interactables = [
+    { id: 'chair', label: '坐下辦公', kind: 'sit', approach: { x: chairX, z: chairZ + 0.78 }, seat: { x: chairX, z: chairZ, yaw: Math.PI + 0.12 }, stand: { x: chairX, z: chairZ + 0.82 }, ignore: ['chair'], pose: 'deskSit', line: '坐好了，來看一下螢幕上的進度～', hold: true },
+    { id: 'desk', label: '坐下辦公', kind: 'sit', approach: { x: chairX, z: chairZ + 0.78 }, seat: { x: chairX, z: chairZ, yaw: Math.PI + 0.12 }, stand: { x: chairX, z: chairZ + 0.82 }, ignore: ['chair'], pose: 'deskSit', line: '坐好了，來看一下螢幕上的進度～', hold: true },
+    { id: 'sofa', label: '坐沙發休息', kind: 'sit', approach: { x: sofaX + 1.28, z: sofaZ - 0.1 }, seat: { x: sofaX, z: sofaZ - 0.04, yaw: Math.PI }, stand: { x: sofaX + 1.28, z: sofaZ - 0.1 }, ignore: ['sofa'], pose: 'sofaSit', line: '沙發好軟，讓我休息一下～', hold: true },
+    { id: 'lamp', label: '開/關立燈', kind: 'act', approach: { x: lampX - 0.78, z: lampZ - 0.08 }, face: { x: lampX, z: lampZ }, pose: 'lampReach', lineOn: '立燈打開了，房間暖暖的。', lineOff: '先把燈關掉，讓夕陽陪我就好。' },
+    { id: 'led', label: '開/關燈條', kind: 'act', approach: { x: deskX + 0.2, z: deskZ + 1.22 }, face: { x: deskX, z: deskZ }, pose: 'lampReach', lineOn: '桌邊燈條亮起來了。', lineOff: '燈條先關掉，眼睛休息一下。' },
+    { id: 'beanbag', label: '摸摸貓咪', kind: 'act', approach: { x: beanX - 0.95, z: beanZ + 0.08 }, face: { x: beanX, z: beanZ }, pose: 'petCat', line: '乖喔…貓咪耳朵動了一下，好可愛。' },
+    { id: 'shelf', label: '看書櫃', kind: 'act', approach: { x: ROOM.minX + 1.18, z: -1.35 }, face: { x: ROOM.minX + 0.32, z: -1.35 }, pose: 'browse', line: '這本封面好漂亮，還有好多小公仔！' },
+    { id: 'window', label: '看窗外', kind: 'act', approach: { x: winX, z: ROOM.minZ + 1.38 }, face: { x: winX, z: winZ }, pose: 'gaze', line: '夕陽把城市染成金色了…', toggleBlinds: true },
+    { id: 'monitors', label: '切換螢幕', kind: 'act', approach: { x: chairX, z: chairZ + 0.78 }, face: { x: deskX, z: deskZ }, pose: 'browse', lineOn: '螢幕亮起來了。', lineOff: '先把螢幕關掉休息一下。' },
+    { id: 'vinyl', label: '播放唱片', kind: 'act', approach: { x: vinylX - 0.85, z: vinylZ + 0.15 }, face: { x: vinylX, z: vinylZ }, pose: 'groove', lineOn: '來點輕音樂，跟著節奏搖一搖～', lineOff: '音樂先停一下，房間安靜下來了。' },
+    { id: 'mirror', label: '照鏡子', kind: 'act', approach: { x: mirrorX + 0.95, z: mirrorZ }, face: { x: mirrorX, z: mirrorZ }, pose: 'mirror', line: '今天這套衣服好看嗎？轉一圈給你看！' },
+    { id: 'tea', label: '泡杯熱茶', kind: 'act', approach: { x: teaX, z: teaZ + 0.82 }, face: { x: teaX, z: teaZ }, pose: 'sip', line: '熱茶好香，慢慢喝一口～' },
+    { id: 'plants', label: '幫植物澆水', kind: 'act', approach: { x: plantX - 0.85, z: plantZ }, face: { x: plantX, z: plantZ }, pose: 'water', line: '喝飽水的葉子看起來更有精神了。' },
+    { id: 'tv', label: '玩遊戲', kind: 'sit', approach: { x: mediaX, z: mediaZ - 1.45 }, seat: { x: mediaX, z: mediaZ - 0.95, yaw: 0 }, stand: { x: mediaX, z: mediaZ - 1.5 }, ignore: [], pose: 'gameSit', line: '手把拿好，這關我一定會過！', hold: true }
   ];
+
+  const hotspots = interactables.map((it) => ({
+    name: it.id,
+    x: it.approach.x,
+    z: it.approach.z,
+    faceX: (it.face && it.face.x) || (it.seat && it.seat.x),
+    faceZ: (it.face && it.face.z) || (it.seat && it.seat.z),
+    motion: null,
+    line: it.line || it.lineOn
+  }));
+
+  const state = {
+    lampOn: true,
+    ledOn: true,
+    vinylOn: false,
+    monitorsOn: true,
+    blindsOpen: true,
+    teaOn: false,
+    petT: 0,
+    hoverId: null
+  };
+
+  function applyLamp() {
+    lampLight.intensity = state.lampOn ? 1.7 : 0.04;
+    shadeMat.emissiveIntensity = state.lampOn ? 0.55 : 0.04;
+    shadeMat.emissive.setHex(state.lampOn ? 0xffc878 : 0x22180c);
+    hemi.intensity = state.lampOn ? 0.78 : 0.42;
+  }
+  function applyLed() {
+    ledLight.intensity = state.ledOn ? 1.15 : 0.02;
+    ledStrip.material.emissiveIntensity = state.ledOn ? 2.2 : 0.08;
+  }
+  function applyMonitors() {
+    screens.forEach((s) => { s.material.emissiveIntensity = state.monitorsOn ? 0.45 : 0.02; });
+    tvMat.emissiveIntensity = state.monitorsOn ? 0.35 : 0.04;
+  }
+  function applyBlinds() {
+    blinds.forEach((slat, i) => {
+      slat.position.y = state.blindsOpen ? 0.58 - i * 0.15 : 0.62 - i * 0.045;
+      slat.scale.y = state.blindsOpen ? 1 : 1.8;
+    });
+    glass.material.emissiveIntensity = state.blindsOpen ? 0.45 : 0.18;
+    winLight.intensity = state.blindsOpen ? 1.35 : 0.45;
+  }
+  function applyVinyl() {
+    vinylLed.material.emissive.setHex(state.vinylOn ? 0x7dcea0 : 0x221108);
+    vinylLed.material.emissiveIntensity = state.vinylOn ? 1.6 : 0.2;
+  }
+
+  const hoverTargets = {
+    chair: { x: chairX, z: chairZ },
+    desk: { x: deskX, z: deskZ + 0.2 },
+    sofa: { x: sofaX, z: sofaZ },
+    lamp: { x: lampX, z: lampZ },
+    led: { x: deskX, z: ROOM.minZ + 0.3 },
+    beanbag: { x: beanX, z: beanZ },
+    shelf: { x: ROOM.minX + 0.4, z: -1.35 },
+    window: { x: winX, z: ROOM.minZ + 0.4 },
+    monitors: { x: deskX, z: deskZ },
+    vinyl: { x: vinylX, z: vinylZ },
+    mirror: { x: mirrorX, z: mirrorZ },
+    tea: { x: teaX, z: teaZ },
+    plants: { x: plantX, z: plantZ },
+    tv: { x: mediaX, z: mediaZ - 0.4 }
+  };
+
+  function setHover(id) {
+    state.hoverId = id;
+    const t = id && hoverTargets[id];
+    hoverRing.visible = !!t;
+    hoverRing.material.opacity = t ? 0.85 : 0;
+    if (t) hoverRing.position.set(t.x, 0.02, t.z);
+  }
+
+  function findInteractable(id) {
+    return interactables.find((it) => it.id === id) || null;
+  }
+
+  function trigger(id) {
+    if (id === 'lamp') { state.lampOn = !state.lampOn; applyLamp(); return state.lampOn; }
+    if (id === 'led') { state.ledOn = !state.ledOn; applyLed(); return state.ledOn; }
+    if (id === 'vinyl') { state.vinylOn = !state.vinylOn; applyVinyl(); return state.vinylOn; }
+    if (id === 'monitors') { state.monitorsOn = !state.monitorsOn; applyMonitors(); return state.monitorsOn; }
+    if (id === 'window') { state.blindsOpen = !state.blindsOpen; applyBlinds(); return state.blindsOpen; }
+    if (id === 'tea') { state.teaOn = true; return true; }
+    if (id === 'beanbag') { state.petT = 2.4; return true; }
+    return true;
+  }
+
+  function updateEffects(dt, time) {
+    if (state.vinylOn) {
+      disc.rotation.y += dt * 4.2;
+      label.rotation.y += dt * 4.2;
+    }
+    notes.forEach((n, i) => {
+      if (!state.vinylOn) { n.visible = false; n.material.opacity = 0; return; }
+      n.visible = true;
+      const u = (time * 0.35 + i * 0.13) % 1;
+      n.position.set(vinylX + Math.sin(time * 1.4 + i) * 0.18, 0.85 + u * 0.7, vinylZ + Math.cos(time * 1.1 + i) * 0.12);
+      n.material.opacity = 0.75 * (1 - u);
+    });
+    steam.forEach((p, i) => {
+      if (!state.teaOn) { p.visible = false; return; }
+      p.visible = true;
+      const u = (time * 0.45 + i * 0.14) % 1;
+      p.position.set(teaX + 0.38 + Math.sin(time + i) * 0.02, 1.02 + u * 0.28, teaZ + 0.08);
+      p.material.opacity = 0.45 * (1 - u);
+    });
+    if (state.petT > 0) {
+      state.petT -= dt;
+      catTail.rotation.z = Math.sin(time * 10) * 0.45;
+      cat.position.y = 0.54 + Math.sin(time * 8) * 0.012;
+    } else {
+      catTail.rotation.z *= 0.9;
+      cat.position.y += (0.54 - cat.position.y) * 0.1;
+    }
+    if (state.teaOn && Math.random() < dt * 0.02) state.teaOn = false;
+  }
+
+  applyLamp();
+  applyLed();
+  applyMonitors();
+  applyBlinds();
+  applyVinyl();
 
   const walkBounds = {
     minX: ROOM.minX + 0.72,
@@ -570,15 +851,20 @@ export function buildCozyRoom(scene) {
   };
   const floorY = 0;
 
-  return { root, colliders, hotspots, walkBounds, floorY, ROOM };
+  return {
+    root, colliders, hotspots, walkBounds, floorY, ROOM,
+    interactables, state, setHover, findInteractable, trigger, updateEffects,
+    lights: { lampLight, ledLight, hemi, sun, winLight }
+  };
 }
 
-export function resolveCollision(x, z, radius, colliders, bounds) {
+export function resolveCollision(x, z, radius, colliders, bounds, ignore) {
   const skin = radius + 0.012;
   let nx = Math.max(bounds.minX, Math.min(bounds.maxX, x));
   let nz = Math.max(bounds.minZ, Math.min(bounds.maxZ, z));
   for (let iter = 0; iter < 8; iter++) {
     for (const c of colliders) {
+      if (ignore && ignore.includes(c.name)) continue;
       const cx = Math.max(c.minX, Math.min(nx, c.maxX));
       const cz = Math.max(c.minZ, Math.min(nz, c.maxZ));
       let dx = nx - cx, dz = nz - cz;
@@ -605,9 +891,10 @@ export function resolveCollision(x, z, radius, colliders, bounds) {
   return { x: nx, z: nz };
 }
 
-export function pointBlocked(x, z, radius, colliders, bounds) {
+export function pointBlocked(x, z, radius, colliders, bounds, ignore) {
   if (x < bounds.minX || x > bounds.maxX || z < bounds.minZ || z > bounds.maxZ) return true;
   for (const c of colliders) {
+    if (ignore && ignore.includes(c.name)) continue;
     const cx = Math.max(c.minX, Math.min(x, c.maxX));
     const cz = Math.max(c.minZ, Math.min(z, c.maxZ));
     const dx = x - cx, dz = z - cz;
@@ -625,20 +912,20 @@ export function randomFreePoint(radius, colliders, bounds) {
   return { x: 0.1, z: 0.3 };
 }
 
-export function nearestFreePoint(x, z, radius, colliders, bounds, preferX, preferZ) {
-  if (!pointBlocked(x, z, radius, colliders, bounds)) return { x, z };
+export function nearestFreePoint(x, z, radius, colliders, bounds, preferX, preferZ, ignore) {
+  if (!pointBlocked(x, z, radius, colliders, bounds, ignore)) return { x, z };
   const fromX = preferX ?? x, fromZ = preferZ ?? z;
   let best = null, bestScore = Infinity;
   const consider = (px, pz) => {
     if (px < bounds.minX || px > bounds.maxX || pz < bounds.minZ || pz > bounds.maxZ) return;
-    if (pointBlocked(px, pz, radius, colliders, bounds)) return;
+    if (pointBlocked(px, pz, radius, colliders, bounds, ignore)) return;
     const score = Math.hypot(px - x, pz - z) + Math.hypot(px - fromX, pz - fromZ) * 0.35;
     if (score < bestScore) {
       bestScore = score;
       best = { x: px, z: pz };
     }
   };
-  const resolved = resolveCollision(x, z, radius, colliders, bounds);
+  const resolved = resolveCollision(x, z, radius, colliders, bounds, ignore);
   consider(resolved.x, resolved.z);
   for (let ring = 1; ring <= 28; ring++) {
     const reach = ring * 0.14;
