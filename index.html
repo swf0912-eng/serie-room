@@ -1009,6 +1009,7 @@ async function init(){
   window.__room=room;
   window.__cam=cam;
   window.__camera=camera;
+  window.__renderer=renderer;
   window.__snapCamera=()=>{cam.snap=true;updateCamera();cam.snap=false;return {x:camera.position.x,y:camera.position.y,z:camera.position.z,tx:camTarget.x,ty:camTarget.y,tz:camTarget.z}};
   window.__cameraBounds=cameraInteriorBounds;
   window.__cameraBlocked=()=>wallBlocksView(clampCameraTarget(),camera.position);
