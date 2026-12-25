@@ -1,5 +1,5 @@
 // Bump VERSION on each release so old caches are dropped on activate.
-const VERSION = 'vivid-room-v4';
+const VERSION = 'vivid-room-v5';
 const CORE = [
   './',
   './index.html',
@@ -19,6 +19,7 @@ const CORE = [
   './outfits/sendagaya-shino.glb',
   './outfits/victoria-rubin.glb',
   './outfits/vita.glb',
+  './outfits/police.glb',
   './outfits/vivi.glb',
   './outfits/vroid-base-body.glb'
 ];

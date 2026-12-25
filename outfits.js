@@ -51,6 +51,13 @@ export const OUTFITS = [
     line: '純白長袖洋裝，今天想走溫柔路線。',
     url: './outfits/hair-sample-dress.glb',
     source: 'HairSample_Female.vrm'
+  },
+  {
+    id: 'police',
+    name: '特警制服',
+    line: '特警制服換好了，今天由我來守護這個房間！',
+    url: './outfits/police.glb',
+    source: 'ぞんぞん子 警察官 by zonzong_0719 (VRoid Hub)'
   }
 ];
 
