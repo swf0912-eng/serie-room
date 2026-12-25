@@ -53,7 +53,6 @@ body.menu-open #menuPanel{pointer-events:auto;visibility:visible;max-height:min(
 #outfits button{min-height:44px;padding:10px 14px;touch-action:manipulation}
 #outfitLoad{display:none;margin-top:8px;font-size:13px;opacity:.85}
 #outfitLoad.show{display:block}
-#wardrobeOpen{min-height:44px}
 #joyBase{position:fixed;width:124px;height:124px;border-radius:50%;border:2px solid rgba(220,190,120,.55);background:rgba(20,14,30,.35);backdrop-filter:blur(3px);z-index:26;pointer-events:none;display:none;transform:translate(-50%,-50%)}
 #joyKnob{position:absolute;left:50%;top:50%;width:54px;height:54px;border-radius:50%;background:rgba(243,234,216,.9);border:2px solid rgba(180,140,70,.8);box-shadow:0 4px 14px rgba(0,0,0,.4);transform:translate(-50%,-50%)}
 #interactBtn{position:fixed;right:16px;bottom:calc(118px + env(safe-area-inset-bottom));z-index:28;width:82px;height:82px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:rgba(58,42,82,.55);border:2px solid rgba(220,190,120,.35);color:#f3ead8;opacity:.45;touch-action:manipulation;transition:opacity .2s ease,background .2s ease,box-shadow .2s ease,transform .12s ease}
@@ -61,32 +60,9 @@ body.menu-open #menuPanel{pointer-events:auto;visibility:visible;max-height:min(
 #interactBtn .ib-sub{font-size:11px;line-height:1.15;max-width:70px;text-align:center;opacity:.9}
 #interactBtn.ready{opacity:1;background:rgba(123,75,183,.92);border-color:rgba(255,220,150,.95);box-shadow:0 0 0 4px rgba(242,201,76,.25),0 8px 22px rgba(0,0,0,.4)}
 #interactBtn.ready:active{transform:scale(.94)}
-body.wardrobe-open #interactBtn,body.menu-open #interactBtn{opacity:0;pointer-events:none}
+body.menu-open #interactBtn{opacity:0;pointer-events:none}
 #zoomPad{position:fixed;left:10px;bottom:calc(118px + env(safe-area-inset-bottom));z-index:28;display:flex;flex-direction:column;gap:6px;pointer-events:auto}
 #zoomPad button{width:44px;height:44px;padding:0;font-size:22px;font-weight:700;background:rgba(28,18,14,.86)}
-body.wardrobe-open #menuDock,body.wardrobe-open #hint,body.wardrobe-open #hudTop,body.wardrobe-open #dialogue,body.wardrobe-open #bubble{opacity:0;pointer-events:none}
-body.wardrobe-open #zoomPad{left:8px;bottom:calc(12px + env(safe-area-inset-bottom))}
-#wardrobeDock{position:fixed;inset:0;z-index:40;display:none;pointer-events:none}
-body.wardrobe-open #wardrobeDock{display:block}
-#wardrobePanel{pointer-events:auto;position:absolute;top:0;right:0;bottom:0;width:min(48vw,520px);background:rgba(20,14,24,.9);border-left:1px solid rgba(220,190,120,.35);backdrop-filter:blur(10px);display:flex;flex-direction:column;padding:12px 10px calc(12px + env(safe-area-inset-bottom));overflow:hidden}
-#wardrobeHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-#wardrobeHead b{color:#e8c87e}
-#wardrobeTabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}
-#wardrobeTabs button{flex:0 0 auto;min-height:40px;padding:8px 12px}
-#wardrobeItems{flex:1;overflow:auto;display:flex;flex-wrap:wrap;align-content:flex-start;gap:7px;padding:8px 0}
-#wardrobeItems button{min-height:44px;padding:10px 12px}
-#wardrobeActions{display:flex;flex-wrap:wrap;gap:7px;padding-top:8px}
-#wardrobeActions button{min-height:44px}
-#wardrobeLoad{display:none;font-size:13px;opacity:.85;margin-top:6px}
-#wardrobeLoad.show{display:block}
-#drawerTabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 2px;-webkit-overflow-scrolling:touch}
-#drawerTabs button{flex:0 0 auto;min-height:40px;padding:8px 12px}
-#drawerItems{justify-content:flex-start;max-height:28dvh;overflow:auto}
-#drawerItems button{min-height:44px}
-@media (max-width:640px){
-  #wardrobePanel{width:52vw;padding:10px 8px calc(10px + env(safe-area-inset-bottom))}
-  #wardrobeItems button,#wardrobeTabs button,#wardrobeActions button{font-size:13px;padding:8px 10px}
-}
 h2{font-size:14px;opacity:.85;margin:12px 0 4px}
 #chatlog{display:flex;flex-direction:column;gap:8px;margin-top:8px;max-height:160px;overflow:auto}
 .msg{padding:9px 12px;border-radius:14px;max-width:85%;line-height:1.5}
@@ -116,14 +92,8 @@ h2{font-size:14px;opacity:.85;margin:12px 0 4px}
 <div id="menuDock">
  <div id="menuPanel">
   <h2>動作（點了馬上播）</h2><div class="row" id="motions"></div>
-  <h2>換裝</h2><div class="row" style="justify-content:flex-start"><button id="outfitBtn">選擇服裝</button><button id="wardrobeOpen" type="button">衣櫃</button></div>
+  <h2>換裝</h2><div class="row" style="justify-content:flex-start"><button id="outfitBtn">選擇服裝</button></div>
   <div id="outfits"><div class="row" id="outfitRow"></div><div id="outfitLoad">服裝載入中…</div></div>
-  <h2>單品混搭</h2>
-  <div id="drawerMix">
-   <div id="drawerTabs"></div>
-   <div class="row" id="drawerItems"></div>
-   <div class="row"><button type="button" id="mixOpen">打開衣櫃混搭</button><button type="button" id="drawerRandom">隨機穿搭</button><button type="button" id="drawerClear">清除單品</button></div>
-  </div>
   <h2>畫質</h2><div class="row" id="qualityRow"><button data-q="auto" class="on">自動</button><button data-q="high">高</button><button data-q="low">省電</button></div>
   <h2>聊天（靜態版）</h2>
   <div id="chatlog"></div>
@@ -138,18 +108,6 @@ h2{font-size:14px;opacity:.85;margin:12px 0 4px}
 <div id="joyBase"><div id="joyKnob"></div></div>
 <button id="interactBtn" type="button" aria-label="互動"><span class="ib-main">互動</span><span class="ib-sub" id="interactLabel">靠近家具</span></button>
 <div id="zoomPad"><button type="button" id="zoomIn" aria-label="放大">+</button><button type="button" id="zoomOut" aria-label="縮小">−</button></div>
-<div id="wardrobeDock">
- <aside id="wardrobePanel">
-  <div id="wardrobeHead"><b>衣櫃</b><button type="button" id="wardrobeClose">完成 / 關閉</button></div>
-  <div id="wardrobeTabs"></div>
-  <div id="wardrobeItems"></div>
-  <div id="wardrobeActions">
-   <button type="button" id="wardrobeRandom">隨機穿搭</button>
-   <button type="button" id="wardrobeClear">清除單品</button>
-  </div>
-  <div id="wardrobeLoad">單品載入中…</div>
- </aside>
-</div>
 </main>
 <script>
 window.__loadStep=function(pct,label){
@@ -171,7 +129,6 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import { buildCozyRoom, resolveCollision, pointBlocked, randomFreePoint, nearestFreePoint } from './cozy-room.js';
 import { OUTFITS, createOutfitSystem } from './outfits.js';
-import { createModularWardrobe, WARDROBE_CATEGORIES, MODULAR_ITEMS } from './modular-wardrobe.js';
 import { INTERACT_POSES, poseFromSpec } from './room-interact.js';
 import { createActionBar, hitTestCharacter, hitTestCharacterBounds } from './action-bar.js';
 import {
@@ -552,18 +509,7 @@ const CAM_MAX_PITCH=1.05;
 const CAM_MIN_FRAME=2.2;
 const CAM_LOOK_Y=1.05;
 const camHome={yaw:0.72,pitch:0.42,dist:6.4};
-let wardrobeOpen=false;
-let wardrobeCat='sets';
-let wardrobeSys=null;
 let lookY=CAM_LOOK_Y;
-const ZONE_FRAME={
-  full:{dist:2.7,pitch:0.28,lookY:1.05},
-  head:{dist:0.92,pitch:0.18,lookY:1.48},
-  torso:{dist:1.25,pitch:0.22,lookY:1.22},
-  hands:{dist:1.35,pitch:0.2,lookY:1.32},
-  hips:{dist:1.45,pitch:0.26,lookY:0.82},
-  feet:{dist:1.2,pitch:0.42,lookY:0.22}
-};
 const camTarget=new THREE.Vector3();
 const camDesired=new THREE.Vector3();
 const camDir=new THREE.Vector3();
@@ -613,7 +559,7 @@ function cancelFullBodyForWalk(){
 function walkTo(x,z,arriveMotion,arriveLine,face){
   cancelFullBodyForWalk();
   const p=nearestFreePoint(x,z,RADIUS,room.colliders,room.walkBounds,loco.x,loco.z,act.ignore);
-  loco.tx=p.x;loco.tz=p.z;loco.walking=true;loco.turning=false;loco.manual=false;loco.manualMag=1;
+  loco.tx=p.x;loco.tz=p.z;loco.walking=true;loco.turning=false;loco.manual=false;loco.manualSpeed=1.02;
   loco.arriveMotion=arriveMotion||null;loco.arriveLine=arriveLine||null;
   loco.faceX=face&&face.x!=null?face.x:null;
   loco.faceZ=face&&face.z!=null?face.z:null;
@@ -907,7 +853,7 @@ function currentPose(time,dt){
   }
   walkBlend+=( (wantWalk?1:0) - walkBlend)*step;
   if(walkBlend>0.012){
-    const amount=clamp(Math.max(loco.speed/1.02,0.28*walkBlend),0.22,1);
+    const amount=clamp(Math.max(loco.speed/1.15,0.28*walkBlend),0.22,1.45);
     const walkPose=walkCyclePose(loco.phase,amount);
     const layered=actionPose?overlayActionOnWalk(walkPose,actionPose):walkPose;
     if(walkBlend>=0.995)return layered;
@@ -983,13 +929,13 @@ function updateLocomotion(dt){
     avatar.rotation.y=loco.yaw;
     return;
   }
-  let wishX=0,wishZ=0,wishMag=0;
+  let wishX=0,wishZ=0,wishMag=0,wishSpeed=0;
   if(keysDown.has('w')||keysDown.has('arrowup'))wishZ-=1;
   if(keysDown.has('s')||keysDown.has('arrowdown'))wishZ+=1;
   if(keysDown.has('a')||keysDown.has('arrowleft'))wishX-=1;
   if(keysDown.has('d')||keysDown.has('arrowright'))wishX+=1;
-  if(wishX||wishZ)wishMag=1;
-  else if(joy.mag>0){wishX=joy.dx;wishZ=joy.dy;wishMag=joy.mag}
+  if(wishX||wishZ){wishMag=1;wishSpeed=1.05}
+  else if(joy.mag>0){wishX=joy.dx;wishZ=joy.dy;wishMag=joy.mag;wishSpeed=0.4+1.9*Math.pow(joy.mag,1.3)}
   if(wishMag>0){
     if(act.phase==='seated'||act.phase==='sitDown'){requestStand(null);return}
     cancelFullBodyForWalk();
@@ -1000,9 +946,9 @@ function updateLocomotion(dt){
     const len=Math.hypot(fx,fz)||1;
     loco.tx=loco.x+fx/len*0.8;loco.tz=loco.z+fz/len*0.8;
     loco.walking=true;loco.turning=false;loco.arriveMotion=null;loco.arriveLine=null;loco.faceCamera=false;loco.faceX=null;loco.faceZ=null;
-    loco.manual=true;loco.manualMag=0.35+0.65*wishMag;
+    loco.manual=true;loco.manualSpeed=wishSpeed;
   }else if(loco.manual){
-    loco.manual=false;loco.manualMag=1;
+    loco.manual=false;loco.manualSpeed=1.02;
     stopWalk();
   }
   const dx=loco.tx-loco.x, dz=loco.tz-loco.z;
@@ -1011,15 +957,15 @@ function updateLocomotion(dt){
     const targetYaw=Math.atan2(dx,dz);
     const dyaw=turnToward(targetYaw,dt,3.6);
     const aligned=dyaw<0.42;
-    const targetSpeed=aligned?1.02*(loco.manualMag||1):0;
-    loco.speed+=(targetSpeed-loco.speed)*Math.min(1,dt*5.2);
+    const targetSpeed=aligned?(loco.manual?(loco.manualSpeed||1.02):1.02):0;
+    loco.speed+=(targetSpeed-loco.speed)*Math.min(1,dt*6.5);
     const step=aligned?loco.speed*dt:0;
     const nx=loco.x+Math.sin(loco.yaw)*step;
     const nz=loco.z+Math.cos(loco.yaw)*step;
     const resolved=resolveCollision(nx,nz,RADIUS,room.colliders,room.walkBounds,act.ignore);
     const moved=Math.hypot(resolved.x-loco.x,resolved.z-loco.z);
     loco.x=resolved.x;loco.z=resolved.z;
-    loco.phase+=moved*7.4;
+    loco.phase+=moved*(7.4-clamp((loco.speed-1)/1.3,0,1)*1.4);
     if(moved<step*0.15&&dist>0.12){
       const px=Math.cos(loco.yaw), pz=-Math.sin(loco.yaw);
       let best=null, bestD=dist;
@@ -1032,7 +978,7 @@ function updateLocomotion(dt){
       if(best){loco.x=best.x;loco.z=best.z}
     }
   }else{
-    loco.speed+=(0-loco.speed)*Math.min(1,dt*6);
+    loco.speed+=(0-loco.speed)*Math.min(1,dt*7);
     if(loco.walking&&dist<=0.05){
       loco.walking=false;
       loco.turning=true;
@@ -1249,16 +1195,9 @@ function constrainCameraPosition(pos){
   settleCameraHeight(pos);
   return pos;
 }
-function camMinDist(){return wardrobeOpen?0.55:CAM_MIN_DIST}
-function camMinPitch(){return wardrobeOpen?-0.12:CAM_MIN_PITCH}
-function camMaxPitch(){return wardrobeOpen?1.2:CAM_MAX_PITCH}
-function applyWardrobeViewOffset(){
-  const w=stage.clientWidth,h=stage.clientHeight;
-  if(!wardrobeOpen){camera.clearViewOffset();return}
-  const leftFrac=w<=640?0.48:0.52;
-  const shift=w*(0.5-leftFrac/2);
-  camera.setViewOffset(w,h,shift,0,w,h);
-}
+function camMinDist(){return CAM_MIN_DIST}
+function camMinPitch(){return CAM_MIN_PITCH}
+function camMaxPitch(){return CAM_MAX_PITCH}
 function updateCamera(){
   cam.pitch=clamp(cam.pitch,camMinPitch(),camMaxPitch());
   cam.dist=clamp(cam.dist,camMinDist(),CAM_MAX_DIST);
@@ -1270,10 +1209,9 @@ function updateCamera(){
   );
   constrainCameraPosition(camDesired);
   if(cam.snap) camera.position.copy(camDesired);
-  else camera.position.lerp(camDesired,wardrobeOpen?0.16:0.12);
+  else camera.position.lerp(camDesired,0.12);
   constrainCameraPosition(camera.position);
   camera.lookAt(target.x,target.y,target.z);
-  applyWardrobeViewOffset();
 }
 
 async function applyOutfit(id, announce){
@@ -1283,11 +1221,9 @@ async function applyOutfit(id, announce){
   if(spec0&&spec0.id!=='default'&&loadEl){loadEl.classList.add('show');loadEl.textContent='服裝載入中…'}
   try{
     const next=await outfitSys.apply(id);
-    if(wardrobeSys)await wardrobeSys.onFullOutfit(next);
     if(vrm)enhanceCharacterMaterials(vrm.scene);
     localStorage.setItem('vivid-outfit', next);
     document.querySelectorAll('#outfitRow button').forEach(b=>b.classList.toggle('on', b.dataset.outfit===next));
-    paintWardrobeItems();
     const spec=OUTFITS.find(o=>o.id===next);
     if(announce&&spec)say(spec.line);
   }catch(err){
@@ -1312,133 +1248,6 @@ function buildOutfitUI(){
   const panel=document.getElementById('outfits');
   document.getElementById('outfitBtn').onclick=()=>panel.classList.toggle('open');
   panel.classList.add('open');
-}
-function fillItemButtons(box, cat){
-  if(!box)return;
-  box.innerHTML='';
-  const equipped=wardrobeSys?wardrobeSys.equipped:{};
-  if(cat==='sets'){
-    OUTFITS.forEach(o=>{
-      const b=document.createElement('button');
-      b.textContent=o.name;
-      b.dataset.outfit=o.id;
-      if(outfitSys&&outfitSys.current===o.id&&!(wardrobeSys&&wardrobeSys.modularBodyOn))b.classList.add('on');
-      b.onclick=()=>applyOutfit(o.id,true);
-      box.appendChild(b);
-    });
-    return;
-  }
-  const none=document.createElement('button');
-  none.textContent='無';
-  none.dataset.item='';
-  none.classList.toggle('on', !equipped[cat]);
-  none.onclick=()=>equipModular(cat,null);
-  box.appendChild(none);
-  (MODULAR_ITEMS[cat]||[]).forEach(it=>{
-    const b=document.createElement('button');
-    b.textContent=it.name;
-    b.dataset.item=it.id;
-    if(equipped[cat]===it.id)b.classList.add('on');
-    b.onclick=()=>equipModular(cat,it.id,it.line);
-    box.appendChild(b);
-  });
-}
-function paintWardrobeItems(){
-  fillItemButtons(document.getElementById('wardrobeItems'), wardrobeCat);
-  fillItemButtons(document.getElementById('drawerItems'), wardrobeCat==='sets'?'hat':wardrobeCat);
-  document.querySelectorAll('#drawerTabs button').forEach(b=>b.classList.toggle('on', b.dataset.cat===(wardrobeCat==='sets'?'hat':wardrobeCat)));
-}
-function frameWardrobeCat(cat){
-  const spec=WARDROBE_CATEGORIES.find(c=>c.id===cat)||WARDROBE_CATEGORIES[0];
-  const frame=ZONE_FRAME[spec.zone]||ZONE_FRAME.full;
-  cam.dist=frame.dist;
-  cam.pitch=frame.pitch;
-  lookY=frame.lookY;
-  cam.yaw=loco.yaw+0.18;
-  cam.snap=true;
-}
-async function equipModular(slot,id,line){
-  if(!wardrobeSys)return;
-  const loadEl=document.getElementById('wardrobeLoad');
-  if(loadEl)loadEl.classList.add('show');
-  try{
-    await wardrobeSys.equip(slot,id);
-    if(vrm)enhanceCharacterMaterials(vrm.scene);
-    paintWardrobeItems();
-    if(line)say(line);
-  }catch(err){
-    console.error(err);
-    say('這件單品暫時穿不上。');
-  }finally{
-    if(loadEl)loadEl.classList.remove('show');
-  }
-}
-function setWardrobeCat(cat){
-  wardrobeCat=cat||'sets';
-  document.querySelectorAll('#wardrobeTabs button').forEach(b=>b.classList.toggle('on', b.dataset.cat===wardrobeCat));
-  paintWardrobeItems();
-  if(wardrobeOpen)frameWardrobeCat(wardrobeCat);
-}
-function openWardrobe(cat){
-  wardrobeOpen=true;
-  document.body.classList.add('wardrobe-open');
-  if(window.__actionBar)window.__actionBar.hide();
-  setMenuOpen(false);
-  camHome.yaw=cam.yaw;camHome.pitch=cam.pitch;camHome.dist=cam.dist;
-  setWardrobeCat(cat||wardrobeCat||'sets');
-  applyWardrobeViewOffset();
-}
-function closeWardrobe(){
-  wardrobeOpen=false;
-  document.body.classList.remove('wardrobe-open');
-  lookY=CAM_LOOK_Y;
-  cam.yaw=camHome.yaw;cam.pitch=camHome.pitch;cam.dist=camHome.dist;
-  camera.clearViewOffset();
-  camera.aspect=stage.clientWidth/stage.clientHeight;
-  camera.updateProjectionMatrix();
-}
-function buildWardrobeUI(){
-  const tabs=document.getElementById('wardrobeTabs');
-  WARDROBE_CATEGORIES.forEach(c=>{
-    const b=document.createElement('button');
-    b.textContent=c.name;
-    b.dataset.cat=c.id;
-    b.onclick=()=>setWardrobeCat(c.id);
-    tabs.appendChild(b);
-  });
-  const drawerTabs=document.getElementById('drawerTabs');
-  WARDROBE_CATEGORIES.filter(c=>c.id!=='sets').forEach(c=>{
-    const b=document.createElement('button');
-    b.textContent=c.name;
-    b.dataset.cat=c.id;
-    b.onclick=()=>{wardrobeCat=c.id;paintWardrobeItems();openWardrobe(c.id)};
-    drawerTabs.appendChild(b);
-  });
-  document.getElementById('wardrobeOpen').onclick=()=>openWardrobe('sets');
-  document.getElementById('mixOpen').onclick=()=>openWardrobe(wardrobeCat==='sets'?'hat':wardrobeCat);
-  document.getElementById('drawerRandom').onclick=()=>document.getElementById('wardrobeRandom').click();
-  document.getElementById('drawerClear').onclick=()=>document.getElementById('wardrobeClear').click();
-  document.getElementById('wardrobeClose').onclick=()=>closeWardrobe();
-  document.getElementById('wardrobeRandom').onclick=async()=>{
-    if(!wardrobeSys)return;
-    await wardrobeSys.randomize();
-    if(vrm)enhanceCharacterMaterials(vrm.scene);
-    paintWardrobeItems();
-    say('隨機穿搭完成！');
-  };
-  document.getElementById('wardrobeClear').onclick=async()=>{
-    if(!wardrobeSys)return;
-    await wardrobeSys.clearModular();
-    await outfitSys.apply(localStorage.getItem('vivid-outfit')||'default');
-    if(vrm)enhanceCharacterMaterials(vrm.scene);
-    paintWardrobeItems();
-    say('單品都拿下來了。');
-  };
-  const panel=document.getElementById('wardrobePanel');
-  ['pointerdown','pointerup','pointermove','click','wheel','touchstart','touchmove'].forEach(ev=>{
-    panel.addEventListener(ev,e=>e.stopPropagation(),{passive:ev==='touchstart'||ev==='touchmove'||ev==='wheel'?false:true});
-  });
-  paintWardrobeItems();
 }
 function setMenuOpen(open){
   document.body.classList.toggle('menu-open', !!open);
@@ -1490,15 +1299,12 @@ async function init(){
    .forEach(n=>{bones[n]=vrm.humanoid.getNormalizedBoneNode(n)});
   if(bones.hips)hipsBaseY=bones.hips.position.y;
   if(vrm.lookAt)vrm.lookAt.target=lookTarget;
-  window.__loadStep&&window.__loadStep(90,'衣櫃準備中…');
+  window.__loadStep&&window.__loadStep(90,'服裝準備中…');
   outfitSys=createOutfitSystem(vrm);
-  wardrobeSys=createModularWardrobe(vrm, outfitSys);
   buildOutfitUI();
-  buildWardrobeUI();
   await applyOutfit(localStorage.getItem('vivid-outfit')||'default', false);
-  await wardrobeSys.restore();
+  try{localStorage.removeItem('vivid-modular')}catch(_){}
   if(vrm)enhanceCharacterMaterials(vrm.scene);
-  paintWardrobeItems();
   window.__vrm=vrm;
   window.__loco=loco;
   window.__room=room;
@@ -1509,12 +1315,7 @@ async function init(){
   window.__cameraBlocked=()=>wallBlocksView(clampCameraTarget(),camera.position);
   window.__avatar=avatar;
   window.__outfitSys=outfitSys;
-  window.__wardrobeSys=wardrobeSys;
   window.__applyOutfit=applyOutfit;
-  window.__openWardrobe=openWardrobe;
-  window.__closeWardrobe=closeWardrobe;
-  window.__setWardrobeCat=setWardrobeCat;
-  window.__equipModular=equipModular;
   window.__setLookY=(y)=>{lookY=y;};
   window.__playMotion=playMotion;
   window.__playMotionByLabel=(label,announce)=>playMotionByLabel(label,!!announce);
@@ -1568,7 +1369,7 @@ function updateJoy(e){
 }
 stage.addEventListener('pointerdown',e=>{
   if(pinchActive)return;
-  if(joy.id===null&&!wardrobeOpen&&inJoyZone(e)){
+  if(joy.id===null&&inJoyZone(e)){
     joy.id=e.pointerId;joy.ox=e.clientX;joy.oy=e.clientY;joy.dx=0;joy.dy=0;joy.mag=0;
     joyBase.style.left=e.clientX+'px';
     joyBase.style.top=e.clientY+'px';
@@ -1669,10 +1470,6 @@ stage.addEventListener('pointerup',e=>{
   setPointerFromEvent(e);
   raycaster.setFromCamera(pointer,camera);
   const charHit=pickCharacterHit();
-  if(wardrobeOpen){
-    actionBar.hide();
-    return;
-  }
   if(charHit){
     actionBar.toggle();
     if(actionBar.isOpen())nextLine();
@@ -1758,7 +1555,6 @@ window.addEventListener('resize',()=>{
   quality=resolveQuality(qualityMode);
   renderer.setPixelRatio(quality.dpr);
   renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
-  applyWardrobeViewOffset();
 });
 camera.position.set(4.6,2.35,4.4);
 constrainCameraPosition(camera.position);
@@ -1787,7 +1583,6 @@ renderer.setAnimationLoop(()=>{
         seated:act.phase==='sitDown'||act.phase==='seated'||act.phase==='standUp'
       });
     }
-    if(wardrobeSys&&wardrobeSys.update)wardrobeSys.update();
   }
   if(room.updateEffects)room.updateEffects(dt,time);
   updateCharacterLights(charLights,avatar,camera);
@@ -1827,7 +1622,7 @@ const KEYWORD_REPLIES=[
   {keys:['難過','傷心','哭','煩'],lines:['沒關係的，我在這裡陪你，慢慢說就好。','抱抱你，今天先不要想太多了。','難過的時候就靠著我，我不會走開的。']},
   {keys:['餓','吃飯','晚餐','午餐','早餐'],lines:['吃飯時間到！要吃飽飽才有力氣喔。','我也餓了…想吃熱熱的湯，暖暖的！','記得慢慢吃，不要狼吞虎嚥喔。']},
   {keys:['天氣','下雨','好熱','好冷'],lines:['我剛剛有看天氣喔，出門記得看一下再走！','不管外面天氣怎樣，房間裡都暖暖的。','天氣變化大，要照顧好自己喔。']},
-  {keys:['衣服','穿搭','好看嗎'],lines:['好看好看！我轉一圈給你看！','今天這套我自己也很滿意，嘿嘿。','衣櫃裡還有很多套，要不要幫我挑？']},
+  {keys:['衣服','穿搭','好看嗎'],lines:['好看好看！我轉一圈給你看！','今天這套我自己也很滿意，嘿嘿。','我還有很多套衣服，要不要幫我挑？']},
   {keys:['晚安','睡覺','睡了'],lines:['晚安～做個好夢，明天見！','睡前不要滑手機太久喔，晚安！','我會在房間裡等你醒來，晚安。']},
   {keys:['早安','起床'],lines:['早安早安！新的一天開始啦！','起床啦？先伸個懶腰，精神百倍！','早上好～今天也要閃閃發亮喔！']}
 ];
