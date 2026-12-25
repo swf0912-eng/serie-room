@@ -62,6 +62,11 @@ body.menu-open #menuPanel{pointer-events:auto;visibility:visible;max-height:min(
 .bodyRow output{text-align:right;font-size:13px;color:#e8c87e;font-variant-numeric:tabular-nums}
 .bodyRow input[type=range]{width:100%;height:34px;accent-color:#c9a45c;touch-action:pan-y}
 #bodyReset{margin-top:10px;min-height:44px;padding:10px 16px;touch-action:manipulation}
+#bodyPreviewNote{font-size:12.5px;opacity:.85;line-height:1.5;margin:6px 0 2px}
+#bodyFocusRow{display:flex;gap:7px;margin:6px 0 2px}
+#bodyFocusRow button{min-height:40px;padding:8px 14px;touch-action:manipulation}
+body.body-editing.menu-open #menuPanel{max-height:min(40dvh,400px);background:rgba(20,14,24,.8)}
+body.body-editing #dialogue,body.body-editing #bubble,body.body-editing #hint,body.body-editing #zoomPad,body.body-editing #interactBtn{opacity:0;pointer-events:none}
 #joyBase{position:fixed;width:124px;height:124px;border-radius:50%;border:2px solid rgba(220,190,120,.55);background:rgba(20,14,30,.35);backdrop-filter:blur(3px);z-index:26;pointer-events:none;display:none;transform:translate(-50%,-50%)}
 #joyKnob{position:absolute;left:50%;top:50%;width:54px;height:54px;border-radius:50%;background:rgba(243,234,216,.9);border:2px solid rgba(180,140,70,.8);box-shadow:0 4px 14px rgba(0,0,0,.4);transform:translate(-50%,-50%)}
 #interactBtn{position:fixed;right:16px;bottom:calc(118px + env(safe-area-inset-bottom));z-index:28;width:82px;height:82px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:rgba(58,42,82,.55);border:2px solid rgba(220,190,120,.35);color:#f3ead8;opacity:.45;touch-action:manipulation;transition:opacity .2s ease,background .2s ease,box-shadow .2s ease,transform .12s ease}
@@ -515,6 +520,8 @@ const tip=document.getElementById('tip');
 let hoverId=null;
 const cam={yaw:0.72,pitch:0.42,dist:6.4,drag:false,id:null,lx:0,ly:0,moved:0,snap:false};
 const joy={id:null,ox:0,oy:0,dx:0,dy:0,mag:0};
+// Body editor live preview: camera framing targets while the editor is open.
+const bodyPreview={active:false,focus:'body',dist:3.9,pitch:0.28,lookY:0.55,lookYTarget:0.55,saved:null};
 let nearestInteract=null;
 const CAM_MARGIN=0.42;
 const CAM_MIN_DIST=0.72;
@@ -697,7 +704,7 @@ function playMotionByLabel(label,announce,line){
 }
 function playIdle(){
   if(!vrm){scheduleIdle(6000);return}
-  if(loco.walking||busyHeld()||act.phase==='approach'){scheduleIdle(2500);return}
+  if(bodyPreview.active||loco.walking||busyHeld()||act.phase==='approach'){scheduleIdle(2500);return}
   if(Math.random()<0.45){
     const p=randomFreePoint(RADIUS,room.colliders,room.walkBounds);
     walkTo(p.x,p.z);
@@ -1034,6 +1041,16 @@ function updateLocomotion(dt){
     avatar.rotation.y=loco.yaw;
     return;
   }
+  if(bodyPreview.active){
+    // Preview holds her still facing the camera; joystick and keys are paused.
+    loco.walking=false;loco.speed=0;loco.manual=false;loco.turning=false;
+    loco.tx=loco.x;loco.tz=loco.z;
+    turnToward(Math.atan2(camera.position.x-loco.x,camera.position.z-loco.z),dt,3.4);
+    avatar.position.set(loco.x,0,loco.z);
+    avatar.rotation.y=loco.yaw;
+    lookTarget.position.copy(camera.position);
+    return;
+  }
   let wishX=0,wishZ=0,wishMag=0,wishSpeed=0;
   if(keysDown.has('w')||keysDown.has('arrowup'))wishZ-=1;
   if(keysDown.has('s')||keysDown.has('arrowdown'))wishZ+=1;
@@ -1180,7 +1197,7 @@ function clampCameraTarget(){
   const b=cameraInteriorBounds();
   camTarget.set(
     clamp(loco.x,b.minX,b.maxX),
-    lookY,
+    bodyPreview.active?bodyPreview.lookY:lookY,
     clamp(loco.z,b.minZ,b.maxZ)
   );
   return camTarget;
@@ -1304,12 +1321,18 @@ function camMinDist(){return CAM_MIN_DIST}
 function camMinPitch(){return CAM_MIN_PITCH}
 function camMaxPitch(){return CAM_MAX_PITCH}
 function updateCamera(){
+  if(bodyPreview.active){
+    // Ease toward the preview framing; user zoom/drag update the targets.
+    cam.dist+=(bodyPreview.dist-cam.dist)*0.09;
+    cam.pitch+=(bodyPreview.pitch-cam.pitch)*0.09;
+    bodyPreview.lookY+=(bodyPreview.lookYTarget-bodyPreview.lookY)*0.09;
+  }
   cam.pitch=clamp(cam.pitch,camMinPitch(),camMaxPitch());
   cam.dist=clamp(cam.dist,camMinDist(),CAM_MAX_DIST);
   const target=clampCameraTarget();
   camDesired.set(
     loco.x+Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist,
-    lookY+Math.sin(cam.pitch)*cam.dist*0.35,
+    target.y+Math.sin(cam.pitch)*cam.dist*0.35,
     loco.z+Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist
   );
   constrainCameraPosition(camDesired);
@@ -1425,6 +1448,50 @@ function applyBodyEditor(){
   bustBones.forEach(b=>b.scale.setScalar(bodyState.bust));
   applyFaceEditor();
 }
+function setBodyPreviewFocus(focus){
+  bodyPreview.focus=focus;
+  const h=bodyState.height||1;
+  if(focus==='face'){
+    bodyPreview.dist=1.3;bodyPreview.pitch=0.16;bodyPreview.lookYTarget=1.16*h;
+  }else{
+    bodyPreview.dist=3.9;bodyPreview.pitch=0.28;bodyPreview.lookYTarget=0.55*h;
+  }
+  document.querySelectorAll('#bodyFocusRow button').forEach(b=>{
+    b.classList.toggle('on',b.dataset.focus===focus);
+  });
+}
+function startBodyPreview(){
+  if(bodyPreview.active)return;
+  bodyPreview.active=true;
+  bodyPreview.saved={yaw:cam.yaw,pitch:cam.pitch,dist:cam.dist};
+  bodyPreview.lookY=lookY;
+  document.body.classList.add('body-editing');
+  clearTimeout(idleTimer);
+  keysDown.clear();
+  if(joy.id!==null)endJoy();
+  if(act.phase==='seated'||act.phase==='sitDown')requestStand(null);
+  else if(act.phase==='acting'||act.phase==='approach'){
+    act.phase='free';act.item=null;act.holdPose=null;act.ignore=null;
+  }
+  stopWalk();
+  current=null;
+  blendFrom=lastApplied;blendLeft=0.25;
+  if(window.__actionBar)window.__actionBar.hide();
+  setBodyPreviewFocus(bodyPreview.focus||'body');
+}
+function stopBodyPreview(){
+  if(!bodyPreview.active)return;
+  bodyPreview.active=false;
+  document.body.classList.remove('body-editing');
+  if(bodyPreview.saved){
+    cam.yaw=bodyPreview.saved.yaw;
+    cam.pitch=bodyPreview.saved.pitch;
+    cam.dist=bodyPreview.saved.dist;
+    bodyPreview.saved=null;
+  }
+  applyBodyEditor();
+  scheduleIdle(6000+Math.random()*4000);
+}
 function buildBodyEditorUI(){
   const panel=document.getElementById('bodyEditor');
   const btn=document.getElementById('bodyEditorBtn');
@@ -1432,7 +1499,26 @@ function buildBodyEditorUI(){
   btn.onclick=()=>{
     const open=panel.classList.toggle('open');
     btn.setAttribute('aria-expanded',open?'true':'false');
+    if(open){
+      startBodyPreview();
+      const menu=document.getElementById('menuPanel');
+      if(menu)requestAnimationFrame(()=>{menu.scrollTop=Math.max(0,panel.offsetTop-44)});
+    }else stopBodyPreview();
   };
+  const note=document.createElement('p');
+  note.id='bodyPreviewNote';
+  note.textContent='即時預覽中：拖曳滑桿立即套用。調面部會拉近臉部，調身材會切回全身。';
+  panel.appendChild(note);
+  const focusRow=document.createElement('div');
+  focusRow.id='bodyFocusRow';
+  [['body','全身預覽'],['face','臉部特寫']].forEach(([focus,label])=>{
+    const b=document.createElement('button');
+    b.type='button';b.dataset.focus=focus;b.textContent=label;
+    if(focus===bodyPreview.focus)b.classList.add('on');
+    b.onclick=()=>setBodyPreviewFocus(focus);
+    focusRow.appendChild(b);
+  });
+  panel.appendChild(focusRow);
   let group=null;
   const inputs={};
   BODY_SLIDERS.forEach(s=>{
@@ -1454,11 +1540,20 @@ function buildBodyEditorUI(){
     input.value=bodyState[s.key];
     const out=document.createElement('output');
     out.textContent=bodySliderText(s,bodyState[s.key]);
+    const focusPreview=()=>{
+      if(!bodyPreview.active)startBodyPreview();
+      setBodyPreviewFocus(s.face?'face':'body');
+    };
+    input.addEventListener('pointerdown',focusPreview);
+    input.addEventListener('focus',focusPreview);
     input.addEventListener('input',()=>{
       bodyState[s.key]=clamp(Number(input.value),s.min,s.max);
       out.textContent=bodySliderText(s,bodyState[s.key]);
       saveBodyState();
       applyBodyEditor();
+      // Keep the framing matched to the slider being dragged, live.
+      const want=s.face?'face':'body';
+      if(bodyPreview.active&&(bodyPreview.focus!==want||s.key==='height'))setBodyPreviewFocus(want);
     });
     inputs[s.key]={input,out,spec:s};
     row.append(label,input,out);
@@ -1527,6 +1622,9 @@ function setMenuOpen(open){
   btn.setAttribute('aria-expanded', open?'true':'false');
   btn.textContent=open?'收合 ▼':'選單 ▲';
   if(open&&window.__actionBar)window.__actionBar.hide();
+  const editor=document.getElementById('bodyEditor');
+  if(open&&editor&&editor.classList.contains('open'))startBodyPreview();
+  if(!open)stopBodyPreview();
 }
 function bindMenuDock(){
   const dock=document.getElementById('menuDock');
@@ -1610,6 +1708,7 @@ async function init(){
   window.__boneRot=name=>{const b=bones[name];return b?[b.rotation.x,b.rotation.y,b.rotation.z]:null};
   window.__bodyState=bodyState;
   window.__applyBodyEditor=applyBodyEditor;
+  window.__bodyPreview=bodyPreview;
   window.__stopWalk=stopWalk;
   window.__loadStep&&window.__loadStep(100,'載入完成！');
   setTimeout(()=>{loading.style.display='none'},350);
@@ -1647,7 +1746,7 @@ function updateJoy(e){
 }
 stage.addEventListener('pointerdown',e=>{
   if(pinchActive)return;
-  if(joy.id===null&&inJoyZone(e)){
+  if(joy.id===null&&!bodyPreview.active&&inJoyZone(e)){
     joy.id=e.pointerId;joy.ox=e.clientX;joy.oy=e.clientY;joy.dx=0;joy.dy=0;joy.mag=0;
     joyBase.style.left=e.clientX+'px';
     joyBase.style.top=e.clientY+'px';
@@ -1716,6 +1815,7 @@ stage.addEventListener('pointermove',e=>{
     cam.moved+=Math.hypot(dx,dy);
     cam.yaw-=dx*0.008;
     cam.pitch=clamp(cam.pitch+dy*0.006,camMinPitch(),camMaxPitch());
+    if(bodyPreview.active)bodyPreview.pitch=cam.pitch;
     cam.lx=e.clientX;cam.ly=e.clientY;
   }else if(vrm){
     const id=pickInteractable();
@@ -1786,6 +1886,7 @@ interactBtn.addEventListener('click',()=>{
 });
 function zoomBy(delta){
   cam.dist=clamp(cam.dist+delta,camMinDist(),CAM_MAX_DIST);
+  if(bodyPreview.active)bodyPreview.dist=clamp(cam.dist,0.9,5.2);
 }
 stage.addEventListener('wheel',e=>{
   e.preventDefault();
@@ -1823,6 +1924,7 @@ stage.addEventListener('touchcancel',endPinch,{passive:true});
 window.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){
+    if(bodyPreview.active)return;
     keysDown.add(k);e.preventDefault();
     if(act.phase==='seated'||act.phase==='sitDown')requestStand(null);
   }
