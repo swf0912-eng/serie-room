@@ -317,7 +317,7 @@ const MOTIONS=[
    K(0,P()),K(0.3,P({rightUpperArm:[0.28,0.55,-0.42],rightLowerArm:[0,2.15,0.28],head:[0.12,0,-0.08],neck:[0.05,0,0]},{oh:0.95,blink:0.75},0,{right:'cover'})),
    K(0.58,P({rightUpperArm:[0.28,0.55,-0.42],rightLowerArm:[0,2.22,0.28],head:[0.16,0,-0.1],neck:[0.07,0,0]},{oh:1,blink:0.9},0,{right:'cover'})),
    K(0.82,P({head:[0.05,0,0]},{relaxed:0.5,blink:0.4})),K(1,P())]},
- {label:'開心跳',line:'耶！太開心啦！',dur:2.2,keys:[
+ {label:'開心跳',line:'耶！太開心啦！',dur:2.2,fullBody:true,keys:[
    K(0,P()),
    K(0.16,P({leftUpperLeg:[0.52,0,0.04],rightUpperLeg:[0.52,0,-0.04],leftLowerLeg:[-1.02,0,0],rightLowerLeg:[-1.02,0,0],leftFoot:[0.42,0,0],rightFoot:[0.42,0,0],chest:[-0.18,0,0],leftUpperArm:[0.25,0,0.95],rightUpperArm:[0.25,0,-0.95],leftLowerArm:[0,-0.35,0],rightLowerArm:[0,0.35,0]},{happy:0.7},-0.05,{left:'looseFist',right:'looseFist'})),
    K(0.32,P({leftUpperArm:[0.1,0,0.55],rightUpperArm:[0.1,0,-0.55],leftLowerArm:[0,-0.25,0],rightLowerArm:[0,0.25,0],leftUpperLeg:[-0.08,0,0],rightUpperLeg:[-0.08,0,0],leftFoot:[-0.12,0,0],rightFoot:[-0.12,0,0]},{happy:0.9},0.04,{left:'open',right:'open'})),
@@ -329,7 +329,7 @@ const MOTIONS=[
    K(0,P()),K(0.3,P({head:[-0.08,0,0.36],neck:[0,0,0.14],leftUpperArm:[0.32,-0.28,0.48],leftLowerArm:[0,-1.95,-0.22],rightUpperArm:[0.32,0.28,-0.48],rightLowerArm:[0,1.95,0.22]},{happy:0.85},0,{left:'soft',right:'soft'})),
    K(0.62,P({head:[-0.1,0,-0.32],neck:[0,0,-0.12],leftUpperArm:[0.32,-0.28,0.48],leftLowerArm:[0,-1.95,-0.22],rightUpperArm:[0.32,0.28,-0.48],rightLowerArm:[0,1.95,0.22]},{happy:0.85},0,{left:'soft',right:'soft'})),
    K(0.85,P({head:[0,0,0.12]},{happy:0.5})),K(1,P())]},
- {label:'鞠躬',line:'請多多指教！',dur:2.8,keys:[
+ {label:'鞠躬',line:'請多多指教！',dur:2.8,fullBody:true,keys:[
    K(0,P()),K(0.32,P({spine:[-0.32,0,0],chest:[-0.22,0,0],head:[-0.16,0,0],leftUpperArm:[0.28,-0.04,1.12],rightUpperArm:[0.28,0.04,-1.12],leftLowerArm:[0,-0.28,0],rightLowerArm:[0,0.28,0]},{relaxed:0.6},0,{left:'flat',right:'flat'})),
    K(0.58,P({spine:[-0.36,0,0],chest:[-0.24,0,0],head:[-0.18,0,0],leftUpperArm:[0.28,-0.04,1.12],rightUpperArm:[0.28,0.04,-1.12],leftLowerArm:[0,-0.28,0],rightLowerArm:[0,0.28,0]},{relaxed:0.7},0,{left:'flat',right:'flat'})),
    K(0.85,P({spine:[-0.08,0,0],head:[-0.05,0,0]},{happy:0.5})),K(1,P())]},
@@ -402,7 +402,7 @@ const EXPR_NAMES=['happy','angry','sad','relaxed','Surprised','aa','ih','ou','ee
 let vrm=null,bones={},hipsBaseY=0,current=null,currentStart=0,idleTimer=0,blinkAt=2+Math.random()*3;
 let restFootY=null,blendFrom=null,blendLeft=0,lastApplied=P(),walkBlend=0;
 const clock=new THREE.Clock();
-const loco={x:0.18,z:0.42,yaw:0.15,tx:0.18,tz:0.42,speed:0,phase:0,walking:false,wanderAt:8,arriveMotion:null,arriveLine:null,faceX:null,faceZ:null,faceCamera:false,turning:false};
+const loco={x:0.18,z:0.42,yaw:0.15,tx:0.18,tz:0.42,speed:0,phase:0,walking:false,wanderAt:8,arriveMotion:null,arriveLine:null,faceX:null,faceZ:null,faceCamera:false,turning:false,resume:null};
 const act={phase:'free',item:null,t:0,pending:null,holdPose:null,ignore:null,fromX:0,fromZ:0,fromYaw:0};
 const tip=document.getElementById('tip');
 let hoverId=null;
@@ -446,7 +446,35 @@ const tmpV=new THREE.Vector3();
 function scheduleIdle(delay){clearTimeout(idleTimer);idleTimer=setTimeout(playIdle,delay)}
 function busyHeld(){return act.phase==='seated'||act.phase==='sitDown'||act.phase==='standUp'||act.phase==='acting'}
 function stopWalk(){loco.walking=false;loco.turning=false;loco.speed=0;loco.tx=loco.x;loco.tz=loco.z;loco.arriveMotion=null;loco.arriveLine=null;loco.faceX=null;loco.faceZ=null;loco.faceCamera=false}
+function isLocomoting(){return !!(loco.walking||loco.speed>0.04)}
+function motionIsFullBody(motion){return !!(motion&&motion.fullBody)}
+function isLowerBodyBone(name){
+  return name==='hips'||name.includes('UpperLeg')||name.includes('LowerLeg')||name.includes('Foot')||name.includes('Toes');
+}
+function rememberWalkResume(){
+  loco.resume={
+    walking:!!loco.walking||loco.speed>0.04,
+    tx:loco.tx,tz:loco.tz,
+    arriveMotion:loco.arriveMotion,arriveLine:loco.arriveLine,
+    faceX:loco.faceX,faceZ:loco.faceZ,faceCamera:loco.faceCamera
+  };
+}
+function resumeWalkIfNeeded(){
+  const r=loco.resume;
+  loco.resume=null;
+  if(!r||!r.walking)return;
+  const face=r.faceX!=null&&r.faceZ!=null?{x:r.faceX,z:r.faceZ}:null;
+  walkTo(r.tx,r.tz,r.arriveMotion,r.arriveLine,face);
+  if(!face)loco.faceCamera=!!r.faceCamera;
+}
+function cancelFullBodyForWalk(){
+  if(!current||!motionIsFullBody(current))return;
+  blendFrom=lastApplied;blendLeft=0.18;
+  current=null;
+  loco.resume=null;
+}
 function walkTo(x,z,arriveMotion,arriveLine,face){
+  cancelFullBodyForWalk();
   const p=nearestFreePoint(x,z,RADIUS,room.colliders,room.walkBounds,loco.x,loco.z,act.ignore);
   loco.tx=p.x;loco.tz=p.z;loco.walking=true;loco.turning=false;
   loco.arriveMotion=arriveMotion||null;loco.arriveLine=arriveLine||null;
@@ -537,10 +565,22 @@ function turnToward(targetYaw,dt,rate){
 function playMotion(i,announce){
   if(!vrm){say('等我一下，還在載入喔！');return}
   if(requestStand({type:'motion',i,announce}))return;
-  stopWalk();
-  act.phase='free';act.item=null;act.holdPose=null;
+  const motion=MOTIONS[i];
+  const walkingNow=isLocomoting();
+  if(motionIsFullBody(motion)){
+    if(walkingNow)rememberWalkResume();
+    else loco.resume=null;
+    stopWalk();
+    act.phase='free';act.item=null;act.holdPose=null;
+  }else if(!walkingNow){
+    loco.resume=null;
+    stopWalk();
+    act.phase='free';act.item=null;act.holdPose=null;
+  }else if(act.phase!=='approach'){
+    act.phase='free';act.item=null;act.holdPose=null;
+  }
   blendFrom=lastApplied;blendLeft=0.2;
-  current=MOTIONS[i];currentStart=clock.elapsedTime;
+  current=motion;currentStart=clock.elapsedTime;
   if(announce)say(current.line);
   scheduleIdle(current.dur*1000+6000+Math.random()*9000);
 }
@@ -675,6 +715,32 @@ function groundCharacter(airborne){
     bones.hips.position.y+=restFootY-minY;
   }
 }
+function sampleMotionPose(time){
+  if(!current)return null;
+  const t=(time-currentStart)/current.dur;
+  if(t>=1){
+    current=null;
+    resumeWalkIfNeeded();
+    return null;
+  }
+  const keys=current.keys;
+  for(let i=0;i<keys.length-1;i++){
+    if(t>=keys[i].t&&t<=keys[i+1].t){
+      const span=keys[i+1].t-keys[i].t||1;
+      return lerpPose(keys[i].pose,keys[i+1].pose,ease((t-keys[i].t)/span));
+    }
+  }
+  return P();
+}
+function overlayActionOnWalk(walkPose,actionPose){
+  const out={bones:{...(walkPose.bones||{})},expr:{...(actionPose.expr||{})},hipsY:walkPose.hipsY||0};
+  for(const [name,rot] of Object.entries(actionPose.bones||{})){
+    if(isLowerBodyBone(name))continue;
+    out.bones[name]=rot;
+  }
+  if(walkPose.bones&&walkPose.bones.hips)out.bones.hips=walkPose.bones.hips;
+  return out;
+}
 function currentPose(time,dt){
   const step=Math.min(1,(dt||0.016)*6.6);
   const held=interactPose(time);
@@ -682,26 +748,28 @@ function currentPose(time,dt){
     walkBlend+=(0-walkBlend)*step;
     return held;
   }
-  if(current){
-    walkBlend+=(0-walkBlend)*step;
-    const t=(time-currentStart)/current.dur;
-    if(t>=1){current=null;return P()}
-    const keys=current.keys;
-    for(let i=0;i<keys.length-1;i++){
-      if(t>=keys[i].t&&t<=keys[i+1].t){
-        const span=keys[i+1].t-keys[i].t||1;
-        return lerpPose(keys[i].pose,keys[i+1].pose,ease((t-keys[i].t)/span));
-      }
-    }
-    return P();
+  let actionPose=sampleMotionPose(time);
+  let wantWalk=loco.walking||loco.speed>0.04;
+  if(wantWalk&&current&&motionIsFullBody(current)){
+    cancelFullBodyForWalk();
+    actionPose=null;
+    wantWalk=loco.walking||loco.speed>0.04;
   }
-  const wantWalk=loco.walking||loco.speed>0.04;
+  if(actionPose&&current&&motionIsFullBody(current)&&!wantWalk){
+    walkBlend+=(0-walkBlend)*step;
+    return actionPose;
+  }
   walkBlend+=( (wantWalk?1:0) - walkBlend)*step;
   if(walkBlend>0.012){
     const amount=clamp(Math.max(loco.speed/1.02,0.28*walkBlend),0.22,1);
     const walkPose=walkCyclePose(loco.phase,amount);
-    if(walkBlend>=0.995)return walkPose;
-    return lerpPose(P(),walkPose,ease(walkBlend));
+    const layered=actionPose?overlayActionOnWalk(walkPose,actionPose):walkPose;
+    if(walkBlend>=0.995)return layered;
+    return lerpPose(actionPose||P(),layered,ease(walkBlend));
+  }
+  if(actionPose){
+    walkBlend+=(0-walkBlend)*step;
+    return actionPose;
   }
   return P();
 }
@@ -776,7 +844,9 @@ function updateLocomotion(dt){
   if(keysDown.has('d')||keysDown.has('arrowright'))wishX+=1;
   if(wishX||wishZ){
     if(act.phase==='seated'||act.phase==='sitDown'){requestStand(null);return}
-    current=null;act.phase='free';act.item=null;
+    cancelFullBodyForWalk();
+    if(current&&motionIsFullBody(current))current=null;
+    act.phase='free';act.item=null;
     const cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw);
     const fx=wishX*cy+wishZ*sy, fz=-wishX*sy+wishZ*cy;
     const len=Math.hypot(fx,fz)||1;
@@ -1293,7 +1363,9 @@ async function init(){
   window.__equipModular=equipModular;
   window.__setLookY=(y)=>{lookY=y;};
   window.__playMotion=playMotion;
+  window.__playMotionByLabel=(label,announce)=>playMotionByLabel(label,!!announce);
   window.__walkTo=walkTo;
+  window.__startWander=startWander;
   window.__beginInteract=beginInteract;
   window.__act=act;
   window.__pointBlocked=(x,z)=>pointBlocked(x,z,RADIUS,room.colliders,room.walkBounds);
@@ -1406,18 +1478,14 @@ stage.addEventListener('pointerup',e=>{
     if(characterFirst)return;
   }else if(characterFirst&&!charHit.fallback){
     actionBar.toggle();
-    if(actionBar.isOpen()){stopWalk();nextLine()}
+    if(actionBar.isOpen())nextLine();
     return;
   }else if(characterFirst&&charHit.fallback&&!furnHit){
     actionBar.toggle();
-    if(actionBar.isOpen()){stopWalk();nextLine()}
+    if(actionBar.isOpen())nextLine();
     return;
   }
-  if(actionBar.isOpen()){
-    actionBar.hide();
-    if(furnHit)beginInteract(furnHit.id);
-    return;
-  }
+  if(actionBar.isOpen())actionBar.hide();
   if(furnHit){beginInteract(furnHit.id);return}
   if(raycaster.ray.intersectPlane(floorPlane,hitPoint)){
     if(requestStand({type:'walk',x:hitPoint.x,z:hitPoint.z}))return;
