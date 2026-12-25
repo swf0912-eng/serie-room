@@ -237,6 +237,7 @@ function handBones(side,spec){
   return out;
 }
 const BASE={
+  hips:[0,0,0],spine:[0,0,0],chest:[0,0,0],upperChest:[0,0,0],neck:[0,0,0],head:[0,0,0],
   leftUpperArm:[0,0,1.18],rightUpperArm:[0,0,-1.18],
   leftLowerArm:[0,-0.28,0],rightLowerArm:[0,0.28,0],
   leftHand:[0,0,0.08],rightHand:[0,0,-0.08],
@@ -250,6 +251,7 @@ const LIMITS={
   hips:{x:[-0.25,0.2],y:[-0.4,0.4],z:[-0.18,0.18]},
   spine:{x:[-0.48,0.32],y:[-0.28,0.28],z:[-0.22,0.22]},
   chest:{x:[-0.4,0.28],y:[-0.3,0.3],z:[-0.22,0.22]},
+  upperChest:{x:[-0.28,0.22],y:[-0.26,0.26],z:[-0.18,0.18]},
   neck:{x:[-0.45,0.4],y:[-0.7,0.7],z:[-0.4,0.4]},
   head:{x:[-0.62,0.5],y:[-0.95,0.95],z:[-0.5,0.5]},
   leftShoulder:{x:[-0.2,0.25],y:[-0.35,0.35],z:[-0.15,0.35]},
@@ -397,7 +399,7 @@ const MOTIONS=[
 
 const EXPR_NAMES=['happy','angry','sad','relaxed','Surprised','aa','ih','ou','ee','oh','blink','blinkLeft','blinkRight'];
 let vrm=null,bones={},hipsBaseY=0,current=null,currentStart=0,idleTimer=0,blinkAt=2+Math.random()*3;
-let restFootY=null,blendFrom=null,blendLeft=0,lastApplied=P();
+let restFootY=null,blendFrom=null,blendLeft=0,lastApplied=P(),walkBlend=0;
 const clock=new THREE.Clock();
 const loco={x:0.18,z:0.42,yaw:0.15,tx:0.18,tz:0.42,speed:0,phase:0,walking:false,wanderAt:8,arriveMotion:null,arriveLine:null,faceX:null,faceZ:null,faceCamera:false,turning:false};
 const act={phase:'free',item:null,t:0,pending:null,holdPose:null,ignore:null,fromX:0,fromZ:0,fromYaw:0};
@@ -597,41 +599,56 @@ function lerpPose(a,b,t){
 }
 function walkCyclePose(phase,amount){
   const s=Math.sin(phase),c=Math.cos(phase);
-  const swing=0.22*amount;
-  const kneeL=Math.max(0,-s)*0.5*amount+0.05*amount;
-  const kneeR=Math.max(0,s)*0.5*amount+0.05*amount;
+  const a=amount;
+  const swing=0.28*a;
+  const kneeL=Math.max(0,-s)*0.56*a+0.06*a;
+  const kneeR=Math.max(0,s)*0.56*a+0.06*a;
+  const arm=0.52*a;
+  const leftFwd=Math.max(0,-s), rightFwd=Math.max(0,s);
+  const leftBack=Math.max(0,s), rightBack=Math.max(0,-s);
+  const sleeves=!!(outfitSys&&outfitSys.wideSleeves);
+  const armDrop=sleeves?1.01:1.11;
+  const backClear=sleeves?0.035:0.055;
+  const hipBob=(Math.cos(phase*2)*0.5+0.5)*0.013*a-0.005*a;
   return P({
-    leftUpperLeg:[s*swing,0,0.04],
-    rightUpperLeg:[-s*swing,0,-0.04],
+    hips:[0.02*a,s*0.09*a,-s*0.058*a],
+    spine:[0.014*a,-s*0.06*a,s*0.032*a],
+    chest:[0.022*a,-s*0.084*a,s*0.028*a],
+    upperChest:[0.012*a,-s*0.054*a,s*0.02*a],
+    neck:[0.008*a,s*0.028*a,-s*0.01*a],
+    head:[0.012*a+Math.abs(c)*0.01*a,s*0.022*a,-s*0.012*a],
+    leftShoulder:[0.018*a+leftFwd*0.03*a,-s*0.045*a,0.06+leftFwd*0.028*a],
+    rightShoulder:[0.018*a+rightFwd*0.03*a,s*0.045*a,-0.06-rightFwd*0.028*a],
+    leftUpperLeg:[s*swing,s*0.028*a,0.038+0.012*a],
+    rightUpperLeg:[-s*swing,s*0.028*a,-0.038-0.012*a],
     leftLowerLeg:[-kneeL,0,0],
     rightLowerLeg:[-kneeR,0,0],
-    leftFoot:[0.04+Math.max(0,-s)*0.12*amount-Math.max(0,s)*0.06*amount,0,0],
-    rightFoot:[0.04+Math.max(0,s)*0.12*amount-Math.max(0,-s)*0.06*amount,0,0],
-    leftUpperArm:[0.04,0,1.12],
-    rightUpperArm:[0.04,0,-1.12],
-    leftLowerArm:[0,-0.32-0.12*amount,0],
-    rightLowerArm:[0,0.32+0.12*amount,0],
-    chest:[0.02,c*0.04*amount,0],
-    spine:[0,c*0.03*amount,s*0.02*amount],
-    head:[0,-c*0.03*amount,0]
-  },{},Math.abs(Math.sin(phase*2))*0.016*amount-0.004*amount,{left:'soft',right:'soft'});
+    leftFoot:[0.04+Math.max(0,-s)*0.12*a-Math.max(0,s)*0.06*a,0,0],
+    rightFoot:[0.04+Math.max(0,s)*0.12*a-Math.max(0,-s)*0.06*a,0,0],
+    leftUpperArm:[0.05-s*arm,-0.03*a-leftFwd*0.05*a,armDrop-leftBack*backClear+leftFwd*0.012],
+    rightUpperArm:[0.05+s*arm,0.03*a+rightFwd*0.05*a,-armDrop+rightBack*backClear-rightFwd*0.012],
+    leftLowerArm:[0.04*leftFwd*a,-0.36-0.1*a-leftFwd*0.28*a-leftBack*0.05*a,0.035*a],
+    rightLowerArm:[-0.04*rightFwd*a,0.36+0.1*a+rightFwd*0.28*a+rightBack*0.05*a,-0.035*a],
+    leftHand:[0.05*a+leftFwd*0.07*a-leftBack*0.03*a,0.02*a,0.07+leftFwd*0.03*a],
+    rightHand:[0.05*a+rightFwd*0.07*a-rightBack*0.03*a,-0.02*a,-0.07-rightFwd*0.03*a]
+  },{},hipBob,{left:'soft',right:'soft'});
 }
 function applyPose(pose,time){
   const breathe=Math.sin(time*1.7)*0.016;
-  const sway=loco.walking?0:Math.sin(time*0.55)*0.016;
+  const sway=(loco.walking||walkBlend>0.04)?0:Math.sin(time*0.55)*0.016;
   const all={...BASE,...pose.bones};
   if(outfitSys&&outfitSys.wideSleeves){
     if(!pose.bones.leftUpperArm)all.leftUpperArm=[0.03,0,1.02];
-    else if(loco.walking)all.leftUpperArm=[all.leftUpperArm[0],all.leftUpperArm[1],Math.min(all.leftUpperArm[2],1.02)];
+    else if(loco.walking||walkBlend>0.04)all.leftUpperArm=[all.leftUpperArm[0],all.leftUpperArm[1],Math.min(all.leftUpperArm[2],1.02)];
     if(!pose.bones.rightUpperArm)all.rightUpperArm=[0.03,0,-1.02];
-    else if(loco.walking)all.rightUpperArm=[all.rightUpperArm[0],all.rightUpperArm[1],Math.max(all.rightUpperArm[2],-1.02)];
+    else if(loco.walking||walkBlend>0.04)all.rightUpperArm=[all.rightUpperArm[0],all.rightUpperArm[1],Math.max(all.rightUpperArm[2],-1.02)];
   }
   for(const [name,rot] of Object.entries(all)){
     const bone=bones[name];if(!bone)continue;
     let [x,y,z]=clampRot(name,rot);
     if(name==='chest')x+=breathe;
     if(name==='hips')z+=sway*0.5;
-    if(name==='head'&&!loco.walking)y+=sway*0.35;
+    if(name==='head'&&!(loco.walking||walkBlend>0.04))y+=sway*0.35;
     if(name.endsWith('Proximal')&&!name.includes('Thumb'))z+=(name.startsWith('left')?1:-1)*Math.sin(time*1.7+name.length)*0.03;
     bone.rotation.set(x,y,z);
   }
@@ -656,21 +673,33 @@ function groundCharacter(airborne){
     bones.hips.position.y+=restFootY-minY;
   }
 }
-function currentPose(time){
+function currentPose(time,dt){
+  const step=Math.min(1,(dt||0.016)*6.6);
   const held=interactPose(time);
-  if(held)return held;
-  if(!current){
-    if(loco.walking||loco.speed>0.04)return walkCyclePose(loco.phase,clamp(loco.speed/1.02,0.25,1));
+  if(held){
+    walkBlend+=(0-walkBlend)*step;
+    return held;
+  }
+  if(current){
+    walkBlend+=(0-walkBlend)*step;
+    const t=(time-currentStart)/current.dur;
+    if(t>=1){current=null;return P()}
+    const keys=current.keys;
+    for(let i=0;i<keys.length-1;i++){
+      if(t>=keys[i].t&&t<=keys[i+1].t){
+        const span=keys[i+1].t-keys[i].t||1;
+        return lerpPose(keys[i].pose,keys[i+1].pose,ease((t-keys[i].t)/span));
+      }
+    }
     return P();
   }
-  const t=(time-currentStart)/current.dur;
-  if(t>=1){current=null;return P()}
-  const keys=current.keys;
-  for(let i=0;i<keys.length-1;i++){
-    if(t>=keys[i].t&&t<=keys[i+1].t){
-      const span=keys[i+1].t-keys[i].t||1;
-      return lerpPose(keys[i].pose,keys[i+1].pose,ease((t-keys[i].t)/span));
-    }
+  const wantWalk=loco.walking||loco.speed>0.04;
+  walkBlend+=( (wantWalk?1:0) - walkBlend)*step;
+  if(walkBlend>0.012){
+    const amount=clamp(Math.max(loco.speed/1.02,0.28*walkBlend),0.22,1);
+    const walkPose=walkCyclePose(loco.phase,amount);
+    if(walkBlend>=0.995)return walkPose;
+    return lerpPose(P(),walkPose,ease(walkBlend));
   }
   return P();
 }
@@ -1264,6 +1293,9 @@ async function init(){
   window.__beginInteract=beginInteract;
   window.__act=act;
   window.__pointBlocked=(x,z)=>pointBlocked(x,z,RADIUS,room.colliders,room.walkBounds);
+  window.__walkBlend=()=>walkBlend;
+  window.__boneRot=name=>{const b=bones[name];return b?[b.rotation.x,b.rotation.y,b.rotation.z]:null};
+  window.__stopWalk=stopWalk;
   loading.style.display='none';
   say('載入完成！點地板我可以在房間裡走走喔！');
   scheduleIdle(5000);
@@ -1392,7 +1424,7 @@ renderer.setAnimationLoop(()=>{
   const time=clock.elapsedTime;
   if(vrm){
     updateLocomotion(dt);
-    let pose=currentPose(time);
+    let pose=currentPose(time,dt);
     if(blendFrom&&blendLeft>0){
       blendLeft-=dt;
       pose=lerpPose(blendFrom,pose,1-clamp(blendLeft/0.2,0,1));
