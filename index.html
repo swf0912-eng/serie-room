@@ -53,6 +53,15 @@ body.menu-open #menuPanel{pointer-events:auto;visibility:visible;max-height:min(
 #outfits button{min-height:44px;padding:10px 14px;touch-action:manipulation}
 #outfitLoad{display:none;margin-top:8px;font-size:13px;opacity:.85}
 #outfitLoad.show{display:block}
+#bodyEditorBtn{min-height:44px;padding:10px 14px;touch-action:manipulation}
+#bodyEditor{display:none;margin-top:6px}
+#bodyEditor.open{display:block}
+#bodyEditor h3{font-size:13px;opacity:.8;margin:10px 0 2px}
+.bodyRow{display:grid;grid-template-columns:76px 1fr 46px;align-items:center;gap:8px;margin:1px 0}
+.bodyRow label{font-size:13.5px;white-space:nowrap}
+.bodyRow output{text-align:right;font-size:13px;color:#e8c87e;font-variant-numeric:tabular-nums}
+.bodyRow input[type=range]{width:100%;height:34px;accent-color:#c9a45c;touch-action:pan-y}
+#bodyReset{margin-top:10px;min-height:44px;padding:10px 16px;touch-action:manipulation}
 #joyBase{position:fixed;width:124px;height:124px;border-radius:50%;border:2px solid rgba(220,190,120,.55);background:rgba(20,14,30,.35);backdrop-filter:blur(3px);z-index:26;pointer-events:none;display:none;transform:translate(-50%,-50%)}
 #joyKnob{position:absolute;left:50%;top:50%;width:54px;height:54px;border-radius:50%;background:rgba(243,234,216,.9);border:2px solid rgba(180,140,70,.8);box-shadow:0 4px 14px rgba(0,0,0,.4);transform:translate(-50%,-50%)}
 #interactBtn{position:fixed;right:16px;bottom:calc(118px + env(safe-area-inset-bottom));z-index:28;width:82px;height:82px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:rgba(58,42,82,.55);border:2px solid rgba(220,190,120,.35);color:#f3ead8;opacity:.45;touch-action:manipulation;transition:opacity .2s ease,background .2s ease,box-shadow .2s ease,transform .12s ease}
@@ -94,6 +103,8 @@ h2{font-size:14px;opacity:.85;margin:12px 0 4px}
   <h2>動作（點了馬上播）</h2><div class="row" id="motions"></div>
   <h2>換裝</h2><div class="row" style="justify-content:flex-start"><button id="outfitBtn">選擇服裝</button></div>
   <div id="outfits"><div class="row" id="outfitRow"></div><div id="outfitLoad">服裝載入中…</div></div>
+  <h2>身材編輯</h2><div class="row" style="justify-content:flex-start"><button id="bodyEditorBtn" type="button" aria-expanded="false" aria-controls="bodyEditor">身材編輯</button></div>
+  <div id="bodyEditor"></div>
   <h2>畫質</h2><div class="row" id="qualityRow"><button data-q="auto" class="on">自動</button><button data-q="high">高</button><button data-q="low">省電</button></div>
   <h2>聊天（靜態版）</h2>
   <div id="chatlog"></div>
@@ -496,7 +507,7 @@ const MOTIONS=[
 
 const EXPR_NAMES=['happy','angry','sad','relaxed','Surprised','aa','ih','ou','ee','oh','blink','blinkLeft','blinkRight'];
 let vrm=null,bones={},hipsBaseY=0,hipsBaseX=0,current=null,currentStart=0,idleTimer=0,blinkAt=2+Math.random()*3;
-let restFootY=null,blendFrom=null,blendLeft=0,lastApplied=P(),walkBlend=0;
+let restFootY=null,bodyRestFootBase=null,blendFrom=null,blendLeft=0,lastApplied=P(),walkBlend=0;
 const clock=new THREE.Clock();
 const loco={x:0.18,z:0.42,yaw:0.15,tx:0.18,tz:0.42,speed:0,phase:0,walking:false,wanderAt:8,arriveMotion:null,arriveLine:null,faceX:null,faceZ:null,faceCamera:false,turning:false,resume:null};
 const act={phase:'free',item:null,t:0,pending:null,holdPose:null,ignore:null,fromX:0,fromZ:0,fromYaw:0};
@@ -893,7 +904,7 @@ function groundCharacter(airborne){
   const lf=bones.leftFoot.getWorldPosition(tmpV).y;
   const rf=bones.rightFoot.getWorldPosition(tmpV).y;
   const minY=Math.min(lf,rf);
-  if(restFootY==null)restFootY=minY;
+  if(restFootY==null){restFootY=minY;bodyRestFootBase=minY/bodyState.height}
   if(!airborne&&bones.hips){
     // Ease grounding out at run speed so the flight phase is not pulled to the floor.
     const strength=1-smoothstep(1.55,2.0,loco.speed)*0.65;
@@ -1308,6 +1319,171 @@ function updateCamera(){
   camera.lookAt(target.x,target.y,target.z);
 }
 
+const BODY_SLIDERS=[
+  {group:'面部',key:'eyeY',label:'眼睛上下',min:-10,max:10,step:1,def:0,face:true},
+  {group:'面部',key:'eyeGap',label:'眼睛間距',min:-10,max:10,step:1,def:0,face:true},
+  {group:'面部',key:'browY',label:'眉毛上下',min:-10,max:10,step:1,def:0,face:true},
+  {group:'面部',key:'mouthY',label:'嘴巴上下',min:-10,max:10,step:1,def:0,face:true},
+  {group:'面部',key:'noseY',label:'鼻子上下',min:-10,max:10,step:1,def:0,face:true},
+  {group:'身材',key:'height',label:'身高',min:0.88,max:1.12,step:0.01,def:1},
+  {group:'身材',key:'bust',label:'胸部大小',min:0.7,max:1.4,step:0.01,def:1},
+  {group:'身材',key:'waist',label:'腰部粗細',min:0.85,max:1.18,step:0.01,def:1},
+  {group:'身材',key:'hips',label:'臀部大小',min:0.85,max:1.25,step:0.01,def:1},
+  {group:'身材',key:'thigh',label:'大腿粗細',min:0.8,max:1.3,step:0.01,def:1},
+  {group:'身材',key:'calf',label:'小腿粗細',min:0.8,max:1.3,step:0.01,def:1},
+  {group:'身材',key:'arm',label:'手臂粗細',min:0.8,max:1.3,step:0.01,def:1}
+];
+const bodyState={};
+BODY_SLIDERS.forEach(s=>{bodyState[s.key]=s.def});
+try{
+  const saved=JSON.parse(localStorage.getItem('vivid-body-editor')||'{}');
+  BODY_SLIDERS.forEach(s=>{
+    const v=Number(saved[s.key]);
+    if(Number.isFinite(v))bodyState[s.key]=clamp(v,s.min,s.max);
+  });
+}catch(_){}
+function bodySliderText(s,v){
+  return s.face?((v>0?'+':'')+Math.round(v)):(Math.round(v*100)+'%');
+}
+function saveBodyState(){
+  try{localStorage.setItem('vivid-body-editor',JSON.stringify(bodyState))}catch(_){}
+}
+let faceParts=null;
+function prepareFaceEditor(){
+  if(faceParts||!vrm)return;
+  faceParts=[];
+  vrm.scene.traverse(o=>{
+    if(!o.isMesh||!o.geometry||!o.geometry.index)return;
+    const mat=Array.isArray(o.material)?o.material[0]:o.material;
+    const name=(mat&&mat.name)||'';
+    let kind=null;
+    if(/FaceMouth/.test(name))kind='mouth';
+    else if(/EyeIris|EyeHighlight|EyeWhite|FaceEyelash|FaceEyeline/.test(name))kind='eye';
+    else if(/FaceBrow/.test(name))kind='brow';
+    else if(/_Face_00_SKIN/.test(name))kind='nose';
+    if(!kind)return;
+    // Clone so feature offsets never leak into the shared position buffer.
+    o.geometry=o.geometry.clone();
+    const pos=o.geometry.attributes.position;
+    const seen=new Set();
+    const indices=[];
+    const index=o.geometry.index.array;
+    for(let i=0;i<index.length;i++){
+      if(!seen.has(index[i])){seen.add(index[i]);indices.push(index[i])}
+    }
+    faceParts.push({kind,pos,base:Float32Array.from(pos.array),indices});
+  });
+}
+function applyFaceEditor(){
+  if(!faceParts)return;
+  for(const part of faceParts){
+    const arr=part.pos.array,base=part.base;
+    for(const i of part.indices){
+      const bx=base[i*3],by=base[i*3+1],bz=base[i*3+2];
+      let dx=0,dy=0;
+      const side=Math.abs(bx)<0.002?0:Math.sign(bx);
+      if(part.kind==='eye'){dy=bodyState.eyeY*0.0012;dx=side*bodyState.eyeGap*0.0008}
+      else if(part.kind==='brow'){dy=bodyState.browY*0.001;dx=side*bodyState.eyeGap*0.0004}
+      else if(part.kind==='mouth'){dy=bodyState.mouthY*0.001}
+      else if(part.kind==='nose'&&bz<-0.06){
+        const w=Math.exp(-Math.pow(bx/0.016,2)-Math.pow((by-1.453)/0.02,2));
+        dy=bodyState.noseY*0.0008*w;
+      }
+      arr[i*3]=bx+dx;arr[i*3+1]=by+dy;arr[i*3+2]=bz;
+    }
+    part.pos.needsUpdate=true;
+  }
+}
+function applyBodyEditor(){
+  const h=bodyState.height;
+  avatar.scale.setScalar(h);
+  lookY=CAM_LOOK_Y*h;
+  charShadow.scale.setScalar(h);
+  if(restFootY!=null&&bodyRestFootBase!=null)restFootY=bodyRestFootBase*h;
+  if(!vrm)return;
+  // Scale raw bones: normalized rig only transfers rotation and hips position,
+  // and outfit meshes skin to these same raw bones, so clothing follows.
+  const raw=name=>vrm.humanoid.getRawBoneNode(name);
+  const setScale=(bone,x,y,z)=>{if(bone)bone.scale.set(x,y,z)};
+  setScale(raw('hips'),bodyState.hips,1,bodyState.hips);
+  setScale(raw('spine'),bodyState.waist,1,bodyState.waist);
+  for(const side of ['left','right']){
+    setScale(raw(side+'UpperLeg'),bodyState.thigh,1,bodyState.thigh);
+    setScale(raw(side+'LowerLeg'),bodyState.calf,1,bodyState.calf);
+    setScale(raw(side+'UpperArm'),1,bodyState.arm,bodyState.arm);
+    setScale(raw(side+'LowerArm'),1,bodyState.arm,bodyState.arm);
+  }
+  // Bust1 exists on the base body and as an extra bone in every outfit set;
+  // scale all of them (including cached, detached outfits) so tops follow.
+  const bustBones=new Set();
+  vrm.scene.traverse(o=>{if(o.isBone&&/Bust1$/.test(o.name||''))bustBones.add(o)});
+  if(outfitSys&&outfitSys.cache){
+    outfitSys.cache.forEach(bound=>{
+      (bound.extras||[]).forEach(b=>{if(/Bust1$/.test(b.name||''))bustBones.add(b)});
+    });
+  }
+  bustBones.forEach(b=>b.scale.setScalar(bodyState.bust));
+  applyFaceEditor();
+}
+function buildBodyEditorUI(){
+  const panel=document.getElementById('bodyEditor');
+  const btn=document.getElementById('bodyEditorBtn');
+  if(!panel||!btn)return;
+  btn.onclick=()=>{
+    const open=panel.classList.toggle('open');
+    btn.setAttribute('aria-expanded',open?'true':'false');
+  };
+  let group=null;
+  const inputs={};
+  BODY_SLIDERS.forEach(s=>{
+    if(s.group!==group){
+      group=s.group;
+      const h=document.createElement('h3');
+      h.textContent=group;
+      panel.appendChild(h);
+    }
+    const row=document.createElement('div');
+    row.className='bodyRow';
+    const label=document.createElement('label');
+    label.textContent=s.label;
+    label.htmlFor='body-'+s.key;
+    const input=document.createElement('input');
+    input.type='range';
+    input.id='body-'+s.key;
+    input.min=s.min;input.max=s.max;input.step=s.step;
+    input.value=bodyState[s.key];
+    const out=document.createElement('output');
+    out.textContent=bodySliderText(s,bodyState[s.key]);
+    input.addEventListener('input',()=>{
+      bodyState[s.key]=clamp(Number(input.value),s.min,s.max);
+      out.textContent=bodySliderText(s,bodyState[s.key]);
+      saveBodyState();
+      applyBodyEditor();
+    });
+    inputs[s.key]={input,out,spec:s};
+    row.append(label,input,out);
+    panel.appendChild(row);
+  });
+  const reset=document.createElement('button');
+  reset.id='bodyReset';
+  reset.type='button';
+  reset.textContent='重置全部';
+  reset.onclick=()=>{
+    BODY_SLIDERS.forEach(s=>{
+      bodyState[s.key]=s.def;
+      const ui=inputs[s.key];
+      ui.input.value=s.def;
+      ui.out.textContent=bodySliderText(s,s.def);
+    });
+    try{localStorage.removeItem('vivid-body-editor')}catch(_){}
+    applyBodyEditor();
+    say('身材和面部都重置好啦！');
+  };
+  panel.appendChild(reset);
+}
+buildBodyEditorUI();
+applyBodyEditor();
+
 async function applyOutfit(id, announce){
   if(!outfitSys)return;
   const loadEl=document.getElementById('outfitLoad');
@@ -1328,6 +1504,8 @@ async function applyOutfit(id, announce){
     document.querySelectorAll('#outfitRow button').forEach(b=>b.classList.toggle('on', b.dataset.outfit==='default'));
   }finally{
     if(loadEl)loadEl.classList.remove('show');
+    // Newly loaded outfit extras (bust bones) must match the editor scales.
+    applyBodyEditor();
   }
 }
 function buildOutfitUI(){
@@ -1397,6 +1575,8 @@ async function init(){
   outfitSys=createOutfitSystem(vrm);
   buildOutfitUI();
   await applyOutfit(localStorage.getItem('vivid-outfit')||'default', false);
+  prepareFaceEditor();
+  applyBodyEditor();
   try{localStorage.removeItem('vivid-modular')}catch(_){}
   if(vrm)enhanceCharacterMaterials(vrm.scene);
   window.__vrm=vrm;
@@ -1428,6 +1608,8 @@ async function init(){
   window.__locoWeights=locoWeights;
   window.__walkCyclePose=walkCyclePose;
   window.__boneRot=name=>{const b=bones[name];return b?[b.rotation.x,b.rotation.y,b.rotation.z]:null};
+  window.__bodyState=bodyState;
+  window.__applyBodyEditor=applyBodyEditor;
   window.__stopWalk=stopWalk;
   window.__loadStep&&window.__loadStep(100,'載入完成！');
   setTimeout(()=>{loading.style.display='none'},350);
