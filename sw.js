@@ -1,5 +1,5 @@
 // Bump VERSION on each release so old caches are dropped on activate.
-const VERSION = 'vivid-room-v12';
+const VERSION = 'vivid-room-v13';
 const CORE = [
   './',
   './index.html',
@@ -8,6 +8,9 @@ const CORE = [
   './cozy-room.js',
   './room-graphics.js',
   './room-interact.js',
+  './cats.js',
+  './cats/cat-data-1.js',
+  './cats/cat-data-2.js',
   './action-bar.js',
   './outfits.js',
   './locomotion-data.js',

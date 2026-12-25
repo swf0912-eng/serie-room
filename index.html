@@ -100,7 +100,7 @@ h2{font-size:14px;opacity:.85;margin:12px 0 4px}
   <div class="card"><div id="weather">天氣載入中…</div>
   <div style="margin-top:6px"><button id="w-tp" class="on">台北</button> <button id="w-kh">高雄</button></div></div>
  </div>
- <div id="loading"><span id="loadLabel">Vivid 載入中…</span><span id="loadPct">4%</span><div id="loadBar"><div id="loadFill"></div></div></div><div id="bubble"></div><div id="tip"></div><div id="hint">左下角按住滑動移動 · 靠近家具按右下互動鍵 · 點角色選動作 · 其他區域拖曳旋轉</div>
+ <div id="loading"><span id="loadLabel">Vivid 載入中…</span><span id="loadPct">4%</span><div id="loadBar"><div id="loadFill"></div></div></div><div id="bubble"></div><div id="tip"></div><div id="hint">左下角按住滑動移動 · 靠近家具按右下互動鍵 · 點角色選動作 · 點橘子/芝麻可以摸牠們 · 其他區域拖曳旋轉</div>
  <div id="dialogue"><b>Vivid</b><div id="line">嗨！我是 Vivid，今天也要閃閃發亮喔！</div></div>
 </div></div>
 <div id="menuDock">
@@ -148,6 +148,7 @@ import { buildCozyRoom, resolveCollision, pointBlocked, randomFreePoint, nearest
 import { OUTFITS, createOutfitSystem } from './outfits.js';
 import { INTERACT_POSES, poseFromSpec } from './room-interact.js';
 import { createActionBar, hitTestCharacter, hitTestCharacterBounds } from './action-bar.js';
+import { initCats } from './cats.js';
 import {
   resolveQuality, configureRenderer, applyEnvironment, enhanceCharacterMaterials,
   createCharacterLights, updateCharacterLights, makeContactShadow, applyShadowQuality,
@@ -180,6 +181,7 @@ const WEATHER_LINES={
   rain:['外面下雨了，記得帶傘，不要淋濕喔！','雨聲滴滴答答的，房間裡反而更溫暖了。','下雨天就陪我在家裡玩吧，哪裡都不去！','路上濕滑，慢慢走，安全第一喔。'],
   snow:['哇，下雪了嗎？好想堆一個小雪人！','外面好冷，快進來房間暖暖手。','雪花飄飄的，像星星掉下來一樣！','記得穿暖一點，圍巾手套都戴好喔。']
 };
+const CAT_LINES=['橘子又跑去曬太陽了，等等要幫牠梳毛。','芝麻剛剛蹭我的腳，呼嚕呼嚕的好可愛。','橘子和芝麻今天都很乖，沒有打翻東西喔。','你看，芝麻在沙發上睡著了，小聲一點。'];
 const lastPick={};
 function pickLine(pool,key){
   if(!pool||!pool.length)return null;
@@ -217,6 +219,7 @@ function contextLine(){
   pools.push(['time',TIME_LINES[timePhase()]]);
   if(ctxState.weatherKind&&WEATHER_LINES[ctxState.weatherKind])pools.push(['weather',WEATHER_LINES[ctxState.weatherKind]]);
   pools.push(['outfit',outfitLines()]);
+  pools.push(['cat',CAT_LINES]);
   pools.push(['base',LINES]);
   const pick=pools[Math.floor(Math.random()*pools.length)];
   return pickLine(pick[1],pick[0]);
@@ -543,6 +546,7 @@ scene.add(avatar);
 let outfitSys=null;
 const keysDown=new Set();
 const raycaster=new THREE.Raycaster();
+let cats=null;
 const pointer=new THREE.Vector2();
 const floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 const hitPoint=new THREE.Vector3();
@@ -1847,6 +1851,10 @@ stage.addEventListener('pointerup',e=>{
   if(!vrm)return;
   setPointerFromEvent(e);
   raycaster.setFromCamera(pointer,camera);
+  if(cats){
+    const cat=cats.pick(raycaster);
+    if(cat){cats.pet(cat,clock.elapsedTime);return}
+  }
   const charHit=pickCharacterHit();
   if(charHit){
     actionBar.toggle();
@@ -1936,6 +1944,8 @@ window.addEventListener('resize',()=>{
   renderer.setPixelRatio(quality.dpr);
   renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
 });
+cats=initCats({scene,room,stage,camera,getVivid:()=>({x:loco.x,z:loco.z,yaw:loco.yaw}),say});
+window.__cats=cats;
 camera.position.set(4.6,2.35,4.4);
 constrainCameraPosition(camera.position);
 renderer.setAnimationLoop(()=>{
@@ -1965,6 +1975,7 @@ renderer.setAnimationLoop(()=>{
     }
   }
   if(room.updateEffects)room.updateEffects(dt,time);
+  if(cats)cats.update(dt,time);
   updateCharacterLights(charLights,avatar,camera);
   charShadow.position.set(loco.x,0.014,loco.z);
   updateCamera();
