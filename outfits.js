@@ -57,7 +57,24 @@ export const OUTFITS = [
     name: '特警制服',
     line: '特警制服換好了，今天由我來守護這個房間！',
     dataParts: ['./outfits/police-data-1.js', './outfits/police-data-2.js'],
+    partsGlobal: 'POLICE_PARTS',
     source: 'ぞんぞん子 警察官 by zonzong_0719 (VRoid Hub)'
+  },
+  {
+    id: 'santa',
+    name: '聖誕洋裝',
+    line: '聖誕洋裝換好了，禮物準備好了嗎？',
+    dataParts: ['./outfits/santa-data-1.js', './outfits/santa-data-2.js'],
+    partsGlobal: 'SANTA_PARTS',
+    source: 'サンタ by あるないち (VRoid Hub)'
+  },
+  {
+    id: 'sheep',
+    name: '羊年針織裝',
+    line: '羊年針織裝穿好了，毛茸茸的超暖和！',
+    dataParts: ['./outfits/sheep-data-1.js', './outfits/sheep-data-2.js'],
+    partsGlobal: 'SHEEP_PARTS',
+    source: '白ニットの羊少女 by はねむーん (VRoid Hub)'
   }
 ];
 
@@ -463,7 +480,7 @@ export function createOutfitSystem(vrm) {
   async function loadGltf(spec) {
     if (!spec.dataParts) return loader.loadAsync(spec.url);
     for (const src of spec.dataParts) await loadScript(src);
-    const b64 = (window.POLICE_PARTS || []).join('');
+    const b64 = (window[spec.partsGlobal] || []).join('');
     const bin = atob(b64);
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
