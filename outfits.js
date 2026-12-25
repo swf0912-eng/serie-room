@@ -51,6 +51,41 @@ export const OUTFITS = [
     line: '純白長袖洋裝，今天想走溫柔路線。',
     url: './outfits/hair-sample-dress.glb',
     source: 'HairSample_Female.vrm'
+  },
+  {
+    id: 'swimsuit-ocean-bikini',
+    name: '海藍比基尼',
+    line: '海藍條紋比基尼，夏天就是要去海邊！',
+    url: './outfits/swimsuit-ocean-bikini.glb',
+    source: 'VRoid Base Female CC0'
+  },
+  {
+    id: 'swimsuit-coral-frill',
+    name: '珊瑚荷葉比基尼',
+    line: '珊瑚粉荷葉比基尼，荷葉邊好可愛！',
+    url: './outfits/swimsuit-coral-frill.glb',
+    source: 'VRoid Base Female CC0'
+  },
+  {
+    id: 'swimsuit-school-navy',
+    name: '經典校園泳裝',
+    line: '深藍校園泳裝穿好了，等等一起下水吧！',
+    url: './outfits/swimsuit-school-navy.glb',
+    source: 'VRoid Base Female CC0'
+  },
+  {
+    id: 'swimsuit-tropical',
+    name: '熱帶印花泳裝',
+    line: '熱帶扶桑花泳裝，感覺像在度假～',
+    url: './outfits/swimsuit-tropical.glb',
+    source: 'VRoid Base Female CC0'
+  },
+  {
+    id: 'swimsuit-sporty',
+    name: '運動競泳裝',
+    line: '白底水藍競泳裝，今天想游個痛快！',
+    url: './outfits/swimsuit-sporty.glb',
+    source: 'VRoid Base Female CC0'
   }
 ];
 
