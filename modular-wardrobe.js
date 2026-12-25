@@ -547,13 +547,24 @@ function convertBodyMaterials(mesh) {
     const converted = new THREE.MeshStandardMaterial({
       name: 'F00_001_01_Body_00_SKIN',
       map,
-      color: 0xffe2d2,
-      roughness: 0.54,
+      color: 0xffe8dc,
+      roughness: 0.52,
       metalness: 0,
+      emissive: 0x3a2218,
+      emissiveIntensity: 0.08,
       side: THREE.DoubleSide,
       transparent: false,
-      alphaTest: 0.12
+      alphaTest: 0.08
     });
+    converted.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        if (diffuseColor.r + diffuseColor.g + diffuseColor.b < 0.22) {
+          diffuseColor.rgb = vec3(0.96, 0.82, 0.74);
+        }`
+      );
+    };
     converted.needsUpdate = true;
     return converted;
   });
@@ -579,6 +590,8 @@ function bindBodyScene(gltf, vrm, vividBody) {
     o.frustumCulled = false;
     o.name = 'modularBody';
     o.renderOrder = 1;
+    if (o.geometry.index) o.userData.fullIndex = o.geometry.index.clone();
+    hideBodyHead(o);
     meshes.push(o);
   });
   const group = new THREE.Group();
@@ -647,13 +660,118 @@ function legWeights(idx, x, y) {
   return weightsFor(idx, [['J_Bip_C_Hips', 0.55], [L ? 'J_Bip_L_UpperLeg' : 'J_Bip_R_UpperLeg', 0.45]]);
 }
 
-function makeSkinned(geo, mat, vividBody) {
+function makeSkinned(geo, mat, bodyMesh) {
   const mesh = new THREE.SkinnedMesh(geo, mat);
-  mesh.bind(vividBody.skeleton, vividBody.bindMatrix);
+  mesh.bind(bodyMesh.skeleton, bodyMesh.bindMatrix);
   mesh.castShadow = true;
   mesh.frustumCulled = false;
   mesh.renderOrder = 3;
   return mesh;
+}
+
+function boneWeight(mesh, vi, test) {
+  const si = mesh.geometry.attributes.skinIndex;
+  const sw = mesh.geometry.attributes.skinWeight;
+  let sum = 0;
+  for (let k = 0; k < 4; k++) {
+    const bone = mesh.skeleton.bones[si.getComponent(vi, k)];
+    if (bone && test(bone.name || '')) sum += sw.getComponent(vi, k);
+  }
+  return sum;
+}
+
+function hideBodyHead(mesh) {
+  const geo = mesh.geometry;
+  const pos = geo.attributes.position;
+  const idx = geo.index;
+  if (!idx) return;
+  const next = [];
+  for (let i = 0; i < idx.count; i += 3) {
+    const a = idx.getX(i), b = idx.getX(i + 1), c = idx.getX(i + 2);
+    const y = (pos.getY(a) + pos.getY(b) + pos.getY(c)) / 3;
+    const head = (boneWeight(mesh, a, (n) => n === 'J_Bip_C_Head')
+      + boneWeight(mesh, b, (n) => n === 'J_Bip_C_Head')
+      + boneWeight(mesh, c, (n) => n === 'J_Bip_C_Head')) / 3;
+    if (y > 1.405 || head > 0.45) continue;
+    next.push(a, b, c);
+  }
+  geo.setIndex(next);
+}
+
+function extractBodyGarment(meshes, keep, offset, morph) {
+  const parts = [];
+  meshes.forEach((mesh) => {
+    const geo = mesh.geometry;
+    const pos = geo.attributes.position;
+    const nrm = geo.attributes.normal;
+    const si = geo.attributes.skinIndex;
+    const sw = geo.attributes.skinWeight;
+    const idx = mesh.userData.fullIndex || geo.index;
+    if (!idx) return;
+    const positions = [];
+    const uvs = [];
+    const joints = [];
+    const weights = [];
+    const indices = [];
+    const map = new Map();
+    const add = (vi) => {
+      if (map.has(vi)) return map.get(vi);
+      const ni = positions.length / 3;
+      map.set(vi, ni);
+      let x = pos.getX(vi), y = pos.getY(vi), z = pos.getZ(vi);
+      const nx = nrm ? nrm.getX(vi) : 0;
+      const ny = nrm ? nrm.getY(vi) : 1;
+      const nz = nrm ? nrm.getZ(vi) : 0;
+      const off = typeof offset === 'function' ? offset(x, y, z, mesh, vi) : offset;
+      x += nx * off;
+      y += ny * off;
+      z += nz * off;
+      if (morph) {
+        const m = morph(x, y, z);
+        x = m.x; y = m.y; z = m.z;
+      }
+      positions.push(x, y, z);
+      uvs.push(x * 2.4 + 0.5, y * 1.8);
+      joints.push(si.getX(vi), si.getY(vi), si.getZ(vi), si.getW(vi));
+      weights.push(sw.getX(vi), sw.getY(vi), sw.getZ(vi), sw.getW(vi));
+      return ni;
+    };
+    for (let i = 0; i < idx.count; i += 3) {
+      const a = idx.getX(i), b = idx.getX(i + 1), c = idx.getX(i + 2);
+      if (keep(mesh, a) && keep(mesh, b) && keep(mesh, c)) {
+        indices.push(add(a), add(b), add(c));
+      }
+    }
+    if (!indices.length) return;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(joints, 4));
+    g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weights, 4));
+    g.setIndex(indices);
+    g.computeVertexNormals();
+    parts.push({ geo: g, mesh });
+  });
+  return parts;
+}
+
+function garmentGroup(parts, mat, name) {
+  const group = new THREE.Group();
+  group.name = name;
+  parts.forEach((part) => {
+    const mesh = makeSkinned(part.geo, mat, part.mesh);
+    mesh.name = name;
+    group.add(mesh);
+  });
+  return group;
+}
+
+function rememberBodyIndices(meshes) {
+  meshes.forEach((mesh) => {
+    if (!mesh.userData.fullIndex && mesh.geometry.index) {
+      mesh.userData.fullIndex = mesh.geometry.index.clone();
+    }
+  });
 }
 
 function torsoRadii(y, extra = 0.018) {
@@ -667,248 +785,244 @@ function torsoRadii(y, extra = 0.018) {
   return { rx: rx + extra, rz: rz + extra };
 }
 
-function buildTop(id, idx) {
-  const spec = {
-    'top-tee': { y0: 0.94, y1: 1.36, sleeve: 0.22, extra: 0.026, tex: tex('tee', paintSolid('#f3e2c8')), neck: 0.055 },
-    'top-shirt': { y0: 0.98, y1: 1.37, sleeve: 0.50, extra: 0.02, tex: tex('shirt', paintStripe('#f7f4ee', '#7ea0c8', 14)), collar: true },
-    'top-tank': { y0: 1.02, y1: 1.34, sleeve: 0, extra: 0.016, tex: tex('tank', paintSolid('#8fd0c4')), neck: 0.07 },
-    'top-hoodie': { y0: 0.93, y1: 1.38, sleeve: 0.50, extra: 0.034, tex: tex('hoodie', paintKnit('#e7b7c4')), hood: true },
-    'top-offshoulder': { y0: 1.04, y1: 1.30, sleeve: 0.18, extra: 0.024, tex: tex('off', paintFloral('#f7d7e4', '#f08aa8')), off: true },
-    'top-turtleneck': { y0: 0.98, y1: 1.40, sleeve: 0.50, extra: 0.02, tex: tex('turtle', paintKnit('#c9b08a')), neck: 0.05 },
-    'top-crop': { y0: 1.08, y1: 1.36, sleeve: 0.48, extra: 0.026, tex: tex('crop', paintDenim('#4d6d96')) },
-    'top-puff': { y0: 1.00, y1: 1.36, sleeve: 0.28, extra: 0.02, tex: tex('puff', paintDots('#fff4ea', '#e7a0b4', 6)), puff: true },
-    'top-sport': { y0: 1.10, y1: 1.33, sleeve: 0, extra: 0.014, tex: tex('sporttop', paintSolid('#2f3d55')), neck: 0.06 },
-    'top-ruffle': { y0: 0.99, y1: 1.36, sleeve: 0.46, extra: 0.022, tex: tex('ruffle', paintLace('#f8efe6')), ruffle: true }
-  }[id];
-  const rings = [];
-  const steps = 8;
-  for (let i = 0; i <= steps; i++) {
-    const y = spec.y0 + (spec.y1 - spec.y0) * (i / steps);
-    const r = torsoRadii(y, spec.extra);
-    if (spec.off && y > 1.26) { r.rx += 0.03; r.rz += 0.01; }
-    rings.push({ x: 0, y, z: 0.01, rx: r.rx, rz: r.rz });
-  }
-  const geos = [tubeRings(rings, 16, (x, y, z) => torsoWeights(idx, y, x))];
-  if (spec.sleeve > 0) {
-    [-1, 1].forEach((side) => {
-      const arm = [];
-      const n = 6;
-      for (let i = 0; i <= n; i++) {
-        const t = i / n;
-        const x = side * (0.12 + spec.sleeve * t);
-        const rad = spec.puff ? 0.078 + Math.sin(t * Math.PI) * 0.03 : 0.070 - t * 0.006;
-        arm.push({ x, y: 1.322, z: 0.023, rx: rad, rz: rad });
-      }
-      geos.push(tubeRings(arm, 10, (x) => armWeights(idx, side, x), 'x'));
-    });
-  }
-  if (spec.hood) {
-    const hood = [];
-    for (let i = 0; i <= 5; i++) {
-      const t = i / 5;
-      hood.push({ x: 0, y: 1.36 + t * 0.08, z: 0.04 + t * 0.02, rx: 0.09 - t * 0.02, rz: 0.08 });
-    }
-    geos.push(tubeRings(hood, 12, (x, y) => torsoWeights(idx, y, x)));
-  }
-  if (spec.ruffle) {
-    const rf = [];
-    for (let i = 0; i <= 3; i++) {
-      const y = 1.34 - i * 0.012;
-      rf.push({ x: 0, y, z: 0.01, rx: 0.16 + i * 0.01, rz: 0.12 });
-    }
-    geos.push(tubeRings(rf, 16, (x, y) => torsoWeights(idx, y, x)));
-  }
-  return { geo: mergeGeos(geos), mat: clothMat(spec.tex, { name: 'ModularTops' }) };
+function torsoKeep(mesh, vi, spec) {
+  const pos = mesh.geometry.attributes.position;
+  const y = pos.getY(vi);
+  const x = pos.getX(vi);
+  if (y < spec.y0 || y > spec.y1) return false;
+  if (boneWeight(mesh, vi, (n) => n === 'J_Bip_C_Head') > 0.35) return false;
+  const torso = boneWeight(mesh, vi, (n) => /Hips|Spine|Chest|UpperChest|Neck|Shoulder|Bust/.test(n));
+  const arm = boneWeight(mesh, vi, (n) => /UpperArm|LowerArm|Hand|Shoulder/.test(n));
+  if (spec.sleeve <= 0) return torso > 0.28 && Math.abs(x) < 0.17;
+  if (spec.sleeve < 0.3) {
+    if (boneWeight(mesh, vi, (n) => /LowerArm|Hand|Index|Middle|Ring|Little|Thumb/.test(n)) > 0.35) return false;
+  } else if (boneWeight(mesh, vi, (n) => /Hand|Index|Middle|Ring|Little|Thumb/.test(n)) > 0.4) return false;
+  return torso > 0.22 || arm > 0.28;
 }
 
-function buildPants(id, idx) {
+function buildTop(id, meshes) {
   const spec = {
-    'pt-jeans': { y0: 0.18, y1: 1.06, rx: 0.074, extra: 0.014, tex: tex('jeans', paintDenim('#3d5c86')), flare: 0 },
-    'pt-shorts': { y0: 0.62, y1: 1.02, rx: 0.086, extra: 0.014, tex: tex('shorts', paintSolid('#c2a06a')) },
-    'pt-wide': { y0: 0.16, y1: 1.02, rx: 0.11, extra: 0.02, tex: tex('wide', paintSolid('#d9c7a4')) },
-    'pt-skinny': { y0: 0.16, y1: 1.02, rx: 0.062, extra: 0.008, tex: tex('skinny', paintSolid('#2a2a30')) },
-    'pt-cargo': { y0: 0.18, y1: 1.02, rx: 0.09, extra: 0.016, tex: tex('cargo', paintSolid('#5d6a45')), pocket: true },
-    'pt-flare': { y0: 0.12, y1: 1.02, rx: 0.07, extra: 0.012, tex: tex('flare', paintDenim('#2c3f66')), flare: 0.05 },
-    'pt-capri': { y0: 0.38, y1: 1.02, rx: 0.074, extra: 0.012, tex: tex('capri', paintSolid('#f2f0ea')) },
-    'pt-jogger': { y0: 0.20, y1: 1.00, rx: 0.08, extra: 0.014, tex: tex('jogger', paintKnit('#8b8f96')), cuff: true },
-    'pt-high': { y0: 0.18, y1: 1.08, rx: 0.076, extra: 0.012, tex: tex('high', paintSolid('#6d5a4a')) },
-    'pt-balloon': { y0: 0.22, y1: 1.02, rx: 0.07, extra: 0.012, tex: tex('balloon', paintDots('#f0d7c4', '#d9a07a', 5)), balloon: true }
+    'top-tee': { y0: 0.96, y1: 1.355, sleeve: 0.22, off: 0.009, tex: tex('tee', paintSolid('#f6efe4')) },
+    'top-shirt': { y0: 0.98, y1: 1.368, sleeve: 0.50, off: 0.009, tex: tex('shirt', paintStripe('#f7f4ee', '#6f97c4', 14)) },
+    'top-tank': { y0: 1.02, y1: 1.345, sleeve: 0, off: 0.008, tex: tex('tank', paintSolid('#7ec8bb')) },
+    'top-hoodie': { y0: 0.94, y1: 1.372, sleeve: 0.50, off: 0.010, tex: tex('hoodie', paintKnit('#e39aaf')), hood: true },
+    'top-offshoulder': { y0: 1.04, y1: 1.318, sleeve: 0.18, off: 0.009, tex: tex('off', paintFloral('#f4c6d4', '#e07a96')) },
+    'top-turtleneck': { y0: 0.98, y1: 1.398, sleeve: 0.50, off: 0.009, tex: tex('turtle', paintKnit('#c4a57a')) },
+    'top-crop': { y0: 1.08, y1: 1.358, sleeve: 0.48, off: 0.009, tex: tex('crop', paintDenim('#4d6d96')) },
+    'top-puff': { y0: 1.00, y1: 1.355, sleeve: 0.28, off: 0.009, puff: true, tex: tex('puff', paintDots('#fff4ea', '#e08aa4', 6)) },
+    'top-sport': { y0: 1.10, y1: 1.338, sleeve: 0, off: 0.008, tex: tex('sporttop', paintSolid('#2f3d55')) },
+    'top-ruffle': { y0: 0.99, y1: 1.358, sleeve: 0.46, off: 0.009, tex: tex('ruffle', paintLace('#f3e4d6')) }
   }[id];
-  const geos = [];
-  const waist = [];
-  for (let i = 0; i <= 4; i++) {
-    const y = 0.92 + (spec.y1 - 0.92) * (i / 4);
-    waist.push({ x: 0, y, z: 0.0, rx: 0.158 + spec.extra, rz: 0.128 + spec.extra });
-  }
-  geos.push(tubeRings(waist, 16, (x, y) => torsoWeights(idx, y, x)));
-  [-1, 1].forEach((side) => {
-    const rings = [];
-    const n = 8;
-    for (let i = 0; i <= n; i++) {
-      const t = i / n;
-      const y = spec.y1 - 0.08 - (spec.y1 - 0.08 - spec.y0) * t;
-      let rx = spec.rx + spec.extra;
-      if (spec.flare) rx += spec.flare * t;
-      if (spec.balloon) rx += Math.sin(t * Math.PI) * 0.035;
-      if (spec.cuff && t > 0.85) rx *= 0.82;
-      rings.push({ x: side * 0.078, y, z: 0.0, rx, rz: rx * 0.92 });
+  const morph = spec.puff ? (x, y, z) => {
+    const ax = Math.abs(x);
+    if (ax > 0.16 && ax < 0.34) {
+      const k = 1.12;
+      return { x: x * k, y, z: z * 1.06 };
     }
-    geos.push(tubeRings(rings, 12, (x, y) => legWeights(idx, side, y)));
+    return { x, y, z };
+  } : null;
+  const parts = extractBodyGarment(meshes, (mesh, vi) => torsoKeep(mesh, vi, spec), spec.off, morph);
+  return garmentGroup(parts, clothMat(spec.tex, { name: 'ModularTops' }), 'modular-top');
+}
+
+function pantsKeep(mesh, vi, spec) {
+  const pos = mesh.geometry.attributes.position;
+  const y = pos.getY(vi);
+  if (y < spec.y0 || y > spec.y1) return false;
+  const legs = boneWeight(mesh, vi, (n) => /Hips|UpperLeg|LowerLeg|Spine/.test(n));
+  const feet = boneWeight(mesh, vi, (n) => /Foot|Toe/.test(n));
+  return legs > 0.28 && feet < 0.55;
+}
+
+function buildPants(id, meshes) {
+  const spec = {
+    'pt-jeans': { y0: 0.20, y1: 1.05, off: 0.007, tex: tex('jeans', paintDenim('#3d5c86')) },
+    'pt-shorts': { y0: 0.64, y1: 1.04, off: 0.007, tex: tex('shorts', paintSolid('#c2a06a')) },
+    'pt-wide': { y0: 0.18, y1: 1.04, off: 0.008, wide: 0.045, tex: tex('wide', paintSolid('#d9c7a4')) },
+    'pt-skinny': { y0: 0.18, y1: 1.04, off: 0.004, tex: tex('skinny', paintSolid('#2a2a30')) },
+    'pt-cargo': { y0: 0.20, y1: 1.04, off: 0.008, tex: tex('cargo', paintSolid('#5d6a45')) },
+    'pt-flare': { y0: 0.14, y1: 1.04, off: 0.007, flare: 0.05, tex: tex('flare', paintDenim('#2c3f66')) },
+    'pt-capri': { y0: 0.40, y1: 1.04, off: 0.006, tex: tex('capri', paintSolid('#f2f0ea')) },
+    'pt-jogger': { y0: 0.22, y1: 1.03, off: 0.007, tex: tex('jogger', paintKnit('#8b8f96')) },
+    'pt-high': { y0: 0.20, y1: 1.08, off: 0.006, tex: tex('high', paintSolid('#6d5a4a')) },
+    'pt-balloon': { y0: 0.24, y1: 1.04, off: 0.007, balloon: true, tex: tex('balloon', paintDots('#f0d7c4', '#d9a07a', 5)) }
+  }[id];
+  const morph = (x, y, z) => {
+    const side = x < 0 ? -1 : 1;
+    const cx = side * 0.073;
+    let k = 1;
+    if (spec.wide) k += spec.wide * 8;
+    if (spec.flare) k += spec.flare * Math.max(0, (0.55 - y) / 0.4);
+    if (spec.balloon) k += Math.sin(Math.max(0, Math.min(1, (0.9 - y) / 0.6)) * Math.PI) * 0.18;
+    return { x: cx + (x - cx) * k, y, z: z * k };
+  };
+  const parts = extractBodyGarment(meshes, (mesh, vi) => pantsKeep(mesh, vi, spec), spec.off, (spec.wide || spec.flare || spec.balloon) ? morph : null);
+  return garmentGroup(parts, clothMat(spec.tex, { name: 'ModularBottoms' }), 'modular-pants');
+}
+
+function waistContour(meshes, y = 1.00) {
+  const bins = 36;
+  const radii = new Array(bins).fill(0.12);
+  const zs = new Array(bins).fill(0);
+  meshes.forEach((mesh) => {
+    const pos = mesh.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const vy = pos.getY(i);
+      if (Math.abs(vy - y) > 0.035) continue;
+      if (boneWeight(mesh, i, (n) => /Hips|Spine|UpperLeg/.test(n)) < 0.25) continue;
+      const x = pos.getX(i), z = pos.getZ(i);
+      const a = Math.atan2(z, x);
+      const b = Math.floor(((a + Math.PI) / (Math.PI * 2)) * bins) % bins;
+      const r = Math.hypot(x, z);
+      if (r > radii[b]) { radii[b] = r; zs[b] = z; }
+    }
   });
-  return { geo: mergeGeos(geos), mat: clothMat(spec.tex, { name: 'ModularBottoms' }) };
+  return radii.map((r, i) => Math.max(0.125, r + 0.012));
 }
 
-function buildSkirt(id, idx) {
+function buildSkirt(id, meshes) {
   const spec = {
-    'sk-a': { y0: 0.62, y1: 1.05, r0: 0.16, r1: 0.24, tex: tex('ska', paintSolid('#f0b7c4')), layers: 1 },
-    'sk-pleat': { y0: 0.58, y1: 1.02, r0: 0.15, r1: 0.23, tex: tex('pleat', paintPlaid('#2f3f6a', '#d9c27a', '#8aa0c8')), pleat: true },
-    'sk-mini': { y0: 0.74, y1: 1.02, r0: 0.15, r1: 0.20, tex: tex('mini', paintDenim('#5b7ea6')) },
-    'sk-long': { y0: 0.22, y1: 1.02, r0: 0.15, r1: 0.28, tex: tex('longsk', paintSolid('#d8c4a4')) },
-    'sk-ruffle': { y0: 0.52, y1: 1.02, r0: 0.15, r1: 0.26, tex: tex('skr', paintSolid('#f4d0dc')), layers: 3 },
-    'sk-pencil': { y0: 0.50, y1: 1.04, r0: 0.145, r1: 0.15, tex: tex('pencil', paintSolid('#8a3040')) },
-    'sk-tier': { y0: 0.40, y1: 1.02, r0: 0.15, r1: 0.27, tex: tex('tier', paintFloral('#fff1e4', '#f0a0b0')), layers: 3 },
-    'sk-denim': { y0: 0.60, y1: 1.02, r0: 0.15, r1: 0.22, tex: tex('skd', paintDenim('#6a88b0')) },
-    'sk-tulle': { y0: 0.48, y1: 1.02, r0: 0.16, r1: 0.30, tex: tex('tulle', paintSolid('#f7e7f2')), sheer: true },
-    'sk-wrap': { y0: 0.46, y1: 1.03, r0: 0.15, r1: 0.25, tex: tex('wrap', paintStripe('#c9846a', '#f0d2b8', 20)), wrap: true }
+    'sk-a': { y0: 0.62, y1: 1.04, flare: 0.10, pleat: 0.006, tex: tex('ska', paintSolid('#f0b7c4')) },
+    'sk-pleat': { y0: 0.58, y1: 1.03, flare: 0.09, pleat: 0.016, tex: tex('pleat', paintPlaid('#2f3f6a', '#d9c27a', '#8aa0c8')) },
+    'sk-mini': { y0: 0.74, y1: 1.03, flare: 0.06, pleat: 0.004, tex: tex('mini', paintDenim('#5b7ea6')) },
+    'sk-long': { y0: 0.24, y1: 1.03, flare: 0.13, pleat: 0.008, tex: tex('longsk', paintSolid('#d8c4a4')) },
+    'sk-ruffle': { y0: 0.52, y1: 1.03, flare: 0.12, pleat: 0.014, layers: 3, tex: tex('skr', paintSolid('#f4d0dc')) },
+    'sk-pencil': { y0: 0.50, y1: 1.05, flare: 0.015, pleat: 0.002, tex: tex('pencil', paintSolid('#8a3040')) },
+    'sk-tier': { y0: 0.40, y1: 1.03, flare: 0.12, pleat: 0.012, layers: 3, tex: tex('tier', paintFloral('#fff1e4', '#f0a0b0')) },
+    'sk-denim': { y0: 0.60, y1: 1.03, flare: 0.07, pleat: 0.005, tex: tex('skd', paintDenim('#6a88b0')) },
+    'sk-tulle': { y0: 0.48, y1: 1.03, flare: 0.15, pleat: 0.01, sheer: true, tex: tex('tulle', paintSolid('#f7e7f2')) },
+    'sk-wrap': { y0: 0.46, y1: 1.04, flare: 0.10, pleat: 0.008, wrap: true, tex: tex('wrap', paintStripe('#c9846a', '#f0d2b8', 20)) }
   }[id];
+  const waist = waistContour(meshes, 1.00);
+  const host = meshes[0];
+  const idxMap = boneIndexMap(host.skeleton);
   const geos = [];
   const layers = spec.layers || 1;
   for (let L = 0; L < layers; L++) {
     const rings = [];
-    const n = 7;
-    const y0 = spec.y0 + L * 0.04;
-    const r1 = spec.r1 + L * 0.02;
+    const n = 10;
+    const y0 = spec.y0 + L * 0.035;
     for (let i = 0; i <= n; i++) {
       const t = i / n;
-      const y = spec.y1 - (spec.y1 - y0) * t;
-      let rx = spec.r0 + (r1 - spec.r0) * t;
-      if (spec.pleat) rx += (i % 2) * 0.012;
-      if (spec.wrap) rx += t * 0.02;
-      rings.push({ x: spec.wrap ? 0.01 * t : 0, y, z: 0.0, rx: rx + 0.012, rz: rx * 0.86 + 0.012 });
+      rings.push({ t, y: spec.y1 - (spec.y1 - y0) * t });
     }
-    geos.push(tubeRings(rings, spec.pleat ? 20 : 16, (x, y) => {
-      if (y > 0.92) return weightsFor(idx, [['J_Bip_C_Hips', 0.8], ['J_Bip_C_Spine', 0.2]]);
-      return weightsFor(idx, [['J_Bip_C_Hips', 0.45], ['J_Bip_L_UpperLeg', 0.275], ['J_Bip_R_UpperLeg', 0.275]]);
-    }));
-  }
-  return {
-    geo: mergeGeos(geos),
-    mat: clothMat(spec.tex, { name: 'ModularSkirt', transparent: !!spec.sheer, opacity: spec.sheer ? 0.72 : 1, offset: -2 })
-  };
-}
-
-function buildGloves(id, idx) {
-  const spec = {
-    'gv-short': { len: 0.10, tex: tex('gv1', paintSolid('#f4f1ea')), open: false },
-    'gv-long': { len: 0.28, tex: tex('gv2', paintSolid('#2b2b30')), open: false },
-    'gv-fingerless': { len: 0.12, tex: tex('gv3', paintSolid('#6a4632')), open: true },
-    'gv-lace': { len: 0.16, tex: tex('gv4', paintLace('#f7eef2')), open: false },
-    'gv-sport': { len: 0.11, tex: tex('gv5', paintSolid('#2f4d3a')), open: true },
-    'gv-knit': { len: 0.14, tex: tex('gv6', paintKnit('#c45b6a')), open: false },
-    'gv-opera': { len: 0.36, tex: tex('gv7', paintSolid('#f3e6d4')), open: false },
-    'gv-half': { len: 0.09, tex: tex('gv8', paintSolid('#3d3a44')), open: true },
-    'gv-leather': { len: 0.13, tex: tex('gv9', paintSolid('#8a5a38')), open: false },
-    'gv-bow': { len: 0.12, tex: tex('gv10', paintDots('#f7d7e0', '#e38aa0', 4)), open: false, bow: true }
-  }[id];
-  const geos = [];
-  [-1, 1].forEach((side) => {
-    const rings = [];
-    const n = 6;
-    const x0 = side * (0.52 - spec.len);
-    const x1 = side * 0.60;
-    for (let i = 0; i <= n; i++) {
-      const t = i / n;
-      const x = x0 + (x1 - x0) * t;
-      const rad = spec.open && t > 0.72 ? 0.042 : 0.056 - t * 0.006;
-      rings.push({ x, y: 1.322, z: 0.03, rx: rad, rz: rad * 0.85 });
-    }
-    geos.push(tubeRings(rings, 10, (x) => armWeights(idx, side, x), 'x'));
-  });
-  return { geo: mergeGeos(geos), mat: clothMat(spec.tex, { name: 'ModularGloves', offset: -2 }) };
-}
-
-function buildSocks(id, idx) {
-  const spec = {
-    'so-ankle': { y0: 0.10, y1: 0.22, tex: tex('so1', paintSolid('#f4f1ea')) },
-    'so-crew': { y0: 0.10, y1: 0.38, tex: tex('so2', paintStripe('#f4f1ea', '#7ea0c8', 16)) },
-    'so-knee': { y0: 0.10, y1: 0.62, tex: tex('so3', paintSolid('#2a2a30')) },
-    'so-stripe': { y0: 0.10, y1: 0.42, tex: tex('so4', paintStripe('#f7d36a', '#e07a8a', 12)) },
-    'so-fishnet': { y0: 0.10, y1: 0.50, tex: tex('so5', paintLace('#2c2c32')), sheer: true },
-    'so-loose': { y0: 0.12, y1: 0.34, tex: tex('so6', paintKnit('#f0d7c8')), loose: true },
-    'so-sport': { y0: 0.10, y1: 0.46, tex: tex('so7', paintStripe('#f4f1ea', '#3d6aa0', 18)) },
-    'so-lace': { y0: 0.10, y1: 0.36, tex: tex('so8', paintLace('#f7eef2')) },
-    'so-boat': { y0: 0.08, y1: 0.14, tex: tex('so9', paintSolid('#efe6dc')) },
-    'so-wool': { y0: 0.10, y1: 0.40, tex: tex('so10', paintKnit('#b08968')), thick: true }
-  }[id];
-  const geos = [];
-  [-1, 1].forEach((side) => {
-    const rings = [];
-    const n = 7;
-    for (let i = 0; i <= n; i++) {
-      const t = i / n;
-      const y = spec.y1 - (spec.y1 - spec.y0) * t;
-      let rx = (spec.thick ? 0.062 : 0.052) + (spec.loose ? Math.sin(t * 8) * 0.008 : 0);
-      rings.push({ x: side * 0.078, y, z: 0.01, rx: rx + 0.008, rz: (rx + 0.008) * 0.95 });
-    }
-    geos.push(tubeRings(rings, 12, (x, y) => legWeights(idx, side, y)));
-    const foot = [];
-    for (let i = 0; i <= 4; i++) {
-      const t = i / 4;
-      foot.push({ x: side * 0.073, y: 0.07, z: 0.02 - t * 0.12, rx: 0.048, rz: 0.04 });
-    }
-    geos.push(tubeRings(foot, 10, () => legWeights(idx, side, 0.08), 'z'));
-  });
-  return { geo: mergeGeos(geos), mat: clothMat(spec.tex, { name: 'ModularSocks', transparent: !!spec.sheer, opacity: spec.sheer ? 0.7 : 1, offset: -2 }) };
-}
-
-function buildShoes(id, idx) {
-  const spec = {
-    'sh-sneaker': { h: 0.07, len: 0.16, tex: tex('sh1', paintSolid('#f4f1ea')), accent: '#f0a0b4', sole: 0.018 },
-    'sh-loafer': { h: 0.055, len: 0.155, tex: tex('sh2', paintSolid('#8a5a38')), sole: 0.014 },
-    'sh-heel': { h: 0.06, len: 0.15, tex: tex('sh3', paintSolid('#8a3040')), heel: 0.07, sole: 0.012 },
-    'sh-boot': { h: 0.28, len: 0.16, tex: tex('sh4', paintSolid('#2a2a30')), sole: 0.02 },
-    'sh-sandal': { h: 0.03, len: 0.15, tex: tex('sh5', paintStraw()), open: true, sole: 0.016 },
-    'sh-maryjane': { h: 0.05, len: 0.15, tex: tex('sh6', paintSolid('#2b2430')), strap: true, sole: 0.014 },
-    'sh-platform': { h: 0.07, len: 0.16, tex: tex('sh7', paintSolid('#f0d7e4')), sole: 0.045 },
-    'sh-ankle': { h: 0.14, len: 0.155, tex: tex('sh8', paintSolid('#6a4632')), sole: 0.02 },
-    'sh-slipper': { h: 0.045, len: 0.15, tex: tex('sh9', paintKnit('#d9b48a')), sole: 0.016 },
-    'sh-ballet': { h: 0.035, len: 0.15, tex: tex('sh10', paintSolid('#f0c0cc')), sole: 0.01 }
-  }[id];
-  const geos = [];
-  [-1, 1].forEach((side) => {
-    const rings = [];
-    const n = 6;
-    for (let i = 0; i <= n; i++) {
-      const t = i / n;
-      const z = 0.04 - spec.len * t;
-      const y = 0.012 + spec.sole + spec.h * 0.45;
-      const rx = spec.open ? 0.05 : 0.055;
-      rings.push({ x: side * 0.073, y, z, rx, rz: 0.038 + (1 - t) * 0.01 });
-    }
-    geos.push(tubeRings(rings, 10, () => legWeights(idx, side, 0.08), 'z'));
-    if (spec.h > 0.08) {
-      const shaft = [];
-      for (let i = 0; i <= 5; i++) {
-        const t = i / 5;
-        shaft.push({ x: side * 0.073, y: spec.sole + spec.h * t, z: 0.01, rx: 0.058, rz: 0.055 });
+    const segs = 36;
+    const positions = [], uvs = [], indices = [], joints = [], weights = [];
+    rings.forEach((ring, ri) => {
+      for (let s = 0; s <= segs; s++) {
+        const u = s / segs;
+        const a = u * Math.PI * 2 - Math.PI;
+        const bin = Math.floor(u * segs) % segs;
+        const base = waist[bin] || 0.14;
+        let r = base + spec.flare * ring.t + (spec.wrap ? ring.t * 0.02 : 0);
+        r += Math.sin(u * Math.PI * 2 * 12) * spec.pleat * (0.35 + ring.t);
+        const x = Math.cos(a) * r + (spec.wrap ? ring.t * 0.012 : 0);
+        const z = Math.sin(a) * r * 0.86;
+        positions.push(x, ring.y, z);
+        uvs.push(u, ri / n);
+        const w = ring.y > 0.92
+          ? weightsFor(idxMap, [['J_Bip_C_Hips', 0.82], ['J_Bip_C_Spine', 0.18]])
+          : weightsFor(idxMap, [['J_Bip_C_Hips', 0.5], ['J_Bip_L_UpperLeg', 0.25], ['J_Bip_R_UpperLeg', 0.25]]);
+        joints.push(w[0], w[1], w[2], w[3]);
+        weights.push(w[4], w[5], w[6], w[7]);
       }
-      geos.push(tubeRings(shaft, 10, (x, y) => legWeights(idx, side, y)));
+    });
+    const stride = segs + 1;
+    for (let r = 0; r < rings.length - 1; r++) {
+      for (let s = 0; s < segs; s++) {
+        const a = r * stride + s, b = a + 1, c = a + stride, d = c + 1;
+        indices.push(a, c, b, b, c, d);
+      }
     }
-    const sole = [];
-    for (let i = 0; i <= 4; i++) {
-      const t = i / 4;
-      sole.push({ x: side * 0.073, y: spec.sole * 0.5, z: 0.045 - spec.len * t, rx: 0.058, rz: 0.04 });
+    geos.push({ geo: geoFrom(positions, indices, uvs, joints, weights), mesh: host });
+  }
+  return garmentGroup(geos, clothMat(spec.tex, { name: 'ModularSkirt', transparent: !!spec.sheer, opacity: spec.sheer ? 0.72 : 1, offset: -2 }), 'modular-skirt');
+}
+
+function buildGloves(id, meshes) {
+  const spec = {
+    'gv-short': { yx: 0.46, tex: tex('gv1', paintSolid('#fffaf4')) },
+    'gv-long': { yx: 0.30, tex: tex('gv2', paintSolid('#2b2b30')) },
+    'gv-fingerless': { yx: 0.44, open: true, tex: tex('gv3', paintSolid('#6a4632')) },
+    'gv-lace': { yx: 0.40, tex: tex('gv4', paintLace('#f7eef2')) },
+    'gv-sport': { yx: 0.45, open: true, tex: tex('gv5', paintSolid('#2f4d3a')) },
+    'gv-knit': { yx: 0.42, tex: tex('gv6', paintKnit('#c45b6a')) },
+    'gv-opera': { yx: 0.22, tex: tex('gv7', paintSolid('#f3e6d4')) },
+    'gv-half': { yx: 0.48, open: true, tex: tex('gv8', paintSolid('#3d3a44')) },
+    'gv-leather': { yx: 0.43, tex: tex('gv9', paintSolid('#8a5a38')) },
+    'gv-bow': { yx: 0.44, tex: tex('gv10', paintDots('#f7d7e0', '#e38aa0', 4)) }
+  }[id];
+  const keep = (mesh, vi) => {
+    const x = Math.abs(mesh.geometry.attributes.position.getX(vi));
+    if (x < spec.yx) return false;
+    const hand = boneWeight(mesh, vi, (n) => /LowerArm|Hand|Index|Middle|Ring|Little|Thumb/.test(n));
+    if (spec.open && boneWeight(mesh, vi, (n) => /Index3|Middle3|Ring3|Little3|Thumb3/.test(n)) > 0.4) return false;
+    return hand > 0.3;
+  };
+  const parts = extractBodyGarment(meshes, keep, 0.006);
+  return garmentGroup(parts, clothMat(spec.tex, { name: 'ModularGloves', offset: -2 }), 'modular-gloves');
+}
+
+function buildSocks(id, meshes) {
+  const spec = {
+    'so-ankle': { y1: 0.22, tex: tex('so1', paintSolid('#f4f1ea')) },
+    'so-crew': { y1: 0.38, tex: tex('so2', paintStripe('#f4f1ea', '#7ea0c8', 16)) },
+    'so-knee': { y1: 0.62, tex: tex('so3', paintSolid('#2a2a30')) },
+    'so-stripe': { y1: 0.42, tex: tex('so4', paintStripe('#f7d36a', '#e07a8a', 12)) },
+    'so-fishnet': { y1: 0.50, sheer: true, tex: tex('so5', paintLace('#2c2c32')) },
+    'so-loose': { y1: 0.34, off: 0.007, tex: tex('so6', paintKnit('#f0d7c8')) },
+    'so-sport': { y1: 0.46, tex: tex('so7', paintStripe('#f4f1ea', '#3d6aa0', 18)) },
+    'so-lace': { y1: 0.36, tex: tex('so8', paintLace('#f7eef2')) },
+    'so-boat': { y1: 0.15, tex: tex('so9', paintSolid('#efe6dc')) },
+    'so-wool': { y1: 0.40, off: 0.007, tex: tex('so10', paintKnit('#b08968')) }
+  }[id];
+  const keep = (mesh, vi) => {
+    const y = mesh.geometry.attributes.position.getY(vi);
+    if (y > spec.y1 || y < 0.04) return false;
+    return boneWeight(mesh, vi, (n) => /LowerLeg|Foot|Toe|UpperLeg/.test(n)) > 0.28;
+  };
+  const parts = extractBodyGarment(meshes, keep, spec.off || 0.004);
+  return garmentGroup(parts, clothMat(spec.tex, { name: 'ModularSocks', transparent: !!spec.sheer, opacity: spec.sheer ? 0.7 : 1, offset: -2 }), 'modular-socks');
+}
+
+function buildShoes(id, meshes) {
+  const spec = {
+    'sh-sneaker': { h: 0.11, tex: tex('sh1', paintSolid('#f4f1ea')), sole: 0.016 },
+    'sh-loafer': { h: 0.09, tex: tex('sh2', paintSolid('#8a5a38')), sole: 0.012 },
+    'sh-heel': { h: 0.09, tex: tex('sh3', paintSolid('#8a3040')), heel: 0.055, sole: 0.01 },
+    'sh-boot': { h: 0.30, tex: tex('sh4', paintSolid('#2a2a30')), sole: 0.018 },
+    'sh-sandal': { h: 0.07, tex: tex('sh5', paintStraw()), sole: 0.014 },
+    'sh-maryjane': { h: 0.085, tex: tex('sh6', paintSolid('#2b2430')), sole: 0.012 },
+    'sh-platform': { h: 0.10, tex: tex('sh7', paintSolid('#f0d7e4')), sole: 0.038 },
+    'sh-ankle': { h: 0.16, tex: tex('sh8', paintSolid('#6a4632')), sole: 0.016 },
+    'sh-slipper': { h: 0.08, tex: tex('sh9', paintKnit('#d9b48a')), sole: 0.014 },
+    'sh-ballet': { h: 0.07, tex: tex('sh10', paintSolid('#f0c0cc')), sole: 0.01 }
+  }[id];
+  const keep = (mesh, vi) => {
+    const y = mesh.geometry.attributes.position.getY(vi);
+    if (y > spec.h) return false;
+    return boneWeight(mesh, vi, (n) => /Foot|Toe|LowerLeg/.test(n)) > 0.25;
+  };
+  const parts = extractBodyGarment(meshes, keep, 0.007, (x, y, z) => ({ x, y: Math.max(0.004, y - 0.002), z }));
+  const group = garmentGroup(parts, clothMat(spec.tex, { name: 'ModularShoes', offset: -3 }), 'modular-shoes');
+  const host = meshes[0];
+  const idxMap = boneIndexMap(host.skeleton);
+  [-1, 1].forEach((side) => {
+    const rings = [];
+    for (let i = 0; i <= 5; i++) {
+      const t = i / 5;
+      rings.push({ x: side * 0.076, y: spec.sole * 0.45, z: 0.05 - 0.16 * t, rx: 0.046, rz: 0.034 });
     }
-    geos.push(tubeRings(sole, 10, () => legWeights(idx, side, 0.05), 'z'));
+    const geo = tubeRings(rings, 12, () => legWeights(idxMap, side, 0.05), 'z');
+    const sole = makeSkinned(geo, clothMat(tex('sole', paintSolid('#3a2a24')), { name: 'ModularShoes', offset: -3 }), host);
+    group.add(sole);
     if (spec.heel) {
       const heel = [];
-      for (let i = 0; i <= 3; i++) {
-        heel.push({ x: side * 0.073, y: spec.heel * (1 - i / 3), z: 0.03, rx: 0.016, rz: 0.016 });
-      }
-      geos.push(tubeRings(heel, 8, (x) => legWeights(idx, side, 0.05)));
+      for (let i = 0; i <= 3; i++) heel.push({ x: side * 0.076, y: spec.heel * (1 - i / 3), z: 0.035, rx: 0.012, rz: 0.012 });
+      group.add(makeSkinned(tubeRings(heel, 8, () => legWeights(idxMap, side, 0.05)), clothMat(spec.tex, { name: 'ModularShoes' }), host));
     }
   });
-  return { geo: mergeGeos(geos), mat: clothMat(spec.tex, { name: 'ModularShoes', offset: -3 }) };
+  return group;
 }
 
 function meshFromGeo(geo, mat) {
@@ -1006,8 +1120,8 @@ function buildGlasses(id) {
     let rim;
     let lens;
     if (id === 'gl-round' || id === 'gl-rimless') {
-      rim = new THREE.Mesh(new THREE.TorusGeometry(0.030, id === 'gl-rimless' ? 0.003 : 0.0065, 8, 18), frame);
-      lens = makeLens(new THREE.CircleGeometry(0.026, 18));
+      rim = new THREE.Mesh(new THREE.TorusGeometry(0.024, id === 'gl-rimless' ? 0.002 : 0.0032, 8, 20), frame);
+      lens = makeLens(new THREE.CircleGeometry(0.021, 18));
     } else if (id === 'gl-square' || id === 'gl-tortoise' || id === 'gl-half') {
       rim = new THREE.Mesh(new THREE.TorusGeometry(0.03, id === 'gl-tortoise' ? 0.006 : 0.006, 6, 4), frame);
       rim.rotation.z = Math.PI / 4;
@@ -1019,10 +1133,10 @@ function buildGlasses(id) {
       lens = makeLens(new THREE.CircleGeometry(0.027, 16));
       lens.scale.set(1.15, 0.78, 1);
     } else if (id === 'gl-aviator') {
-      rim = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.0035, 8, 16), frame);
-      rim.scale.set(1.05, 1.2, 1);
-      lens = makeLens(new THREE.CircleGeometry(0.03, 16));
-      lens.scale.set(1.05, 1.2, 1);
+      rim = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.0026, 8, 16), frame);
+      rim.scale.set(1.02, 1.12, 1);
+      lens = makeLens(new THREE.CircleGeometry(0.023, 16));
+      lens.scale.set(1.02, 1.12, 1);
     } else if (id === 'gl-heart') {
       rim = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.006, 8, 16), frame);
       rim.scale.set(1.1, 0.95, 1);
@@ -1038,15 +1152,15 @@ function buildGlasses(id) {
       lens = makeLens(new THREE.CircleGeometry(0.03, 16));
       lens.scale.set(1.25, 0.7, 1);
     }
-    rim.position.set(s * 0.034, 0.058, -0.092);
-    lens.position.set(s * 0.034, 0.058, -0.091);
+    rim.position.set(s * 0.038, 0.058, -0.090);
+    lens.position.set(s * 0.038, 0.058, -0.089);
     g.add(rim, lens);
     const temple = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.006, 0.09), frame);
     temple.position.set(s * 0.064, 0.058, -0.042);
     g.add(temple);
   });
-  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.005, 0.005), frame);
-  bridge.position.set(0, 0.058, -0.092);
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.003, 0.003), frame);
+  bridge.position.set(0, 0.058, -0.090);
   g.add(bridge);
   return g;
 }
@@ -1186,20 +1300,17 @@ export function createModularWardrobe(vrm, outfitSys) {
   }
 
   function buildSlot(slot, id) {
-    const idx = boneIndexMap(vividBody.skeleton);
     if (slot === 'hat') return buildHat(id);
     if (slot === 'glasses') return buildGlasses(id);
     if (slot === 'earrings') return buildEarrings(id);
-    let built;
-    if (slot === 'top') built = buildTop(id, idx);
-    else if (slot === 'pants') built = buildPants(id, idx);
-    else if (slot === 'skirt') built = buildSkirt(id, idx);
-    else if (slot === 'gloves') built = buildGloves(id, idx);
-    else if (slot === 'socks') built = buildSocks(id, idx);
-    else built = buildShoes(id, idx);
-    const mesh = makeSkinned(built.geo, built.mat, vividBody);
-    mesh.name = 'modular-' + slot;
-    return mesh;
+    const meshes = (bodyBound && bodyBound.meshes) || [];
+    rememberBodyIndices(meshes);
+    if (slot === 'top') return buildTop(id, meshes);
+    if (slot === 'pants') return buildPants(id, meshes);
+    if (slot === 'skirt') return buildSkirt(id, meshes);
+    if (slot === 'gloves') return buildGloves(id, meshes);
+    if (slot === 'socks') return buildSocks(id, meshes);
+    return buildShoes(id, meshes);
   }
 
   async function equip(slot, id) {

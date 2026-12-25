@@ -25,6 +25,9 @@ button:active{background:#c9a45c;color:#241a10}
 #loading{position:absolute;left:12px;right:12px;top:max(86px,calc(env(safe-area-inset-top) + 78px));background:rgba(20,14,30,.72);border:1px solid rgba(220,190,120,.35);border-radius:14px;padding:10px 12px;font-size:14px;pointer-events:none;z-index:8}
 #hint{position:absolute;left:12px;bottom:calc(62px + env(safe-area-inset-bottom));background:rgba(20,14,30,.62);border:1px solid rgba(220,190,120,.28);border-radius:999px;padding:6px 12px;font-size:12px;pointer-events:none;z-index:8;opacity:.9;transition:bottom .28s ease,opacity .2s ease}
 body.menu-open #hint{opacity:0}
+@media (max-width:640px){
+  #zoomPad{bottom:calc(126px + env(safe-area-inset-bottom))}
+}
 #tip{position:absolute;display:none;pointer-events:none;z-index:10;background:rgba(255,248,232,.96);color:#4a3420;border:1px solid rgba(180,140,70,.55);border-radius:999px;padding:5px 10px;font-size:12px;box-shadow:0 6px 16px rgba(0,0,0,.28);white-space:nowrap}
 #dialogue{position:absolute;left:12px;right:12px;top:max(86px,calc(env(safe-area-inset-top) + 78px));max-width:min(520px,calc(100% - 24px));background:rgba(20,14,30,.78);border:1px solid rgba(220,190,120,.35);border-radius:16px;padding:10px 13px;cursor:pointer;z-index:11}
 #dialogue b{color:#e8c87e}
@@ -41,7 +44,7 @@ body.menu-open #menuPanel{pointer-events:auto;visibility:visible;max-height:min(
 #outfitLoad{display:none;margin-top:8px;font-size:13px;opacity:.85}
 #outfitLoad.show{display:block}
 #wardrobeOpen{min-height:44px}
-#zoomPad{position:fixed;left:10px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:28;display:flex;flex-direction:column;gap:6px;pointer-events:auto}
+#zoomPad{position:fixed;left:10px;bottom:calc(118px + env(safe-area-inset-bottom));z-index:28;display:flex;flex-direction:column;gap:6px;pointer-events:auto}
 #zoomPad button{width:44px;height:44px;padding:0;font-size:22px;font-weight:700;background:rgba(28,18,14,.86)}
 body.wardrobe-open #menuDock,body.wardrobe-open #hint,body.wardrobe-open #hudTop,body.wardrobe-open #dialogue,body.wardrobe-open #bubble{opacity:0;pointer-events:none}
 body.wardrobe-open #zoomPad{left:8px;bottom:calc(12px + env(safe-area-inset-bottom))}
