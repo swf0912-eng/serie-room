@@ -92,7 +92,7 @@ h2{font-size:14px;opacity:.85;margin:12px 0 4px}
   <div class="card"><div id="weather">天氣載入中…</div>
   <div style="margin-top:6px"><button id="w-tp" class="on">台北</button> <button id="w-kh">高雄</button></div></div>
  </div>
- <div id="loading">Vivid 載入中…</div><div id="bubble"></div><div id="tip"></div><div id="hint">點地板走動 · 拖曳旋轉 · 滑過家具會出現提示</div>
+ <div id="loading">Vivid 載入中…</div><div id="bubble"></div><div id="tip"></div><div id="hint">點角色選動作 · 點地板走動 · 拖曳旋轉</div>
  <div id="dialogue"><b>Vivid</b><div id="line">嗨！我是 Vivid，今天也要閃閃發亮喔！</div></div>
 </div></div>
 <div id="menuDock">
@@ -110,7 +110,7 @@ h2{font-size:14px;opacity:.85;margin:12px 0 4px}
   <h2>聊天（靜態版）</h2>
   <div id="chatlog"></div>
   <form id="chatform"><input id="chatinput" placeholder="跟 Vivid 說話…" autocomplete="off"><button>送出</button></form>
-  <p class="note">VRM 3D 模型：129 根骨骼即時動作（含手指）、表情與視線跟隨。她可以在寬敞的房間裡走動，碰到家具會繞開。滑過家具會出現提示，點下去就能坐下、開關燈、摸貓或玩其他角落。可隨時換上原本服裝，以及七套來自 pixiv 官方 CC0 VRoid 樣本的真實服裝。移動手指或滑鼠，她會看著你；點她有反應。聊天為本機罐頭回覆（存在你的瀏覽器），沒有 AI 後端。<br>
+  <p class="note">VRM 3D 模型：129 根骨骼即時動作（含手指）、表情與視線跟隨。她可以在寬敞的房間裡走動，碰到家具會繞開。滑過家具會出現提示，點下去就能坐下、開關燈、摸貓或玩其他角落。可隨時換上原本服裝，以及七套來自 pixiv 官方 CC0 VRoid 樣本的真實服裝。移動手指或滑鼠，她會看著你；點她會跳出半透明動作列。聊天為本機罐頭回覆（存在你的瀏覽器），沒有 AI 後端。<br>
   其他版本：<a href="hiyori.html">日和版</a>・<a href="serie.html">賽莉耶版</a>・<a href="video.html">影片版</a>・<a href="3d.html">3D版</a>・<a href="miara.html">Miara版</a><br>
   模型來源：BOOTH「【VRoid製オリジナル3Dモデル】-Vivid-」作者 日常文化.Online／旻，依作者授權使用（可商用・可修改，禁止再散布）。<br>
   換裝素材：pixiv 官方 CC0 VRoid 樣本（Sendagaya Shibu / Shino、Darkness Shibu、Victoria Rubin、Vita、Vivi、HairSample Female），僅擷取身體與服裝網格。</p>
@@ -142,6 +142,7 @@ import { buildCozyRoom, resolveCollision, pointBlocked, randomFreePoint, nearest
 import { OUTFITS, createOutfitSystem } from './outfits.js';
 import { createModularWardrobe, WARDROBE_CATEGORIES, MODULAR_ITEMS } from './modular-wardrobe.js';
 import { INTERACT_POSES, poseFromSpec } from './room-interact.js';
+import { createActionBar, hitTestCharacter, hitTestCharacterBounds } from './action-bar.js';
 import {
   resolveQuality, configureRenderer, applyEnvironment, enhanceCharacterMaterials,
   createCharacterLights, updateCharacterLights, makeContactShadow, applyShadowQuality,
@@ -559,6 +560,15 @@ function playIdle(){
   const i=Math.floor(Math.random()*MOTIONS.length);
   playMotion(i,Math.random()<0.5);
 }
+function startWander(){
+  const go=()=>{
+    const p=randomFreePoint(RADIUS,room.colliders,room.walkBounds);
+    walkTo(p.x,p.z);say('我在房間裡走走～');
+    scheduleIdle(8000);
+  };
+  if(requestStand({type:'custom',fn:go}))return;
+  go();
+}
 function buildButtons(){
   const box=document.getElementById('motions');
   MOTIONS.forEach((m,i)=>{
@@ -569,15 +579,7 @@ function buildButtons(){
   });
   const walk=document.createElement('button');
   walk.textContent='散步';
-  walk.onclick=()=>{
-    const go=()=>{
-      const p=randomFreePoint(RADIUS,room.colliders,room.walkBounds);
-      walkTo(p.x,p.z);say('我在房間裡走走～');
-      scheduleIdle(8000);
-    };
-    if(requestStand({type:'custom',fn:go}))return;
-    go();
-  };
+  walk.onclick=()=>startWander();
   box.appendChild(walk);
   const tap=document.createElement('button');
   tap.textContent='點她';
@@ -1158,6 +1160,7 @@ function setWardrobeCat(cat){
 function openWardrobe(cat){
   wardrobeOpen=true;
   document.body.classList.add('wardrobe-open');
+  if(window.__actionBar)window.__actionBar.hide();
   setMenuOpen(false);
   camHome.yaw=cam.yaw;camHome.pitch=cam.pitch;camHome.dist=cam.dist;
   setWardrobeCat(cat||wardrobeCat||'sets');
@@ -1220,6 +1223,7 @@ function setMenuOpen(open){
   const btn=document.getElementById('menuToggle');
   btn.setAttribute('aria-expanded', open?'true':'false');
   btn.textContent=open?'收合 ▼':'選單 ▲';
+  if(open&&window.__actionBar)window.__actionBar.hide();
 }
 function bindMenuDock(){
   const dock=document.getElementById('menuDock');
@@ -1293,6 +1297,10 @@ async function init(){
   window.__beginInteract=beginInteract;
   window.__act=act;
   window.__pointBlocked=(x,z)=>pointBlocked(x,z,RADIUS,room.colliders,room.walkBounds);
+  window.__hitCharacter=()=>!!pickCharacterHit();
+  window.__actionBar=actionBar;
+  window.__characterScreen=characterScreenAnchor;
+  window.__currentMotion=()=>current?current.label:null;
   window.__walkBlend=()=>walkBlend;
   window.__boneRot=name=>{const b=bones[name];return b?[b.rotation.x,b.rotation.y,b.rotation.z]:null};
   window.__stopWalk=stopWalk;
@@ -1311,18 +1319,51 @@ stage.addEventListener('pointerdown',e=>{
   cam.drag=true;cam.lx=e.clientX;cam.ly=e.clientY;cam.moved=0;
   stage.setPointerCapture(e.pointerId);
 });
-function pickInteractable(){
+function pickInteractableHit(){
   raycaster.setFromCamera(pointer,camera);
   const hits=raycaster.intersectObject(room.root,true);
   for(const h of hits){
     let o=h.object;
     while(o){
-      if(o.userData&&o.userData.interactId)return o.userData.interactId;
+      if(o.userData&&o.userData.interactId)return {id:o.userData.interactId,distance:h.distance};
       o=o.parent;
     }
   }
   return null;
 }
+function pickInteractable(){
+  const hit=pickInteractableHit();
+  return hit?hit.id:null;
+}
+function pickCharacterHit(){
+  if(!vrm)return null;
+  raycaster.setFromCamera(pointer,camera);
+  const meshHit=hitTestCharacter(raycaster,avatar);
+  if(meshHit)return meshHit;
+  if(hitTestCharacterBounds(camera,pointer,avatar))return {distance:camera.position.distanceTo(avatar.position),fallback:true};
+  return null;
+}
+function characterScreenAnchor(){
+  const r=stage.getBoundingClientRect();
+  const project=(x,y,z)=>{
+    tmpV.set(x,y,z).project(camera);
+    return {x:(tmpV.x*0.5+0.5)*r.width+r.left,y:(-tmpV.y*0.5+0.5)*r.height+r.top};
+  };
+  const chest=project(loco.x,1.15,loco.z);
+  const face=bones.head?bones.head.getWorldPosition(tmpV):tmpV.set(loco.x,1.45,loco.z);
+  const faceScr=project(face.x,face.y,face.z);
+  const feet=project(loco.x,0.04,loco.z);
+  return {x:chest.x,faceBottom:faceScr.y+28,feetY:feet.y};
+}
+const actionBar=createActionBar({
+  actions:[
+    ...MOTIONS.map((m,i)=>({id:'motion-'+i,label:m.label,run:()=>playMotion(i,true)})),
+    {id:'walk',label:'散步',run:()=>startWander()}
+  ],
+  onSelect:(action)=>action.run(),
+  getAnchor:characterScreenAnchor
+});
+window.__actionBar=actionBar;
 stage.addEventListener('pointermove',e=>{
   setPointerFromEvent(e);
   const r=stage.getBoundingClientRect();
@@ -1353,19 +1394,31 @@ stage.addEventListener('pointermove',e=>{
 });
 stage.addEventListener('pointerup',e=>{
   cam.drag=false;
-  if(cam.moved>8)return;
+  if(cam.moved>6)return;
   if(!vrm)return;
   setPointerFromEvent(e);
   raycaster.setFromCamera(pointer,camera);
-  const charPos=new THREE.Vector3(loco.x,0.9,loco.z);
-  const hits=raycaster.intersectObject(vrm.scene,true);
-  if(hits.length&&hits[0].distance<8){
-    playMotion(Math.floor(Math.random()*MOTIONS.length),false);
-    nextLine();
+  const charHit=pickCharacterHit();
+  const furnHit=pickInteractableHit();
+  const characterFirst=charHit&&(!furnHit||charHit.fallback||charHit.distance<=furnHit.distance+0.04);
+  if(wardrobeOpen){
+    actionBar.hide();
+    if(characterFirst)return;
+  }else if(characterFirst&&!charHit.fallback){
+    actionBar.toggle();
+    if(actionBar.isOpen()){stopWalk();nextLine()}
+    return;
+  }else if(characterFirst&&charHit.fallback&&!furnHit){
+    actionBar.toggle();
+    if(actionBar.isOpen()){stopWalk();nextLine()}
     return;
   }
-  const picked=pickInteractable();
-  if(picked){beginInteract(picked);return}
+  if(actionBar.isOpen()){
+    actionBar.hide();
+    if(furnHit)beginInteract(furnHit.id);
+    return;
+  }
+  if(furnHit){beginInteract(furnHit.id);return}
   if(raycaster.ray.intersectPlane(floorPlane,hitPoint)){
     if(requestStand({type:'walk',x:hitPoint.x,z:hitPoint.z}))return;
     walkTo(hitPoint.x,hitPoint.z);
@@ -1449,6 +1502,7 @@ renderer.setAnimationLoop(()=>{
   updateCharacterLights(charLights,avatar,camera);
   charShadow.position.set(loco.x,0.014,loco.z);
   updateCamera();
+  if(actionBar.isOpen())actionBar.place();
   renderer.render(scene,camera);
 });
 function tick(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
