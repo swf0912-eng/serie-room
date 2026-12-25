@@ -2,7 +2,14 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Vivid 的房間</title>
-<link rel="icon" href="data:,">
+<meta name="theme-color" content="#241a10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vivid 房間">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#1a1210}
@@ -22,7 +29,10 @@ button:active{background:#c9a45c;color:#241a10}
 #hudTop{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;z-index:12;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
 #bubble{position:absolute;top:max(86px,calc(env(safe-area-inset-top) + 78px));right:10px;max-width:min(66%,360px);background:rgba(255,250,238,.95);color:#4a3a28;font-size:14px;line-height:1.45;padding:9px 13px;border-radius:14px;border-bottom-left-radius:4px;opacity:0;transform:translateY(6px);transition:opacity .25s ease,transform .25s ease;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.35);z-index:9}
 #bubble.show{opacity:1;transform:translateY(0)}
-#loading{position:absolute;left:12px;right:12px;top:max(86px,calc(env(safe-area-inset-top) + 78px));background:rgba(20,14,30,.72);border:1px solid rgba(220,190,120,.35);border-radius:14px;padding:10px 12px;font-size:14px;pointer-events:none;z-index:8}
+#loading{position:absolute;left:12px;right:12px;top:max(86px,calc(env(safe-area-inset-top) + 78px));background:rgba(20,14,30,.78);border:1px solid rgba(220,190,120,.35);border-radius:14px;padding:12px 14px;font-size:14px;pointer-events:none;z-index:8}
+#loadBar{height:8px;border-radius:999px;background:rgba(243,234,216,.16);overflow:hidden;margin-top:8px}
+#loadFill{height:100%;width:4%;border-radius:999px;background:linear-gradient(90deg,#c9a45c,#f2d48a);transition:width .45s ease}
+#loadPct{float:right;color:#e8c87e;font-weight:700}
 #hint{position:absolute;left:12px;bottom:calc(62px + env(safe-area-inset-bottom));background:rgba(20,14,30,.62);border:1px solid rgba(220,190,120,.28);border-radius:999px;padding:6px 12px;font-size:12px;pointer-events:none;z-index:8;opacity:.9;transition:bottom .28s ease,opacity .2s ease}
 body.menu-open #hint{opacity:0}
 @media (max-width:640px){
@@ -92,7 +102,7 @@ h2{font-size:14px;opacity:.85;margin:12px 0 4px}
   <div class="card"><div id="weather">天氣載入中…</div>
   <div style="margin-top:6px"><button id="w-tp" class="on">台北</button> <button id="w-kh">高雄</button></div></div>
  </div>
- <div id="loading">Vivid 載入中…</div><div id="bubble"></div><div id="tip"></div><div id="hint">點角色選動作 · 點地板走動 · 拖曳旋轉</div>
+ <div id="loading"><span id="loadLabel">Vivid 載入中…</span><span id="loadPct">4%</span><div id="loadBar"><div id="loadFill"></div></div></div><div id="bubble"></div><div id="tip"></div><div id="hint">點角色選動作 · 點地板走動 · 點家具互動 · 拖曳旋轉</div>
  <div id="dialogue"><b>Vivid</b><div id="line">嗨！我是 Vivid，今天也要閃閃發亮喔！</div></div>
 </div></div>
 <div id="menuDock">
@@ -131,9 +141,20 @@ h2{font-size:14px;opacity:.85;margin:12px 0 4px}
  </aside>
 </div>
 </main>
-<script src="vivid-model-1.js"></script>
-<script src="vivid-model-2.js"></script>
-<script src="vivid-model-3.js"></script>
+<script>
+window.__loadStep=function(pct,label){
+  var fill=document.getElementById('loadFill'),pctEl=document.getElementById('loadPct'),labelEl=document.getElementById('loadLabel');
+  if(fill)fill.style.width=pct+'%';
+  if(pctEl)pctEl.textContent=pct+'%';
+  if(label&&labelEl)labelEl.textContent=label;
+};
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
+  window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+}
+</script>
+<script src="vivid-model-1.js" onload="__loadStep(22,'模型載入中（1/3）…')"></script>
+<script src="vivid-model-2.js" onload="__loadStep(42,'模型載入中（2/3）…')"></script>
+<script src="vivid-model-3.js" onload="__loadStep(62,'模型載入完成，準備房間…')"></script>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -149,6 +170,7 @@ import {
   bindQualityUI
 } from './room-graphics.js';
 
+window.__loadStep&&window.__loadStep(72,'房間準備中…');
 const stage=document.getElementById('stage'),bubble=document.getElementById('bubble'),
 lineEl=document.getElementById('line'),loading=document.getElementById('loading');
 let bubbleTimer=0;
@@ -160,8 +182,60 @@ function say(text){
   bubbleTimer=setTimeout(()=>bubble.classList.remove('show'),2600);
 }
 const LINES=['哇，你在看我嗎？心跳加速了啦！','今天也要閃閃發亮，一起加油！','嘿嘿，被你發現我在偷看你了。','休息一下吧，我陪你聊聊天。','我的新動作帥不帥？再來一次！','頭髮有沒有翹起來？幫我看看～','累了就靠過來，我在這裡喔。','你今天也辛苦了，摸摸頭！'];
+const ctxState={weatherKind:null,weatherCity:'台北',tempC:null};
+const TIME_LINES={
+  morning:['早安早安！新的一天也要閃閃發亮！','早上好～你吃早餐了嗎？要吃飽才有力氣喔！','晨光照進房間了，今天感覺會是好日子！','早安！先伸個懶腰，再開始今天吧！'],
+  noon:['午安～肚子餓了嗎？我也想吃點心了。','中午的陽光好亮，記得喝水喔！','午休時間到，陪我休息一下下吧。','吃飽了嗎？下午也要元氣滿滿喔！'],
+  afternoon:['下午好～要不要來杯熱茶提提神？','這個時間最適合放空一下了，我陪你。','下午的房間暖暖的，好想窩在沙發上。','快傍晚了，今天的你也很努力喔！'],
+  evening:['傍晚的夕陽最漂亮了，一起看窗外吧。','晚上好～今天辛苦了，回家路上小心喔。','天色暗下來了，房間的燈暖暖的剛剛好。','晚餐吃什麼好呢？我先幫你想菜單！'],
+  night:['夜深了還不睡嗎？我陪你，但不要太晚喔。','深夜的房間好安靜，適合說悄悄話。','這個時間還醒著，明天會不會爬不起來呀？','晚安前再聊一下下就好，說好喔。']
+};
+const WEATHER_LINES={
+  sunny:['外面是晴天耶！陽光閃閃的，跟我一樣！','天氣這麼好，不出門走走太可惜了！','晴天的房間特別亮，心情也跟著亮起來！','記得防曬喔，太陽公公今天很認真上班。'],
+  cloudy:['今天陰陰的，窩在房間裡最舒服了。','雲朵把太陽藏起來了，沒關係，我來發光！','陰天適合喝熱茶看書，你覺得呢？','天氣涼涼的，記得多穿一件喔。'],
+  rain:['外面下雨了，記得帶傘，不要淋濕喔！','雨聲滴滴答答的，房間裡反而更溫暖了。','下雨天就陪我在家裡玩吧，哪裡都不去！','路上濕滑，慢慢走，安全第一喔。'],
+  snow:['哇，下雪了嗎？好想堆一個小雪人！','外面好冷，快進來房間暖暖手。','雪花飄飄的，像星星掉下來一樣！','記得穿暖一點，圍巾手套都戴好喔。']
+};
+const lastPick={};
+function pickLine(pool,key){
+  if(!pool||!pool.length)return null;
+  let i=Math.floor(Math.random()*pool.length);
+  if(pool.length>1&&lastPick[key]===i)i=(i+1)%pool.length;
+  lastPick[key]=i;
+  return pool[i];
+}
+function timePhase(){
+  const h=typeof taipeiHour==='function'?taipeiHour():new Date().getHours();
+  if(h>=5&&h<11)return 'morning';
+  if(h>=11&&h<14)return 'noon';
+  if(h>=14&&h<17.5)return 'afternoon';
+  if(h>=17.5&&h<22)return 'evening';
+  return 'night';
+}
+function outfitLines(){
+  const id=(typeof outfitSys!=='undefined'&&outfitSys&&outfitSys.current)||localStorage.getItem('vivid-outfit')||'default';
+  const spec=OUTFITS.find(o=>o.id===id);
+  const name=spec?spec.name:'原本服裝';
+  const byId={
+    'default':['還是原本這套最像我，對不對？','原本的衣服穿起來最自在啦！','這套是我的招牌造型，閃閃發亮！'],
+    'darkness-shibu':['暗黑哥德洋裝的我，有沒有一點神秘感？','今天走暗黑路線，但笑容還是甜的喔。','哥德風配我的頭髮，意外地合拍呢！'],
+    'vivi':['抹茶女僕裝穿好了，主人要來杯茶嗎？','女僕模式啟動！今天也要好好服務你。','這套的抹茶色好可愛，我自己都想拍照了。'],
+    'vita':['霓虹機能戰衣上線，戰鬥力感覺提升了！','這套超帥的，像要去拯救世界一樣！','機能風的我，是不是很不一樣？']
+  };
+  if(byId[id])return byId[id];
+  return ['今天穿的是'+name+'，好看嗎？轉一圈給你看！',name+'這套我很喜歡，你覺得呢？','換上'+name+'之後，心情都變好了！'];
+}
+function contextLine(){
+  const pools=[];
+  pools.push(['time',TIME_LINES[timePhase()]]);
+  if(ctxState.weatherKind&&WEATHER_LINES[ctxState.weatherKind])pools.push(['weather',WEATHER_LINES[ctxState.weatherKind]]);
+  pools.push(['outfit',outfitLines()]);
+  pools.push(['base',LINES]);
+  const pick=pools[Math.floor(Math.random()*pools.length)];
+  return pickLine(pick[1],pick[0]);
+}
 let li=0;
-function nextLine(){say(LINES[li%LINES.length]);li++}
+function nextLine(){say(contextLine());li++}
 document.getElementById('dialogue').onclick=nextLine;
 
 let qualityMode='auto';
@@ -200,6 +274,57 @@ function applyQuality(mode){
 }
 qualityMode=bindQualityUI(applyQuality);
 applyQuality(qualityMode);
+
+// Room light follows Taipei local time. Keyframes are interpolated so the
+// change is gradual; night keeps warm indoor light so Vivid stays visible.
+const DAY_KEYS=[
+ {h:0,   sun:0.06,win:0.22,hemi:0.62,patch:0,   shaft:0,   lampBoost:1.25,sunColor:0x8aa0c8,hemiSky:0x5a6a96,hemiGround:0x2c2118,winColor:0x7a86b8,bg:0x14101e,skyTint:0x39466e},
+ {h:5,   sun:0.06,win:0.22,hemi:0.62,patch:0,   shaft:0,   lampBoost:1.25,sunColor:0x8aa0c8,hemiSky:0x5a6a96,hemiGround:0x2c2118,winColor:0x7a86b8,bg:0x14101e,skyTint:0x39466e},
+ {h:6.5, sun:0.45,win:0.7, hemi:0.85,patch:0.35,shaft:0.35,lampBoost:1.1, sunColor:0xffc9a0,hemiSky:0xf2d8c0,hemiGround:0x4a3828,winColor:0xffb98a,bg:0x2c1e1c,skyTint:0xc8a0a8},
+ {h:8,   sun:0.95,win:1.05,hemi:1.08,patch:0.85,shaft:0.8, lampBoost:0.9, sunColor:0xffe3c0,hemiSky:0xfff0dc,hemiGround:0x5a4632,winColor:0xffd9a8,bg:0x33241a,skyTint:0xffe8cc},
+ {h:12,  sun:1.12,win:1.15,hemi:1.15,patch:1,   shaft:1,   lampBoost:0.85,sunColor:0xfff2dc,hemiSky:0xfff6e8,hemiGround:0x604c36,winColor:0xffe4b8,bg:0x38281c,skyTint:0xfff2dc},
+ {h:16,  sun:0.95,win:1.05,hemi:1.05,patch:0.9, shaft:0.85,lampBoost:0.95,sunColor:0xffdfae,hemiSky:0xffe9cc,hemiGround:0x584430,winColor:0xffcf96,bg:0x33241a,skyTint:0xffdfae},
+ {h:17.5,sun:0.78,win:0.95,hemi:0.95,patch:0.95,shaft:0.9, lampBoost:1.05,sunColor:0xffb478,hemiSky:0xffd9b0,hemiGround:0x4e3826,winColor:0xff9a55,bg:0x2a1a14,skyTint:0xffffff},
+ {h:19,  sun:0.22,win:0.45,hemi:0.75,patch:0.15,shaft:0.12,lampBoost:1.2, sunColor:0xd88a72,hemiSky:0x9a7a8e,hemiGround:0x38281e,winColor:0xc87a72,bg:0x1c141e,skyTint:0x7a6486},
+ {h:21,  sun:0.06,win:0.22,hemi:0.62,patch:0,   shaft:0,   lampBoost:1.25,sunColor:0x8aa0c8,hemiSky:0x5a6a96,hemiGround:0x2c2118,winColor:0x7a86b8,bg:0x14101e,skyTint:0x39466e},
+ {h:24,  sun:0.06,win:0.22,hemi:0.62,patch:0,   shaft:0,   lampBoost:1.25,sunColor:0x8aa0c8,hemiSky:0x5a6a96,hemiGround:0x2c2118,winColor:0x7a86b8,bg:0x14101e,skyTint:0x39466e}
+];
+function taipeiHour(){
+  try{
+    const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date());
+    const h=+parts.find(x=>x.type==='hour').value%24;
+    const m=+parts.find(x=>x.type==='minute').value;
+    return h+m/60;
+  }catch(e){const d=new Date();return d.getHours()+d.getMinutes()/60}
+}
+function mixHex(a,b,t){
+  const ca=new THREE.Color(a),cb=new THREE.Color(b);
+  return ca.lerp(cb,t).getHex();
+}
+function daylightAt(hour){
+  let a=DAY_KEYS[0],b=DAY_KEYS[DAY_KEYS.length-1];
+  for(let i=0;i<DAY_KEYS.length-1;i++){
+    if(hour>=DAY_KEYS[i].h&&hour<=DAY_KEYS[i+1].h){a=DAY_KEYS[i];b=DAY_KEYS[i+1];break}
+  }
+  const t=(hour-a.h)/Math.max(0.001,(b.h-a.h));
+  const out={};
+  for(const k of ['sun','win','hemi','patch','shaft','lampBoost'])out[k]=a[k]+(b[k]-a[k])*t;
+  for(const k of ['sunColor','hemiSky','hemiGround','winColor','bg','skyTint'])out[k]=mixHex(a[k],b[k],t);
+  return out;
+}
+let daylightHourOverride=null;
+function refreshDaylight(){
+  const hour=daylightHourOverride!=null?daylightHourOverride:taipeiHour();
+  room.setDaylightTarget(daylightAt(hour));
+  const night=hour>=19.5||hour<5.5;
+  charLights.key.intensity=night?0.95:0.82;
+  charLights.face.intensity=night?0.72:0.55;
+  charLights.rim.intensity=night?0.6:0.48;
+}
+window.__setDaylightHour=(h)=>{daylightHourOverride=h;refreshDaylight()};
+refreshDaylight();
+setInterval(refreshDaylight,60000);
+
 const RADIUS=0.24;
 
 const SPREAD_OFF={Index:-1,Middle:-0.15,Ring:0.55,Little:1};
@@ -531,12 +656,21 @@ function interactPose(time){
   if(act.phase==='sitDown'||act.phase==='seated'){
     const spec=INTERACT_POSES[act.item.pose];
     const pose=poseFromSpec(spec,P);
+    if(act.phase==='seated'&&act.item.pose==='readSit'){
+      const flip=Math.max(0,Math.sin(time*0.9))*0.16;
+      pose.bones.rightLowerArm=[0,1.5-flip,-0.32];
+      pose.bones.head=[-0.3,Math.sin(time*0.35)*0.07,0.02];
+    }
+    if(act.phase==='seated'&&act.item.pose==='sofaLie'){
+      pose.bones.chest=[0.16+Math.sin(time*1.1)*0.02,0,0.04];
+      pose.expr.blink=0.3+Math.max(0,Math.sin(time*0.5))*0.45;
+    }
     if(act.phase==='seated'&&act.item.pose==='deskSit'){
       const tap=Math.sin(time*7)*0.04;
       pose.bones.leftLowerArm=[0,-1.22+tap,0.12];
       pose.bones.rightLowerArm=[0,1.22-tap,-0.12];
     }
-    if(act.phase==='seated'){
+    if(act.phase==='seated'&&act.item.pose!=='readSit'&&act.item.pose!=='sofaLie'){
       pose.bones.head=[(spec.bones.head&&spec.bones.head[0]||0)+Math.sin(time*0.7)*0.03, Math.sin(time*0.45)*0.05, 0];
     }
     return pose;
@@ -1313,6 +1447,7 @@ bindMenuDock();
 });
 
 async function init(){
+  window.__loadStep&&window.__loadStep(80,'角色組裝中…');
   const bin=atob(window.VIVID_PARTS.join(""));
   const bytes=new Uint8Array(bin.length);
   for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
@@ -1337,6 +1472,7 @@ async function init(){
    .forEach(n=>{bones[n]=vrm.humanoid.getNormalizedBoneNode(n)});
   if(bones.hips)hipsBaseY=bones.hips.position.y;
   if(vrm.lookAt)vrm.lookAt.target=lookTarget;
+  window.__loadStep&&window.__loadStep(90,'衣櫃準備中…');
   outfitSys=createOutfitSystem(vrm);
   wardrobeSys=createModularWardrobe(vrm, outfitSys);
   buildOutfitUI();
@@ -1376,11 +1512,12 @@ async function init(){
   window.__walkBlend=()=>walkBlend;
   window.__boneRot=name=>{const b=bones[name];return b?[b.rotation.x,b.rotation.y,b.rotation.z]:null};
   window.__stopWalk=stopWalk;
-  loading.style.display='none';
+  window.__loadStep&&window.__loadStep(100,'載入完成！');
+  setTimeout(()=>{loading.style.display='none'},350);
   say('載入完成！點地板我可以在房間裡走走喔！');
   scheduleIdle(5000);
 }
-init().catch(err=>{loading.textContent='載入失敗：'+err.message});
+init().catch(err=>{const l=document.getElementById('loadLabel');if(l)l.textContent='載入失敗：'+err.message;const f=document.getElementById('loadFill');if(f)f.style.background='#c45c4a'});
 
 function setPointerFromEvent(e){
   const r=stage.getBoundingClientRect();
@@ -1576,8 +1713,19 @@ renderer.setAnimationLoop(()=>{
 function tick(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
 document.getElementById('date').textContent=d.toLocaleDateString('zh-TW',{month:'long',day:'numeric',weekday:'long'})}
 tick();setInterval(tick,1000);
+function weatherKindFromCode(code){
+  if(code===0||code===1)return 'sunny';
+  if(code===2||code===3||code===45||code===48)return 'cloudy';
+  if(code>=71&&code<=77||code===85||code===86)return 'snow';
+  if(code>=51)return 'rain';
+  return 'cloudy';
+}
+const WEATHER_TEXT={sunny:'晴',cloudy:'陰',rain:'雨',snow:'雪'};
 async function weather(city,lat,lon){try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,weather_code');const j=await r.json();
-document.getElementById('weather').textContent=city+' '+Math.round(j.current.temperature_2m)+'°C'}catch(e){document.getElementById('weather').textContent=city+' 天氣暫時取不到'}}
+ctxState.weatherKind=weatherKindFromCode(j.current.weather_code);
+ctxState.weatherCity=city;
+ctxState.tempC=Math.round(j.current.temperature_2m);
+document.getElementById('weather').textContent=city+' '+ctxState.tempC+'°C '+WEATHER_TEXT[ctxState.weatherKind]}catch(e){document.getElementById('weather').textContent=city+' 天氣暫時取不到'}}
 const wtp=document.getElementById('w-tp'),wkh=document.getElementById('w-kh');
 wtp.onclick=()=>{wtp.classList.add('on');wkh.classList.remove('on');weather('台北',25.03,121.56)};
 wkh.onclick=()=>{wkh.classList.add('on');wtp.classList.remove('on');weather('高雄',22.62,120.31)};
@@ -1587,11 +1735,28 @@ let hist=JSON.parse(localStorage.getItem('vivid-chat')||'[]');
 function render(){log.innerHTML='';hist.forEach(m=>{const d=document.createElement('div');d.className='msg '+(m.who==='me'?'me':'her');d.textContent=m.text;log.appendChild(d)});log.scrollTop=log.scrollHeight}
 render();
 const REPLIES=['真的嗎真的嗎？快跟我說！','嘿嘿，我就知道你會這麼說。','嗯嗯，我有在聽喔！','哇～好厲害，閃閃發亮！','那我們等一下去吃點心慶祝吧！','你今天看起來心情不錯欸！','累了嗎？休息一下，我陪你聊天。','這個我懂！上次我也遇過一樣的事。','加油加油，你一定可以的！'];
+const KEYWORD_REPLIES=[
+  {keys:['累','疲倦','想睡','睏'],lines:['累了就休息一下，我在這裡陪你，不用逞強喔。','辛苦了辛苦了，靠過來，我給你摸摸頭。','先深呼吸三次，跟我一起，吸氣～吐氣～']},
+  {keys:['開心','高興','太好了','讚'],lines:['耶！你開心我也開心，閃閃發亮！','太好了！這種日子要好好慶祝一下！','嘿嘿，你的笑容最棒了！']},
+  {keys:['難過','傷心','哭','煩'],lines:['沒關係的，我在這裡陪你，慢慢說就好。','抱抱你，今天先不要想太多了。','難過的時候就靠著我，我不會走開的。']},
+  {keys:['餓','吃飯','晚餐','午餐','早餐'],lines:['吃飯時間到！要吃飽飽才有力氣喔。','我也餓了…想吃熱熱的湯，暖暖的！','記得慢慢吃，不要狼吞虎嚥喔。']},
+  {keys:['天氣','下雨','好熱','好冷'],lines:['我剛剛有看天氣喔，出門記得看一下再走！','不管外面天氣怎樣，房間裡都暖暖的。','天氣變化大，要照顧好自己喔。']},
+  {keys:['衣服','穿搭','好看嗎'],lines:['好看好看！我轉一圈給你看！','今天這套我自己也很滿意，嘿嘿。','衣櫃裡還有很多套，要不要幫我挑？']},
+  {keys:['晚安','睡覺','睡了'],lines:['晚安～做個好夢，明天見！','睡前不要滑手機太久喔，晚安！','我會在房間裡等你醒來，晚安。']},
+  {keys:['早安','起床'],lines:['早安早安！新的一天開始啦！','起床啦？先伸個懶腰，精神百倍！','早上好～今天也要閃閃發亮喔！']}
+];
+function chatReply(text){
+  for(const group of KEYWORD_REPLIES){
+    if(group.keys.some(k=>text.includes(k)))return pickLine(group.lines,'kw-'+group.keys[0]);
+  }
+  if(Math.random()<0.45)return contextLine();
+  return pickLine(REPLIES,'generic');
+}
 document.getElementById('chatform').onsubmit=e=>{
   e.preventDefault();
   const inp=document.getElementById('chatinput');const t=inp.value.trim();if(!t)return;inp.value='';
   hist.push({who:'me',text:t});
-  const reply=REPLIES[Math.floor(Math.random()*REPLIES.length)];
+  const reply=chatReply(t);
   setTimeout(()=>{hist.push({who:'her',text:reply});hist=hist.slice(-60);localStorage.setItem('vivid-chat',JSON.stringify(hist));render();say(reply);playMotion(Math.floor(Math.random()*MOTIONS.length),false)},600);
   render();
 };

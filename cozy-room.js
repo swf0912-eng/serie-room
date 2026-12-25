@@ -521,15 +521,25 @@ export function buildCozyRoom(scene) {
   tagInteract(sofa, 'sofa');
   root.add(sofa);
   root.add(plant(sofaX - 1.35, 0, sofaZ - 0.15, 0.95, false));
+  const throwPillow = box(0.44, 0.14, 0.34, mat(0xc45c4a, { roughness: 0.9 }), sofaX - 0.62, 0.56, sofaZ + 0.12);
+  throwPillow.rotation.y = 0.3;
+  tagInteract(throwPillow, 'sofaLie');
+  root.add(throwPillow);
   const floorCushion = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), mat(0xd9b48a, { roughness: 0.95 }));
   floorCushion.scale.set(1.15, 0.42, 1.05);
   floorCushion.position.set(sofaX + 1.35, 0.1, sofaZ + 0.15);
   floorCushion.castShadow = true;
+  tagInteract(floorCushion, 'floorSit');
   root.add(floorCushion);
-  root.add(cyl(0.38, 0.38, 0.05, darkWood, sofaX + 0.15, 0.32, sofaZ - 1.28, 18));
-  root.add(cyl(0.05, 0.06, 0.3, darkWood, sofaX + 0.15, 0.15, sofaZ - 1.28, 10));
-  root.add(box(0.18, 0.03, 0.24, mat(0x6b4a32), sofaX + 0.02, 0.36, sofaZ - 1.35));
-  root.add(cyl(0.03, 0.028, 0.07, mat(0xf4f0ea), sofaX + 0.28, 0.38, sofaZ - 1.18, 10));
+  const coffeeTable = new THREE.Group();
+  coffeeTable.add(cyl(0.38, 0.38, 0.05, darkWood, sofaX + 0.15, 0.32, sofaZ - 1.28, 18));
+  coffeeTable.add(cyl(0.05, 0.06, 0.3, darkWood, sofaX + 0.15, 0.15, sofaZ - 1.28, 10));
+  const coffeeBook = box(0.2, 0.035, 0.26, mat(0x8b3a3a), sofaX + 0.02, 0.365, sofaZ - 1.35);
+  coffeeBook.rotation.y = 0.35;
+  coffeeTable.add(coffeeBook);
+  coffeeTable.add(cyl(0.03, 0.028, 0.07, mat(0xf4f0ea), sofaX + 0.28, 0.38, sofaZ - 1.18, 10));
+  tagInteract(coffeeTable, 'read');
+  root.add(coffeeTable);
 
   // Low media cabinet on the right-front
   const mediaX = 2.55, mediaZ = ROOM.maxZ - 0.62;
@@ -816,6 +826,9 @@ export function buildCozyRoom(scene) {
     { id: 'mirror', label: '照鏡子', kind: 'act', approach: { x: mirrorX + 0.95, z: mirrorZ }, face: { x: mirrorX, z: mirrorZ }, pose: 'mirror', line: '今天這套衣服好看嗎？轉一圈給你看！' },
     { id: 'tea', label: '泡杯熱茶', kind: 'act', approach: { x: teaX, z: teaZ + 0.82 }, face: { x: teaX, z: teaZ }, pose: 'sip', line: '熱茶好香，慢慢喝一口～' },
     { id: 'plants', label: '幫植物澆水', kind: 'act', approach: { x: plantX - 0.85, z: plantZ }, face: { x: plantX, z: plantZ }, pose: 'water', line: '喝飽水的葉子看起來更有精神了。' },
+    { id: 'sofaLie', label: '躺沙發休息', kind: 'sit', approach: { x: sofaX + 1.28, z: sofaZ - 0.1 }, seat: { x: sofaX - 0.25, z: sofaZ - 0.02, yaw: Math.PI }, stand: { x: sofaX + 1.28, z: sofaZ - 0.1 }, ignore: ['sofa'], pose: 'sofaLie', line: '躺一下下…沙發抱枕好舒服，不要叫我起來喔。', hold: true },
+    { id: 'read', label: '坐沙發看書', kind: 'sit', approach: { x: sofaX + 1.28, z: sofaZ - 0.1 }, seat: { x: sofaX + 0.3, z: sofaZ - 0.04, yaw: Math.PI }, stand: { x: sofaX + 1.28, z: sofaZ - 0.1 }, ignore: ['sofa'], pose: 'readSit', line: '這本書看到一半了，陪我一起看完這一章吧。', hold: true },
+    { id: 'floorSit', label: '坐地墊放空', kind: 'sit', approach: { x: sofaX + 1.35, z: sofaZ + 0.95 }, seat: { x: sofaX + 1.35, z: sofaZ + 0.15, yaw: Math.PI * 0.82 }, stand: { x: sofaX + 1.35, z: sofaZ + 0.95 }, ignore: [], pose: 'floorSit', line: '坐在地墊上放空，腦袋也跟著軟軟的。', hold: true },
     { id: 'tv', label: '玩遊戲', kind: 'sit', approach: { x: mediaX, z: mediaZ - 1.45 }, seat: { x: mediaX, z: mediaZ - 0.95, yaw: 0 }, stand: { x: mediaX, z: mediaZ - 1.5 }, ignore: [], pose: 'gameSit', line: '手把拿好，這關我一定會過！', hold: true }
   ];
 
@@ -840,11 +853,48 @@ export function buildCozyRoom(scene) {
     hoverId: null
   };
 
+  // Daylight is driven from index.html by Taipei local time. Multipliers
+  // compose with the lamp/blinds toggles instead of fighting them.
+  const daylight = {
+    cur: null, tgt: null,
+    base: { sun: 1, win: 1, hemi: 1, patch: 1, shaft: 1, lampBoost: 1 }
+  };
+  function applyDaylight() {
+    const d = daylight.cur || daylight.base;
+    hemi.intensity = (state.lampOn ? 0.62 : 0.36) * d.hemi;
+    sun.intensity = (state.blindsOpen ? 2.15 : 0.85) * d.sun;
+    winLight.intensity = (state.blindsOpen ? 1.55 : 0.48) * d.win;
+    lampLight.intensity = (state.lampOn ? 2.05 : 0.04) * d.lampBoost;
+    if (d.sunColor) sun.color.copy(d.sunColor);
+    if (d.hemiSky) hemi.color.copy(d.hemiSky);
+    if (d.hemiGround) hemi.groundColor.copy(d.hemiGround);
+    if (d.winColor) winLight.color.copy(d.winColor);
+    if (d.bg) { scene.background.copy(d.bg); if (scene.fog) scene.fog.color.copy(d.bg); }
+    if (d.skyTint) sky.material.color.copy(d.skyTint);
+    shafts.forEach((sh, i) => { sh.material.opacity = (state.blindsOpen ? 0.16 - i * 0.03 : 0.03) * d.shaft; });
+    dust.visible = state.blindsOpen && dust.userData.enabled !== false && d.shaft > 0.08;
+  }
+  function setDaylightTarget(params) {
+    const toColor = (v) => v == null ? null : new THREE.Color(v);
+    daylight.tgt = {
+      sun: params.sun, win: params.win, hemi: params.hemi,
+      patch: params.patch, shaft: params.shaft, lampBoost: params.lampBoost,
+      sunColor: toColor(params.sunColor), hemiSky: toColor(params.hemiSky),
+      hemiGround: toColor(params.hemiGround), winColor: toColor(params.winColor),
+      bg: toColor(params.bg), skyTint: toColor(params.skyTint)
+    };
+    if (!daylight.cur) {
+      daylight.cur = { ...daylight.tgt };
+      for (const k of ['sunColor', 'hemiSky', 'hemiGround', 'winColor', 'bg', 'skyTint']) {
+        if (daylight.tgt[k]) daylight.cur[k] = daylight.tgt[k].clone();
+      }
+      applyDaylight();
+    }
+  }
   function applyLamp() {
-    lampLight.intensity = state.lampOn ? 2.05 : 0.04;
     shadeMat.emissiveIntensity = state.lampOn ? 0.72 : 0.04;
     shadeMat.emissive.setHex(state.lampOn ? 0xffc878 : 0x22180c);
-    hemi.intensity = state.lampOn ? 0.62 : 0.36;
+    applyDaylight();
   }
   function applyLed() {
     ledLight.intensity = state.ledOn ? 1.28 : 0.02;
@@ -861,11 +911,7 @@ export function buildCozyRoom(scene) {
       slat.scale.y = state.blindsOpen ? 1 : 1.8;
     });
     glass.material.emissiveIntensity = state.blindsOpen ? 0.12 : 0.04;
-    winLight.intensity = state.blindsOpen ? 1.55 : 0.48;
-    sun.intensity = state.blindsOpen ? 2.15 : 0.85;
-    sunPatch.material.opacity = state.blindsOpen ? 0.42 : 0.12;
-    shafts.forEach((s, i) => { s.material.opacity = state.blindsOpen ? 0.16 - i * 0.03 : 0.03; });
-    dust.visible = state.blindsOpen && dust.userData.enabled !== false;
+    applyDaylight();
   }
   function applyVinyl() {
     vinylLed.material.emissive.setHex(state.vinylOn ? 0x7dcea0 : 0x221108);
@@ -886,7 +932,10 @@ export function buildCozyRoom(scene) {
     mirror: { x: mirrorX, z: mirrorZ },
     tea: { x: teaX, z: teaZ },
     plants: { x: plantX, z: plantZ },
-    tv: { x: mediaX, z: mediaZ - 0.4 }
+    tv: { x: mediaX, z: mediaZ - 0.4 },
+    sofaLie: { x: sofaX - 0.4, z: sofaZ },
+    read: { x: sofaX + 0.15, z: sofaZ - 1.28 },
+    floorSit: { x: sofaX + 1.35, z: sofaZ + 0.15 }
   };
 
   function setHover(id) {
@@ -913,6 +962,18 @@ export function buildCozyRoom(scene) {
   }
 
   function updateEffects(dt, time) {
+    if (daylight.cur && daylight.tgt) {
+      const k = Math.min(1, dt * 0.55);
+      let moved = false;
+      for (const key of ['sun', 'win', 'hemi', 'patch', 'shaft', 'lampBoost']) {
+        const diff = daylight.tgt[key] - daylight.cur[key];
+        if (Math.abs(diff) > 0.0005) { daylight.cur[key] += diff * k; moved = true; }
+      }
+      for (const key of ['sunColor', 'hemiSky', 'hemiGround', 'winColor', 'bg', 'skyTint']) {
+        if (daylight.cur[key] && daylight.tgt[key]) { daylight.cur[key].lerp(daylight.tgt[key], k); moved = true; }
+      }
+      if (moved) applyDaylight();
+    }
     if (state.vinylOn) {
       disc.rotation.y += dt * 4.2;
       label.rotation.y += dt * 4.2;
@@ -949,7 +1010,7 @@ export function buildCozyRoom(scene) {
       pos.setX(i, x);
     }
     pos.needsUpdate = true;
-    sunPatch.material.opacity = (state.blindsOpen ? 0.4 : 0.1) + Math.sin(time * 0.35) * 0.02;
+    sunPatch.material.opacity = Math.max(0, (state.blindsOpen ? 0.4 : 0.1) * ((daylight.cur && daylight.cur.patch) || 1) + Math.sin(time * 0.35) * 0.02 * ((daylight.cur && daylight.cur.patch) || 1));
   }
 
   applyLamp();
@@ -968,7 +1029,7 @@ export function buildCozyRoom(scene) {
 
   return {
     root, colliders, hotspots, walkBounds, floorY, ROOM,
-    interactables, state, setHover, findInteractable, trigger, updateEffects,
+    interactables, state, setHover, findInteractable, trigger, updateEffects, setDaylightTarget,
     lights: { lampLight, ledLight, hemi, sun, winLight, fill, bounce },
     atmosphere: { sunPatch, shafts, dust }
   };

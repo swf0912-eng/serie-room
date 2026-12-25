@@ -28,6 +28,49 @@ export const INTERACT_POSES = {
     hands: { left: 'relaxed', right: 'relaxed' },
     expr: { relaxed: 0.7, happy: 0.25 }
   },
+  sofaLie: {
+    hipsY: -0.40,
+    bones: {
+      leftUpperLeg: [1.38, 0.06, 0.14], rightUpperLeg: [1.30, -0.06, -0.10],
+      leftLowerLeg: [-0.42, 0, 0], rightLowerLeg: [-0.58, 0, 0],
+      leftFoot: [0.3, 0, 0], rightFoot: [0.24, 0, 0],
+      spine: [0.22, 0, 0.05], chest: [0.16, 0, 0.04], upperChest: [0.1, 0, 0.03],
+      neck: [0.06, 0, -0.04], head: [0.02, 0.08, -0.1],
+      leftUpperArm: [0.3, -0.5, 0.35], leftLowerArm: [0, -2.15, -0.3],
+      rightUpperArm: [0.18, 0, -0.92], rightLowerArm: [0, 0.55, -0.06]
+    },
+    hands: { left: 'relaxed', right: 'relaxed' },
+    expr: { relaxed: 0.85, happy: 0.2, blink: 0.35 }
+  },
+  readSit: {
+    hipsY: -0.39,
+    bones: {
+      leftUpperLeg: [1.42, 0.05, 0.1], rightUpperLeg: [1.42, -0.05, -0.1],
+      leftLowerLeg: [-1.48, 0, 0], rightLowerLeg: [-1.48, 0, 0],
+      leftFoot: [0.16, 0, 0], rightFoot: [0.16, 0, 0],
+      spine: [-0.1, 0, 0], chest: [-0.07, 0, 0],
+      neck: [-0.14, 0, 0], head: [-0.3, 0.04, 0.02],
+      leftUpperArm: [0.4, -0.22, 0.5], rightUpperArm: [0.4, 0.22, -0.5],
+      leftLowerArm: [0, -1.5, 0.32], rightLowerArm: [0, 1.5, -0.32],
+      leftHand: [0.15, 0, 0.1], rightHand: [0.15, 0, -0.1]
+    },
+    hands: { left: 'flat', right: 'flat' },
+    expr: { relaxed: 0.6, happy: 0.15 }
+  },
+  floorSit: {
+    hipsY: -0.56,
+    bones: {
+      leftUpperLeg: [1.28, 0.34, 0.52], rightUpperLeg: [1.28, -0.34, -0.52],
+      leftLowerLeg: [-2.05, 0, 0], rightLowerLeg: [-2.05, 0, 0],
+      leftFoot: [0.35, 0.2, 0], rightFoot: [0.35, -0.2, 0],
+      spine: [-0.06, 0, 0], chest: [-0.04, 0, 0],
+      head: [-0.04, 0, 0.06],
+      leftUpperArm: [0.3, -0.1, 0.78], rightUpperArm: [0.3, 0.1, -0.78],
+      leftLowerArm: [0, -0.85, 0.3], rightLowerArm: [0, 0.85, -0.3]
+    },
+    hands: { left: 'flat', right: 'flat' },
+    expr: { relaxed: 0.75, happy: 0.3 }
+  },
   gameSit: {
     hipsY: -0.46,
     bones: {
