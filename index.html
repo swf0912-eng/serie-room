@@ -123,6 +123,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
 <script src="vivid-model-1.js" onload="__loadStep(22,'模型載入中（1/3）…')"></script>
 <script src="vivid-model-2.js" onload="__loadStep(42,'模型載入中（2/3）…')"></script>
 <script src="vivid-model-3.js" onload="__loadStep(62,'模型載入完成，準備房間…')"></script>
+<script src="locomotion-data.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -344,26 +345,26 @@ const BASE={
   ...handBones('left','relaxed'),...handBones('right','relaxed')
 };
 const LIMITS={
-  hips:{x:[-0.25,0.2],y:[-0.4,0.4],z:[-0.18,0.18]},
-  spine:{x:[-0.48,0.32],y:[-0.28,0.28],z:[-0.22,0.22]},
+  hips:{x:[-0.42,0.2],y:[-0.4,0.4],z:[-0.3,0.3]},
+  spine:{x:[-0.48,0.32],y:[-0.3,0.3],z:[-0.3,0.3]},
   chest:{x:[-0.4,0.28],y:[-0.3,0.3],z:[-0.22,0.22]},
   upperChest:{x:[-0.28,0.22],y:[-0.26,0.26],z:[-0.18,0.18]},
   neck:{x:[-0.45,0.4],y:[-0.7,0.7],z:[-0.4,0.4]},
   head:{x:[-0.62,0.5],y:[-0.95,0.95],z:[-0.5,0.5]},
-  leftShoulder:{x:[-0.2,0.25],y:[-0.35,0.35],z:[-0.15,0.35]},
-  rightShoulder:{x:[-0.2,0.25],y:[-0.35,0.35],z:[-0.35,0.15]},
-  leftUpperArm:{x:[-0.9,0.85],y:[-1.2,1.2],z:[-1.55,1.45]},
-  rightUpperArm:{x:[-0.9,0.85],y:[-1.2,1.2],z:[-1.45,1.55]},
-  leftLowerArm:{x:[-0.4,0.4],y:[-2.45,0.08],z:[-0.7,0.7]},
-  rightLowerArm:{x:[-0.4,0.4],y:[-0.08,2.45],z:[-0.7,0.7]},
-  leftHand:{x:[-0.7,0.7],y:[-0.45,0.45],z:[-0.7,0.7]},
-  rightHand:{x:[-0.7,0.7],y:[-0.45,0.45],z:[-0.7,0.7]},
+  leftShoulder:{x:[-0.2,0.25],y:[-0.5,0.35],z:[-0.15,0.5]},
+  rightShoulder:{x:[-0.2,0.25],y:[-0.35,0.6],z:[-0.5,0.15]},
+  leftUpperArm:{x:[-1.25,1.25],y:[-1.2,1.2],z:[-1.55,1.45]},
+  rightUpperArm:{x:[-1.25,1.25],y:[-1.2,1.2],z:[-1.45,1.55]},
+  leftLowerArm:{x:[-1.6,1.6],y:[-2.45,0.08],z:[-1.6,1.6]},
+  rightLowerArm:{x:[-1.6,1.6],y:[-0.08,2.45],z:[-1.6,1.6]},
+  leftHand:{x:[-1.1,1.1],y:[-0.6,0.6],z:[-0.7,0.7]},
+  rightHand:{x:[-1.1,1.1],y:[-0.6,0.6],z:[-0.7,0.7]},
   leftUpperLeg:{x:[-0.7,1.58],y:[-0.45,0.45],z:[-0.35,0.45]},
   rightUpperLeg:{x:[-0.7,1.58],y:[-0.45,0.45],z:[-0.45,0.35]},
-  leftLowerLeg:{x:[-2.25,0.06],y:[-0.12,0.12],z:[-0.12,0.12]},
-  rightLowerLeg:{x:[-2.25,0.06],y:[-0.12,0.12],z:[-0.12,0.12]},
-  leftFoot:{x:[-0.55,0.7],y:[-0.35,0.35],z:[-0.3,0.3]},
-  rightFoot:{x:[-0.55,0.7],y:[-0.35,0.35],z:[-0.3,0.3]}
+  leftLowerLeg:{x:[-2.25,0.06],y:[-0.2,0.2],z:[-0.2,0.2]},
+  rightLowerLeg:{x:[-2.25,0.06],y:[-0.2,0.2],z:[-0.2,0.2]},
+  leftFoot:{x:[-0.8,0.75],y:[-0.35,0.35],z:[-0.45,0.45]},
+  rightFoot:{x:[-0.8,0.75],y:[-0.35,0.35],z:[-0.45,0.45]}
 };
 function clampRot(name,rot){
   const lim=LIMITS[name];
@@ -494,7 +495,7 @@ const MOTIONS=[
 ];
 
 const EXPR_NAMES=['happy','angry','sad','relaxed','Surprised','aa','ih','ou','ee','oh','blink','blinkLeft','blinkRight'];
-let vrm=null,bones={},hipsBaseY=0,current=null,currentStart=0,idleTimer=0,blinkAt=2+Math.random()*3;
+let vrm=null,bones={},hipsBaseY=0,hipsBaseX=0,current=null,currentStart=0,idleTimer=0,blinkAt=2+Math.random()*3;
 let restFootY=null,blendFrom=null,blendLeft=0,lastApplied=P(),walkBlend=0;
 const clock=new THREE.Clock();
 const loco={x:0.18,z:0.42,yaw:0.15,tx:0.18,tz:0.42,speed:0,phase:0,walking:false,wanderAt:8,arriveMotion:null,arriveLine:null,faceX:null,faceZ:null,faceCamera:false,turning:false,resume:null};
@@ -724,51 +725,112 @@ function buildButtons(){
 buildButtons();
 const ease=t=>t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
 function lerpPose(a,b,t){
-  const out={bones:{},expr:{},hipsY:(a.hipsY||0)+((b.hipsY||0)-(a.hipsY||0))*t};
-  const names=new Set([...Object.keys(a.bones||{}),...Object.keys(b.bones||{})]);
+  const out={bones:{},expr:{},hipsY:(a.hipsY||0)+((b.hipsY||0)-(a.hipsY||0))*t,hipsX:(a.hipsX||0)+((b.hipsX||0)-(a.hipsX||0))*t};
+  const names=new Set([...Object.keys(a.bones||{}),...Object.keys(b.bones||{}),...Object.keys(a.quats||{}),...Object.keys(b.quats||{})]);
   names.forEach(n=>{
-    const va=a.bones[n]||BASE[n]||[0,0,0],vb=b.bones[n]||BASE[n]||[0,0,0];
+    const va=(a.bones&&a.bones[n])||BASE[n]||[0,0,0],vb=(b.bones&&b.bones[n])||BASE[n]||[0,0,0];
     out.bones[n]=[0,1,2].map(i=>va[i]+(vb[i]-va[i])*t);
+    if((a.quats&&a.quats[n])||(b.quats&&b.quats[n])){
+      const qa=new THREE.Quaternion(),qb=new THREE.Quaternion();
+      if(a.quats&&a.quats[n])qa.fromArray(a.quats[n]);else qa.setFromEuler(new THREE.Euler(va[0],va[1],va[2],'XYZ'));
+      if(b.quats&&b.quats[n])qb.fromArray(b.quats[n]);else qb.setFromEuler(new THREE.Euler(vb[0],vb[1],vb[2],'XYZ'));
+      if(qa.dot(qb)<0){qb.x*=-1;qb.y*=-1;qb.z*=-1;qb.w*=-1}
+      qa.slerp(qb,t);
+      if(!out.quats)out.quats={};
+      out.quats[n]=qa.toArray();
+      const e=new THREE.Euler().setFromQuaternion(qa,'XYZ');
+      out.bones[n]=[e.x,e.y,e.z];
+    }
   });
   const es=new Set([...Object.keys(a.expr||{}),...Object.keys(b.expr||{})]);
   es.forEach(n=>{out.expr[n]=(a.expr[n]||0)+((b.expr[n]||0)-(a.expr[n]||0))*t});
   return out;
 }
-function walkCyclePose(phase,amount){
-  const s=Math.sin(phase),c=Math.cos(phase);
-  const a=amount;
-  const swing=0.28*a;
-  const kneeL=Math.max(0,-s)*0.56*a+0.06*a;
-  const kneeR=Math.max(0,s)*0.56*a+0.06*a;
-  const arm=0.52*a;
-  const leftFwd=Math.max(0,-s), rightFwd=Math.max(0,s);
-  const leftBack=Math.max(0,s), rightBack=Math.max(0,-s);
-  const sleeves=!!(outfitSys&&outfitSys.wideSleeves);
-  const armDrop=sleeves?1.01:1.11;
-  const backClear=sleeves?0.035:0.055;
-  const hipBob=(Math.cos(phase*2)*0.5+0.5)*0.013*a-0.005*a;
-  return P({
-    hips:[0.02*a,s*0.09*a,-s*0.058*a],
-    spine:[0.014*a,-s*0.06*a,s*0.032*a],
-    chest:[0.022*a,-s*0.084*a,s*0.028*a],
-    upperChest:[0.012*a,-s*0.054*a,s*0.02*a],
-    neck:[0.008*a,s*0.028*a,-s*0.01*a],
-    head:[0.012*a+Math.abs(c)*0.01*a,s*0.022*a,-s*0.012*a],
-    leftShoulder:[0.018*a+leftFwd*0.03*a,-s*0.045*a,0.06+leftFwd*0.028*a],
-    rightShoulder:[0.018*a+rightFwd*0.03*a,s*0.045*a,-0.06-rightFwd*0.028*a],
-    leftUpperLeg:[s*swing,s*0.028*a,0.038+0.012*a],
-    rightUpperLeg:[-s*swing,s*0.028*a,-0.038-0.012*a],
-    leftLowerLeg:[-kneeL,0,0],
-    rightLowerLeg:[-kneeR,0,0],
-    leftFoot:[0.04+Math.max(0,-s)*0.12*a-Math.max(0,s)*0.06*a,0,0],
-    rightFoot:[0.04+Math.max(0,s)*0.12*a-Math.max(0,-s)*0.06*a,0,0],
-    leftUpperArm:[0.05-s*arm,-0.03*a-leftFwd*0.05*a,armDrop-leftBack*backClear+leftFwd*0.012],
-    rightUpperArm:[0.05+s*arm,0.03*a+rightFwd*0.05*a,-armDrop+rightBack*backClear-rightFwd*0.012],
-    leftLowerArm:[0.04*leftFwd*a,-0.36-0.1*a-leftFwd*0.28*a-leftBack*0.05*a,0.035*a],
-    rightLowerArm:[-0.04*rightFwd*a,0.36+0.1*a+rightFwd*0.28*a+rightBack*0.05*a,-0.035*a],
-    leftHand:[0.05*a+leftFwd*0.07*a-leftBack*0.03*a,0.02*a,0.07+leftFwd*0.03*a],
-    rightHand:[0.05*a+rightFwd*0.07*a-rightBack*0.03*a,-0.02*a,-0.07-rightFwd*0.03*a]
-  },{},hipBob,{left:'soft',right:'soft'});
+// Feminine gait adjustments applied on top of the CC0 clips (see locomotion-data.js).
+const FEM={hipSway:1.5,hipRoll:1.35,stepNarrow:0.025,armTuck:0.05};
+const LOCO_BONES=['hips','spine','chest','upperChest','neck','head','leftShoulder','rightShoulder','leftUpperArm','rightUpperArm','leftLowerArm','rightLowerArm','leftHand','rightHand','leftUpperLeg','rightUpperLeg','leftLowerLeg','rightLowerLeg','leftFoot','rightFoot'];
+const _qA=new THREE.Quaternion(),_qB=new THREE.Quaternion(),_qC=new THREE.Quaternion(),_e=new THREE.Euler();
+function smoothstep(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
+function locoWeights(speed){
+  const toSlow=smoothstep(0.95,1.45,speed),toRun=smoothstep(1.7,2.15,speed);
+  return {walk:1-toSlow,slowrun:toSlow-toRun,run:toRun};
+}
+function sampleClipQuat(clip,bone,phase,out){
+  const frames=clip.bones[bone],n=frames.length;
+  const f=((phase%1)+1)%1*n,i0=Math.floor(f)%n,i1=(i0+1)%n,u=f-Math.floor(f);
+  _qB.fromArray(frames[i0]);_qC.fromArray(frames[i1]);
+  if(_qB.dot(_qC)<0){_qC.x*=-1;_qC.y*=-1;_qC.z*=-1;_qC.w*=-1}
+  out.copy(_qB).slerp(_qC,u);
+  return out;
+}
+function sampleClipHips(clip,phase){
+  const frames=clip.hips,n=frames.length;
+  const f=((phase%1)+1)%1*n,i0=Math.floor(f)%n,i1=(i0+1)%n,u=f-Math.floor(f);
+  return [frames[i0][0]+(frames[i1][0]-frames[i0][0])*u,frames[i0][1]+(frames[i1][1]-frames[i0][1])*u];
+}
+function eulerForBone(name,q){
+  _e.setFromQuaternion(q,'XYZ');
+  const wrap=v=>{while(v>Math.PI)v-=Math.PI*2;while(v<-Math.PI)v+=Math.PI*2;return v};
+  const cands=[[_e.x,_e.y,_e.z],[_e.x+Math.PI,Math.PI-_e.y,_e.z+Math.PI],[_e.x-Math.PI,Math.PI-_e.y,_e.z-Math.PI]]
+    .map(c=>c.map(wrap));
+  const lim=LIMITS[name];
+  let best=cands[0],bestScore=1e9;
+  for(const c of cands){
+    let score=Math.abs(c[0])+Math.abs(c[2]);
+    if(lim){
+      const ranges=[lim.x,lim.y,lim.z];
+      for(let i=0;i<3;i++)score+=Math.max(0,ranges[i][0]-c[i],c[i]-ranges[i][1])*10;
+    }
+    if(score<bestScore){bestScore=score;best=c}
+  }
+  return best;
+}
+function walkCyclePose(phase,speed){
+  const clips=window.LOCO_CLIPS;
+  if(!clips)return P();
+  const w=locoWeights(speed);
+  const bones={};
+  for(const bone of LOCO_BONES){
+    sampleClipQuat(clips.walk,bone,phase,_qA);
+    if(w.slowrun>0.001||w.run>0.001){
+      const denom=w.walk+w.slowrun;
+      if(denom>0.001&&w.slowrun>0.001){
+        sampleClipQuat(clips.slowrun,bone,phase,_qB);
+        if(_qA.dot(_qB)<0){_qB.x*=-1;_qB.y*=-1;_qB.z*=-1;_qB.w*=-1}
+        _qA.slerp(_qB,w.slowrun/denom);
+      }
+      if(w.run>0.001){
+        sampleClipQuat(clips.run,bone,phase,_qB);
+        if(_qA.dot(_qB)<0){_qB.x*=-1;_qB.y*=-1;_qB.z*=-1;_qB.w*=-1}
+        _qA.slerp(_qB,w.run);
+      }
+    }
+    bones[bone]=eulerForBone(bone,_qA);
+  }
+  const hw=sampleClipHips(clips.walk,phase),hs=sampleClipHips(clips.slowrun,phase),hr=sampleClipHips(clips.run,phase);
+  let hipsX=hw[0]*w.walk+hs[0]*w.slowrun+hr[0]*w.run;
+  let hipsY=hw[1]*w.walk+hs[1]*w.slowrun+hr[1]*w.run;
+  // Feminine adjustments, strongest at walking speed, fading out for the run.
+  const fem=w.walk+w.slowrun*0.4;
+  hipsX*=1+(FEM.hipSway-1)*fem;
+  bones.hips[2]*=1+(FEM.hipRoll-1)*fem;
+  bones.leftUpperLeg[2]-=FEM.stepNarrow*fem;
+  bones.rightUpperLeg[2]+=FEM.stepNarrow*fem;
+  bones.leftUpperArm[2]+=FEM.armTuck*fem;
+  bones.rightUpperArm[2]-=FEM.armTuck*fem;
+  bones.head[0]+=Math.sin(phase*Math.PI*4)*0.02;
+  bones.neck[0]-=Math.sin(phase*Math.PI*4)*0.012;
+  // The slowrun clip has almost no vertical bob; add a gentle one.
+  hipsY+=w.slowrun*(Math.cos(phase*Math.PI*4)*0.012-0.006);
+  const pose=P(bones,{},hipsY,{left:'soft',right:'soft'});
+  pose.hipsX=hipsX;
+  // Carry quaternions so blending never twists through Euler branch flips.
+  pose.quats={};
+  for(const bone of LOCO_BONES){
+    const e=clampRot(bone,bones[bone]);
+    pose.quats[bone]=new THREE.Quaternion().setFromEuler(new THREE.Euler(e[0],e[1],e[2],'XYZ')).toArray();
+  }
+  return pose;
 }
 function applyPose(pose,time){
   const breathe=Math.sin(time*1.7)*0.016;
@@ -782,6 +844,10 @@ function applyPose(pose,time){
   }
   for(const [name,rot] of Object.entries(all)){
     const bone=bones[name];if(!bone)continue;
+    if(pose.quats&&pose.quats[name]&&name!=='chest'&&name!=='hips'&&name!=='head'&&!(outfitSys&&outfitSys.wideSleeves&&(name==='leftUpperArm'||name==='rightUpperArm'))){
+      bone.quaternion.fromArray(pose.quats[name]);
+      continue;
+    }
     let [x,y,z]=clampRot(name,rot);
     if(name==='chest')x+=breathe;
     if(name==='hips')z+=sway*0.5;
@@ -789,7 +855,7 @@ function applyPose(pose,time){
     if(name.endsWith('Proximal')&&!name.includes('Thumb'))z+=(name.startsWith('left')?1:-1)*Math.sin(time*1.7+name.length)*0.03;
     bone.rotation.set(x,y,z);
   }
-  if(bones.hips)bones.hips.position.y=hipsBaseY+(pose.hipsY||0)+Math.sin(time*1.7)*0.003;
+  if(bones.hips){bones.hips.position.y=hipsBaseY+(pose.hipsY||0)+Math.sin(time*1.7)*0.003;bones.hips.position.x=hipsBaseX+(pose.hipsX||0)}
   if(vrm&&vrm.expressionManager){
     EXPR_NAMES.forEach(n=>{
       let v=pose.expr[n]||0;
@@ -807,7 +873,9 @@ function groundCharacter(airborne){
   const minY=Math.min(lf,rf);
   if(restFootY==null)restFootY=minY;
   if(!airborne&&bones.hips){
-    bones.hips.position.y+=restFootY-minY;
+    // Ease grounding out at run speed so the flight phase is not pulled to the floor.
+    const strength=1-smoothstep(1.55,2.0,loco.speed)*0.65;
+    bones.hips.position.y+=(restFootY-minY)*strength;
   }
 }
 function sampleMotionPose(time){
@@ -828,10 +896,12 @@ function sampleMotionPose(time){
   return P();
 }
 function overlayActionOnWalk(walkPose,actionPose){
-  const out={bones:{...(walkPose.bones||{})},expr:{...(actionPose.expr||{})},hipsY:walkPose.hipsY||0};
+  const out={bones:{...(walkPose.bones||{})},expr:{...(actionPose.expr||{})},hipsY:walkPose.hipsY||0,hipsX:walkPose.hipsX||0};
+  if(walkPose.quats)out.quats={...walkPose.quats};
   for(const [name,rot] of Object.entries(actionPose.bones||{})){
     if(isLowerBodyBone(name))continue;
     out.bones[name]=rot;
+    if(out.quats)delete out.quats[name];
   }
   if(walkPose.bones&&walkPose.bones.hips)out.bones.hips=walkPose.bones.hips;
   return out;
@@ -856,8 +926,7 @@ function currentPose(time,dt){
   }
   walkBlend+=( (wantWalk?1:0) - walkBlend)*step;
   if(walkBlend>0.012){
-    const amount=clamp(Math.max(loco.speed/1.15,0.28*walkBlend),0.22,1.45);
-    const walkPose=walkCyclePose(loco.phase,amount);
+    const walkPose=walkCyclePose(loco.phase,Math.max(loco.speed,0.35));
     const layered=actionPose?overlayActionOnWalk(walkPose,actionPose):walkPose;
     if(walkBlend>=0.995)return layered;
     return lerpPose(actionPose||P(),layered,ease(walkBlend));
@@ -968,7 +1037,7 @@ function updateLocomotion(dt){
     const resolved=resolveCollision(nx,nz,RADIUS,room.colliders,room.walkBounds,act.ignore);
     const moved=Math.hypot(resolved.x-loco.x,resolved.z-loco.z);
     loco.x=resolved.x;loco.z=resolved.z;
-    loco.phase+=moved*(7.4-clamp((loco.speed-1)/1.3,0,1)*1.4);
+    loco.phase+=moved/clamp(0.62+0.42*loco.speed,0.78,1.62);
     if(moved<step*0.15&&dist>0.12){
       const px=Math.cos(loco.yaw), pz=-Math.sin(loco.yaw);
       let best=null, bestD=dist;
@@ -1300,7 +1369,7 @@ async function init(){
    'rightIndexProximal','rightIndexIntermediate','rightIndexDistal','rightMiddleProximal','rightMiddleIntermediate','rightMiddleDistal',
    'rightRingProximal','rightRingIntermediate','rightRingDistal','rightLittleProximal','rightLittleIntermediate','rightLittleDistal']
    .forEach(n=>{bones[n]=vrm.humanoid.getNormalizedBoneNode(n)});
-  if(bones.hips)hipsBaseY=bones.hips.position.y;
+  if(bones.hips){hipsBaseY=bones.hips.position.y;hipsBaseX=bones.hips.position.x}
   if(vrm.lookAt)vrm.lookAt.target=lookTarget;
   window.__loadStep&&window.__loadStep(90,'服裝準備中…');
   outfitSys=createOutfitSystem(vrm);
@@ -1334,6 +1403,8 @@ async function init(){
   window.__characterScreen=characterScreenAnchor;
   window.__currentMotion=()=>current?current.label:null;
   window.__walkBlend=()=>walkBlend;
+  window.__locoWeights=locoWeights;
+  window.__walkCyclePose=walkCyclePose;
   window.__boneRot=name=>{const b=bones[name];return b?[b.rotation.x,b.rotation.y,b.rotation.z]:null};
   window.__stopWalk=stopWalk;
   window.__loadStep&&window.__loadStep(100,'載入完成！');
