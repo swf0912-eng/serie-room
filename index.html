@@ -1567,6 +1567,7 @@ function updateJoy(e){
   joy.dx=dx/(d||1);joy.dy=dy/(d||1);joy.mag=mag;
 }
 stage.addEventListener('pointerdown',e=>{
+  if(pinchActive)return;
   if(joy.id===null&&!wardrobeOpen&&inJoyZone(e)){
     joy.id=e.pointerId;joy.ox=e.clientX;joy.oy=e.clientY;joy.dx=0;joy.dy=0;joy.mag=0;
     joyBase.style.left=e.clientX+'px';
@@ -1721,16 +1722,17 @@ document.getElementById('zoomOut').onclick=()=>zoomBy(0.55);
   const el=document.getElementById(id);
   ['pointerdown','pointerup','pointermove','click','wheel'].forEach(ev=>el.addEventListener(ev,e=>e.stopPropagation()));
 });
-let pinchDist=0;
+let pinchDist=0,pinchActive=false;
 stage.addEventListener('touchstart',e=>{
-  if(e.touches.length===2){
+  if(e.touches.length===2&&joy.id===null&&!inJoyZone(e.touches[0])&&!inJoyZone(e.touches[1])){
     const a=e.touches[0],b=e.touches[1];
+    pinchActive=true;
     pinchDist=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
-    cam.drag=false;cam.id=null;endJoy();
+    cam.drag=false;cam.id=null;
   }
 },{passive:true});
 stage.addEventListener('touchmove',e=>{
-  if(e.touches.length===2){
+  if(pinchActive&&e.touches.length===2){
     e.preventDefault();
     const a=e.touches[0],b=e.touches[1];
     const d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
@@ -1738,7 +1740,11 @@ stage.addEventListener('touchmove',e=>{
     pinchDist=d;
   }
 },{passive:false});
-stage.addEventListener('touchend',()=>{pinchDist=0},{passive:true});
+function endPinch(e){
+  if(e.touches.length<2){pinchActive=false;pinchDist=0}
+}
+stage.addEventListener('touchend',endPinch,{passive:true});
+stage.addEventListener('touchcancel',endPinch,{passive:true});
 window.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){
