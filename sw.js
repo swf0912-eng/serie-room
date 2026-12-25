@@ -1,5 +1,5 @@
 // Bump VERSION on each release so old caches are dropped on activate.
-const VERSION = 'vivid-room-v9';
+const VERSION = 'vivid-room-v10';
 const CORE = [
   './',
   './index.html',

@@ -747,7 +747,7 @@ function lerpPose(a,b,t){
   return out;
 }
 // Feminine gait adjustments applied on top of the CC0 clips (see locomotion-data.js).
-const FEM={hipSway:1.5,hipRoll:1.35,stepNarrow:0.025,armTuck:0.05};
+const FEM={hipSway:2.2,hipRoll:1.8,hipYaw:1.55,torsoCounter:1.3,stepNarrow:0.02,thighIn:0.035,kneeIn:0.03,toeIn:0.05,armTuck:0.11,armSwing:0.78,elbowBend:0.16};
 const LOCO_BONES=['hips','spine','chest','upperChest','neck','head','leftShoulder','rightShoulder','leftUpperArm','rightUpperArm','leftLowerArm','rightLowerArm','leftHand','rightHand','leftUpperLeg','rightUpperLeg','leftLowerLeg','rightLowerLeg','leftFoot','rightFoot'];
 const _qA=new THREE.Quaternion(),_qB=new THREE.Quaternion(),_qC=new THREE.Quaternion(),_e=new THREE.Euler();
 function smoothstep(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
@@ -810,14 +810,29 @@ function walkCyclePose(phase,speed){
   const hw=sampleClipHips(clips.walk,phase),hs=sampleClipHips(clips.slowrun,phase),hr=sampleClipHips(clips.run,phase);
   let hipsX=hw[0]*w.walk+hs[0]*w.slowrun+hr[0]*w.run;
   let hipsY=hw[1]*w.walk+hs[1]*w.slowrun+hr[1]*w.run;
-  // Feminine adjustments, strongest at walking speed, fading out for the run.
-  const fem=w.walk+w.slowrun*0.4;
+  // Feminine adjustments, strongest at walking speed and softened for the run.
+  const fem=w.walk+w.slowrun*0.55+w.run*0.22;
   hipsX*=1+(FEM.hipSway-1)*fem;
-  bones.hips[2]*=1+(FEM.hipRoll-1)*fem;
-  bones.leftUpperLeg[2]-=FEM.stepNarrow*fem;
-  bones.rightUpperLeg[2]+=FEM.stepNarrow*fem;
-  bones.leftUpperArm[2]+=FEM.armTuck*fem;
-  bones.rightUpperArm[2]-=FEM.armTuck*fem;
+  bones.hips[2]=clamp(bones.hips[2]*(1+(FEM.hipRoll-1)*fem),-0.295,0.295);
+  const hipYawCenter=w.walk*0.04-w.slowrun*0.04-w.run*0.04;
+  bones.hips[1]=hipYawCenter+(bones.hips[1]-hipYawCenter)*(1+(FEM.hipYaw-1)*fem);
+  const torsoScale=1+(FEM.torsoCounter-1)*fem;
+  bones.spine[1]*=torsoScale;
+  bones.chest[1]*=torsoScale;
+  bones.leftUpperLeg[2]+=FEM.stepNarrow*fem;
+  bones.rightUpperLeg[2]-=FEM.stepNarrow*fem;
+  bones.leftUpperLeg[1]+=FEM.thighIn*fem;
+  bones.rightUpperLeg[1]-=FEM.thighIn*fem;
+  bones.leftLowerLeg[2]-=FEM.kneeIn*fem;
+  bones.rightLowerLeg[2]+=FEM.kneeIn*fem;
+  bones.leftFoot[1]+=FEM.toeIn*fem;
+  bones.rightFoot[1]-=FEM.toeIn*fem;
+  const armSwingCenter=-(w.walk*0.29+w.slowrun*0.37+w.run*0.08);
+  const armSwingScale=1-(1-FEM.armSwing)*fem;
+  bones.leftUpperArm[0]=armSwingCenter+(bones.leftUpperArm[0]-armSwingCenter)*armSwingScale;
+  bones.rightUpperArm[0]=armSwingCenter+(bones.rightUpperArm[0]-armSwingCenter)*armSwingScale;
+  bones.leftUpperArm[2]=Math.min(bones.leftUpperArm[2]+FEM.armTuck*fem,1.44);
+  bones.rightUpperArm[2]=Math.max(bones.rightUpperArm[2]-FEM.armTuck*fem,-1.44);
   bones.head[0]+=Math.sin(phase*Math.PI*4)*0.02;
   bones.neck[0]-=Math.sin(phase*Math.PI*4)*0.012;
   // The slowrun clip has almost no vertical bob; add a gentle one.
@@ -828,7 +843,14 @@ function walkCyclePose(phase,speed){
   pose.quats={};
   for(const bone of LOCO_BONES){
     const e=clampRot(bone,bones[bone]);
-    pose.quats[bone]=new THREE.Quaternion().setFromEuler(new THREE.Euler(e[0],e[1],e[2],'XYZ')).toArray();
+    const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(e[0],e[1],e[2],'XYZ'));
+    // Bend elbows in quaternion space; an Euler y offset jumps near the
+    // slowrun/run gimbal region where the forearm y angle sits near pi/2.
+    if(bone==='leftLowerArm'||bone==='rightLowerArm'){
+      const dir=bone==='leftLowerArm'?-1:1;
+      q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0,dir*FEM.elbowBend*fem,0,'XYZ')));
+    }
+    pose.quats[bone]=q.toArray();
   }
   return pose;
 }
