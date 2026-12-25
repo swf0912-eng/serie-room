@@ -28,6 +28,7 @@ function ensureStyles() {
   transition:opacity .22s ease,transform .22s ease,visibility 0s linear 0s;
 }
 body.action-bar-open #hint{opacity:0}
+body.wardrobe-open #actionBar{opacity:0;pointer-events:none;visibility:hidden}
 body.menu-open #actionBar{bottom:calc(min(52dvh,540px) + 18px + env(safe-area-inset-bottom))}
 #actionBarTrack{
   display:flex;align-items:center;gap:7px;
@@ -204,7 +205,10 @@ export function createActionBar(options) {
     const vh = window.innerHeight;
     const pad = 8;
     const menu = document.getElementById('menuToggle');
+    const zoom = document.getElementById('zoomPad');
     const menuTop = menu ? menu.getBoundingClientRect().top : vh - 56;
+    const zoomTop = zoom ? zoom.getBoundingClientRect().top : menuTop;
+    const floorTop = Math.min(menuTop, zoomTop);
     const barW = root.offsetWidth || Math.min(920, vw - 16);
     const barH = root.offsetHeight || 56;
     const anchor = getAnchor();
@@ -212,16 +216,16 @@ export function createActionBar(options) {
     if (anchor && Number.isFinite(anchor.x)) left = anchor.x - barW / 2;
     left = Math.max(pad, Math.min(vw - barW - pad, left));
 
-    let top = menuTop - barH - 10;
+    let top = floorTop - barH - 10;
     if (anchor && Number.isFinite(anchor.feetY)) {
       const belowFeet = anchor.feetY + 10;
-      if (belowFeet + barH <= menuTop - 8) top = belowFeet;
+      if (belowFeet + barH <= floorTop - 8) top = belowFeet;
     }
     if (anchor && Number.isFinite(anchor.faceBottom)) {
       const minTop = anchor.faceBottom + 14;
-      if (top < minTop) top = Math.min(minTop, menuTop - barH - 8);
+      if (top < minTop) top = Math.min(minTop, floorTop - barH - 8);
     }
-    top = Math.max(pad, Math.min(menuTop - barH - 8, top));
+    top = Math.max(pad, Math.min(floorTop - barH - 8, top));
     const nextLeft = `${Math.round(left + barW / 2)}px`;
     const nextTop = `${Math.round(top)}px`;
     if (root.style.left !== nextLeft) root.style.left = nextLeft;
