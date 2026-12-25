@@ -18,6 +18,7 @@ button:active{background:#c9a45c;color:#241a10}
 #stageWrap{position:fixed;inset:0;width:100vw;height:100dvh}
 #stage{position:relative;width:100%;height:100%;overflow:hidden;background:#1a1210;cursor:pointer}
 #stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#stage:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,transparent 58%,rgba(18,10,6,.26) 100%);z-index:4}
 #hudTop{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;z-index:12;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
 #bubble{position:absolute;top:max(86px,calc(env(safe-area-inset-top) + 78px));right:10px;max-width:min(66%,360px);background:rgba(255,250,238,.95);color:#4a3a28;font-size:14px;line-height:1.45;padding:9px 13px;border-radius:14px;border-bottom-left-radius:4px;opacity:0;transform:translateY(6px);transition:opacity .25s ease,transform .25s ease;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.35);z-index:9}
 #bubble.show{opacity:1;transform:translateY(0)}
@@ -70,6 +71,7 @@ h2{font-size:14px;opacity:.85;margin:12px 0 4px}
   <h2>動作（點了馬上播）</h2><div class="row" id="motions"></div>
   <h2>換裝</h2><div class="row" style="justify-content:flex-start"><button id="outfitBtn">選擇服裝</button></div>
   <div id="outfits"><div class="row" id="outfitRow"></div><div id="outfitLoad">服裝載入中…</div></div>
+  <h2>畫質</h2><div class="row" id="qualityRow"><button data-q="auto" class="on">自動</button><button data-q="high">高</button><button data-q="low">省電</button></div>
   <h2>聊天（靜態版）</h2>
   <div id="chatlog"></div>
   <form id="chatform"><input id="chatinput" placeholder="跟 Vivid 說話…" autocomplete="off"><button>送出</button></form>
@@ -91,6 +93,11 @@ import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import { buildCozyRoom, resolveCollision, pointBlocked, randomFreePoint, nearestFreePoint } from './cozy-room.js';
 import { OUTFITS, createOutfitSystem } from './outfits.js';
 import { INTERACT_POSES, poseFromSpec } from './room-interact.js';
+import {
+  resolveQuality, configureRenderer, applyEnvironment, enhanceCharacterMaterials,
+  createCharacterLights, updateCharacterLights, makeContactShadow, applyShadowQuality,
+  bindQualityUI
+} from './room-graphics.js';
 
 const stage=document.getElementById('stage'),bubble=document.getElementById('bubble'),
 lineEl=document.getElementById('line'),loading=document.getElementById('loading');
@@ -107,19 +114,42 @@ let li=0;
 function nextLine(){say(LINES[li%LINES.length]);li++}
 document.getElementById('dialogue').onclick=nextLine;
 
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+let qualityMode='auto';
+let quality=resolveQuality(qualityMode);
+const renderer=new THREE.WebGLRenderer({antialias:!quality.mobile,alpha:true,powerPreference:'high-performance'});
+configureRenderer(renderer,quality);
 renderer.setSize(stage.clientWidth,stage.clientHeight);
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputColorSpace=THREE.SRGBColorSpace;
 stage.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x1a1210);
+scene.background=new THREE.Color(0x241810);
+applyEnvironment(renderer,scene);
 const camera=new THREE.PerspectiveCamera(42,stage.clientWidth/stage.clientHeight,0.08,90);
 const lookTarget=new THREE.Object3D();
 lookTarget.position.set(0,1.45,3);scene.add(lookTarget);
 const room=buildCozyRoom(scene);
+applyShadowQuality(room.lights.sun,quality);
+if(room.atmosphere){
+  room.atmosphere.dust.userData.enabled=quality.high;
+  room.atmosphere.dust.visible=quality.high;
+  room.atmosphere.shafts.forEach(s=>{s.visible=quality.shafts});
+}
+const charLights=createCharacterLights(scene);
+const charShadow=makeContactShadow(0.38,0.4);
+scene.add(charShadow);
+function applyQuality(mode){
+  qualityMode=mode||'auto';
+  quality=resolveQuality(qualityMode);
+  configureRenderer(renderer,quality);
+  renderer.setSize(stage.clientWidth,stage.clientHeight);
+  applyShadowQuality(room.lights.sun,quality);
+  if(room.atmosphere){
+    room.atmosphere.dust.userData.enabled=quality.high;
+    room.atmosphere.dust.visible=quality.high&&room.state.blindsOpen;
+    room.atmosphere.shafts.forEach(s=>{s.visible=quality.shafts});
+  }
+}
+qualityMode=bindQualityUI(applyQuality);
+applyQuality(qualityMode);
 const RADIUS=0.24;
 
 const SPREAD_OFF={Index:-1,Middle:-0.15,Ring:0.55,Little:1};
@@ -927,6 +957,7 @@ async function applyOutfit(id, announce){
   if(spec0&&spec0.id!=='default'&&loadEl){loadEl.classList.add('show');loadEl.textContent='服裝載入中…'}
   try{
     const next=await outfitSys.apply(id);
+    if(vrm)enhanceCharacterMaterials(vrm.scene);
     localStorage.setItem('vivid-outfit', next);
     document.querySelectorAll('#outfitRow button').forEach(b=>b.classList.toggle('on', b.dataset.outfit===next));
     const spec=OUTFITS.find(o=>o.id===next);
@@ -986,7 +1017,8 @@ async function init(){
   const gltf=await loader.parseAsync(bytes.buffer,'');
   vrm=gltf.userData.vrm;
   VRMUtils.rotateVRM0(vrm);
-  vrm.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});
+  vrm.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=false;o.frustumCulled=false}});
+  enhanceCharacterMaterials(vrm.scene);
   avatar.add(vrm.scene);
   avatar.position.set(loco.x,0,loco.z);
   avatar.rotation.y=loco.yaw;
@@ -1109,6 +1141,8 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>keysDown.delete(e.key.toLowerCase()));
 window.addEventListener('resize',()=>{
   const w=stage.clientWidth,h=stage.clientHeight;
+  quality=resolveQuality(qualityMode);
+  renderer.setPixelRatio(quality.dpr);
   renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
 });
 camera.position.set(4.6,2.35,4.4);
@@ -1139,6 +1173,8 @@ renderer.setAnimationLoop(()=>{
     }
   }
   if(room.updateEffects)room.updateEffects(dt,time);
+  updateCharacterLights(charLights,avatar,camera);
+  charShadow.position.set(loco.x,0.014,loco.z);
   updateCamera();
   renderer.render(scene,camera);
 });
