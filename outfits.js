@@ -56,7 +56,7 @@ export const OUTFITS = [
     id: 'police',
     name: '特警制服',
     line: '特警制服換好了，今天由我來守護這個房間！',
-    url: './outfits/police.glb',
+    dataParts: ['./outfits/police-data-1.js', './outfits/police-data-2.js'],
     source: 'ぞんぞん子 警察官 by zonzong_0719 (VRoid Hub)'
   }
 ];
@@ -450,10 +450,30 @@ export function createOutfitSystem(vrm) {
     active = null;
   }
 
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const el = document.createElement('script');
+      el.src = src;
+      el.onload = resolve;
+      el.onerror = () => reject(new Error('Failed to load ' + src));
+      document.head.appendChild(el);
+    });
+  }
+
+  async function loadGltf(spec) {
+    if (!spec.dataParts) return loader.loadAsync(spec.url);
+    for (const src of spec.dataParts) await loadScript(src);
+    const b64 = (window.POLICE_PARTS || []).join('');
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return loader.parseAsync(bytes.buffer, '');
+  }
+
   async function loadOutfit(spec) {
     if (cache.has(spec.id)) return cache.get(spec.id);
     if (pending.has(spec.id)) return pending.get(spec.id);
-    const job = loader.loadAsync(spec.url).then((gltf) => {
+    const job = loadGltf(spec).then((gltf) => {
       const bound = bindOutfitScene(gltf, vrm, body);
       cache.set(spec.id, bound);
       pending.delete(spec.id);
