@@ -1917,8 +1917,24 @@ cats=initCats({scene,room,stage,camera,getVivid:()=>({x:loco.x,z:loco.z,yaw:loco
 window.__cats=cats;
 camera.position.set(4.6,2.35,4.4);
 constrainCameraPosition(camera.position);
+let fpsFrames=0,fpsTime=0,fpsShown=0,adaptCooldown=0;
+const fpsEl=document.createElement('div');
+fpsEl.style.cssText='position:fixed;top:8px;right:10px;z-index:60;color:#ffe9c9;background:rgba(30,18,10,.55);padding:2px 8px;border-radius:8px;font:12px/1.5 system-ui;pointer-events:none';
+fpsEl.textContent='-- FPS';
+document.body.appendChild(fpsEl);
 renderer.setAnimationLoop(()=>{
   const dt=Math.min(clock.getDelta(),0.05);
+  fpsFrames++;fpsTime+=dt;adaptCooldown-=dt;
+  if(fpsTime>=0.5){
+    fpsShown=Math.round(fpsFrames/fpsTime);
+    fpsEl.textContent=fpsShown+' FPS';
+    fpsFrames=0;fpsTime=0;
+    if(qualityMode==='auto'&&adaptCooldown<=0){
+      const cur=renderer.getPixelRatio();
+      if(fpsShown<50&&cur>0.85){renderer.setPixelRatio(Math.max(0.85,cur-0.15));renderer.setSize(stage.clientWidth,stage.clientHeight);adaptCooldown=2;}
+      else if(fpsShown>=58&&cur<quality.dpr){renderer.setPixelRatio(Math.min(quality.dpr,cur+0.1));renderer.setSize(stage.clientWidth,stage.clientHeight);adaptCooldown=3;}
+    }
+  }
   const time=clock.elapsedTime;
   if(vrm){
     updateLocomotion(dt);
