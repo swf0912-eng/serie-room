@@ -2,7 +2,14 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Vivid 的房間</title>
-<link rel="icon" href="data:,">
+<meta name="theme-color" content="#241a10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vivid 房間">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#1a1210}
@@ -22,7 +29,10 @@ button:active{background:#c9a45c;color:#241a10}
 #hudTop{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;z-index:12;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
 #bubble{position:absolute;top:max(86px,calc(env(safe-area-inset-top) + 78px));right:10px;max-width:min(66%,360px);background:rgba(255,250,238,.95);color:#4a3a28;font-size:14px;line-height:1.45;padding:9px 13px;border-radius:14px;border-bottom-left-radius:4px;opacity:0;transform:translateY(6px);transition:opacity .25s ease,transform .25s ease;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.35);z-index:9}
 #bubble.show{opacity:1;transform:translateY(0)}
-#loading{position:absolute;left:12px;right:12px;top:max(86px,calc(env(safe-area-inset-top) + 78px));background:rgba(20,14,30,.72);border:1px solid rgba(220,190,120,.35);border-radius:14px;padding:10px 12px;font-size:14px;pointer-events:none;z-index:8}
+#loading{position:absolute;left:12px;right:12px;top:max(86px,calc(env(safe-area-inset-top) + 78px));background:rgba(20,14,30,.78);border:1px solid rgba(220,190,120,.35);border-radius:14px;padding:12px 14px;font-size:14px;pointer-events:none;z-index:8}
+#loadBar{height:8px;border-radius:999px;background:rgba(243,234,216,.16);overflow:hidden;margin-top:8px}
+#loadFill{height:100%;width:4%;border-radius:999px;background:linear-gradient(90deg,#c9a45c,#f2d48a);transition:width .45s ease}
+#loadPct{float:right;color:#e8c87e;font-weight:700}
 #hint{position:absolute;left:12px;bottom:calc(62px + env(safe-area-inset-bottom));background:rgba(20,14,30,.62);border:1px solid rgba(220,190,120,.28);border-radius:999px;padding:6px 12px;font-size:12px;pointer-events:none;z-index:8;opacity:.9;transition:bottom .28s ease,opacity .2s ease}
 body.menu-open #hint{opacity:0}
 @media (max-width:640px){
@@ -43,32 +53,30 @@ body.menu-open #menuPanel{pointer-events:auto;visibility:visible;max-height:min(
 #outfits button{min-height:44px;padding:10px 14px;touch-action:manipulation}
 #outfitLoad{display:none;margin-top:8px;font-size:13px;opacity:.85}
 #outfitLoad.show{display:block}
-#wardrobeOpen{min-height:44px}
+#bodyEditorBtn{min-height:44px;padding:10px 14px;touch-action:manipulation}
+#bodyEditor{display:none;margin-top:6px}
+#bodyEditor.open{display:block}
+#bodyEditor h3{font-size:13px;opacity:.8;margin:10px 0 2px}
+.bodyRow{display:grid;grid-template-columns:76px 1fr 46px;align-items:center;gap:8px;margin:1px 0}
+.bodyRow label{font-size:13.5px;white-space:nowrap}
+.bodyRow output{text-align:right;font-size:13px;color:#e8c87e;font-variant-numeric:tabular-nums}
+.bodyRow input[type=range]{width:100%;height:34px;accent-color:#c9a45c;touch-action:pan-y}
+#bodyReset{margin-top:10px;min-height:44px;padding:10px 16px;touch-action:manipulation}
+#bodyPreviewNote{font-size:12.5px;opacity:.85;line-height:1.5;margin:6px 0 2px}
+#bodyFocusRow{display:flex;gap:7px;margin:6px 0 2px}
+#bodyFocusRow button{min-height:40px;padding:8px 14px;touch-action:manipulation}
+body.body-editing.menu-open #menuPanel{max-height:min(40dvh,400px);background:rgba(20,14,24,.8)}
+body.body-editing #dialogue,body.body-editing #bubble,body.body-editing #hint,body.body-editing #zoomPad,body.body-editing #interactBtn{opacity:0;pointer-events:none}
+#joyBase{position:fixed;width:124px;height:124px;border-radius:50%;border:2px solid rgba(220,190,120,.55);background:rgba(20,14,30,.35);backdrop-filter:blur(3px);z-index:26;pointer-events:none;display:none;transform:translate(-50%,-50%)}
+#joyKnob{position:absolute;left:50%;top:50%;width:54px;height:54px;border-radius:50%;background:rgba(243,234,216,.9);border:2px solid rgba(180,140,70,.8);box-shadow:0 4px 14px rgba(0,0,0,.4);transform:translate(-50%,-50%)}
+#interactBtn{position:fixed;right:16px;bottom:calc(118px + env(safe-area-inset-bottom));z-index:28;width:82px;height:82px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:rgba(58,42,82,.55);border:2px solid rgba(220,190,120,.35);color:#f3ead8;opacity:.45;touch-action:manipulation;transition:opacity .2s ease,background .2s ease,box-shadow .2s ease,transform .12s ease}
+#interactBtn .ib-main{font-size:17px;font-weight:700;line-height:1.1}
+#interactBtn .ib-sub{font-size:11px;line-height:1.15;max-width:70px;text-align:center;opacity:.9}
+#interactBtn.ready{opacity:1;background:rgba(123,75,183,.92);border-color:rgba(255,220,150,.95);box-shadow:0 0 0 4px rgba(242,201,76,.25),0 8px 22px rgba(0,0,0,.4)}
+#interactBtn.ready:active{transform:scale(.94)}
+body.menu-open #interactBtn{opacity:0;pointer-events:none}
 #zoomPad{position:fixed;left:10px;bottom:calc(118px + env(safe-area-inset-bottom));z-index:28;display:flex;flex-direction:column;gap:6px;pointer-events:auto}
 #zoomPad button{width:44px;height:44px;padding:0;font-size:22px;font-weight:700;background:rgba(28,18,14,.86)}
-body.wardrobe-open #menuDock,body.wardrobe-open #hint,body.wardrobe-open #hudTop,body.wardrobe-open #dialogue,body.wardrobe-open #bubble{opacity:0;pointer-events:none}
-body.wardrobe-open #zoomPad{left:8px;bottom:calc(12px + env(safe-area-inset-bottom))}
-#wardrobeDock{position:fixed;inset:0;z-index:40;display:none;pointer-events:none}
-body.wardrobe-open #wardrobeDock{display:block}
-#wardrobePanel{pointer-events:auto;position:absolute;top:0;right:0;bottom:0;width:min(48vw,520px);background:rgba(20,14,24,.9);border-left:1px solid rgba(220,190,120,.35);backdrop-filter:blur(10px);display:flex;flex-direction:column;padding:12px 10px calc(12px + env(safe-area-inset-bottom));overflow:hidden}
-#wardrobeHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-#wardrobeHead b{color:#e8c87e}
-#wardrobeTabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}
-#wardrobeTabs button{flex:0 0 auto;min-height:40px;padding:8px 12px}
-#wardrobeItems{flex:1;overflow:auto;display:flex;flex-wrap:wrap;align-content:flex-start;gap:7px;padding:8px 0}
-#wardrobeItems button{min-height:44px;padding:10px 12px}
-#wardrobeActions{display:flex;flex-wrap:wrap;gap:7px;padding-top:8px}
-#wardrobeActions button{min-height:44px}
-#wardrobeLoad{display:none;font-size:13px;opacity:.85;margin-top:6px}
-#wardrobeLoad.show{display:block}
-#drawerTabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 2px;-webkit-overflow-scrolling:touch}
-#drawerTabs button{flex:0 0 auto;min-height:40px;padding:8px 12px}
-#drawerItems{justify-content:flex-start;max-height:28dvh;overflow:auto}
-#drawerItems button{min-height:44px}
-@media (max-width:640px){
-  #wardrobePanel{width:52vw;padding:10px 8px calc(10px + env(safe-area-inset-bottom))}
-  #wardrobeItems button,#wardrobeTabs button,#wardrobeActions button{font-size:13px;padding:8px 10px}
-}
 h2{font-size:14px;opacity:.85;margin:12px 0 4px}
 #chatlog{display:flex;flex-direction:column;gap:8px;margin-top:8px;max-height:160px;overflow:auto}
 .msg{padding:9px 12px;border-radius:14px;max-width:85%;line-height:1.5}
@@ -92,63 +100,62 @@ h2{font-size:14px;opacity:.85;margin:12px 0 4px}
   <div class="card"><div id="weather">天氣載入中…</div>
   <div style="margin-top:6px"><button id="w-tp" class="on">台北</button> <button id="w-kh">高雄</button></div></div>
  </div>
- <div id="loading">Vivid 載入中…</div><div id="bubble"></div><div id="tip"></div><div id="hint">點角色選動作 · 點地板走動 · 拖曳旋轉</div>
+ <div id="loading"><span id="loadLabel">Vivid 載入中…</span><span id="loadPct">4%</span><div id="loadBar"><div id="loadFill"></div></div></div><div id="bubble"></div><div id="tip"></div><div id="hint">左下角按住滑動移動 · 靠近家具按右下互動鍵 · 點角色選動作 · 點橘子/芝麻可以摸牠們 · 其他區域拖曳旋轉</div>
  <div id="dialogue"><b>Vivid</b><div id="line">嗨！我是 Vivid，今天也要閃閃發亮喔！</div></div>
 </div></div>
 <div id="menuDock">
  <div id="menuPanel">
   <h2>動作（點了馬上播）</h2><div class="row" id="motions"></div>
-  <h2>換裝</h2><div class="row" style="justify-content:flex-start"><button id="outfitBtn">選擇服裝</button><button id="wardrobeOpen" type="button">衣櫃</button></div>
+  <h2>換裝</h2><div class="row" style="justify-content:flex-start"><button id="outfitBtn">選擇服裝</button></div>
   <div id="outfits"><div class="row" id="outfitRow"></div><div id="outfitLoad">服裝載入中…</div></div>
-  <h2>單品混搭</h2>
-  <div id="drawerMix">
-   <div id="drawerTabs"></div>
-   <div class="row" id="drawerItems"></div>
-   <div class="row"><button type="button" id="mixOpen">打開衣櫃混搭</button><button type="button" id="drawerRandom">隨機穿搭</button><button type="button" id="drawerClear">清除單品</button></div>
-  </div>
+  <h2>身材編輯</h2><div class="row" style="justify-content:flex-start"><button id="bodyEditorBtn" type="button" aria-expanded="false" aria-controls="bodyEditor">身材編輯</button></div>
+  <div id="bodyEditor"></div>
   <h2>畫質</h2><div class="row" id="qualityRow"><button data-q="auto" class="on">自動</button><button data-q="high">高</button><button data-q="low">省電</button></div>
   <h2>聊天（靜態版）</h2>
   <div id="chatlog"></div>
   <form id="chatform"><input id="chatinput" placeholder="跟 Vivid 說話…" autocomplete="off"><button>送出</button></form>
-  <p class="note">VRM 3D 模型：129 根骨骼即時動作（含手指）、表情與視線跟隨。她可以在寬敞的房間裡走動，碰到家具會繞開。滑過家具會出現提示，點下去就能坐下、開關燈、摸貓或玩其他角落。可隨時換上原本服裝、七套來自 pixiv 官方 CC0 VRoid 樣本的真實服裝，以及五套夏日泳裝。移動手指或滑鼠，她會看著你；點她會跳出半透明動作列。聊天為本機罐頭回覆（存在你的瀏覽器），沒有 AI 後端。<br>
+  <p class="note">VRM 3D 模型：129 根骨骼即時動作（含手指）、表情與視線跟隨。她可以在寬敞的房間裡走動，碰到家具會繞開。走到家具旁邊，右下角互動鍵亮起時按下去，就能坐下、開關燈、摸貓或玩其他角落。可隨時換上原本服裝、七套來自 pixiv 官方 CC0 VRoid 樣本的真實服裝、特警制服、聖誕洋裝、羊年針織裝，以及五套夏日泳裝。移動手指或滑鼠，她會看著你；點她會跳出半透明動作列。聊天為本機罐頭回覆（存在你的瀏覽器），沒有 AI 後端。<br>
   其他版本：<a href="hiyori.html">日和版</a>・<a href="serie.html">賽莉耶版</a>・<a href="video.html">影片版</a>・<a href="3d.html">3D版</a>・<a href="miara.html">Miara版</a><br>
   模型來源：BOOTH「【VRoid製オリジナル3Dモデル】-Vivid-」作者 日常文化.Online／旻，依作者授權使用（可商用・可修改，禁止再散布）。<br>
   換裝素材：pixiv 官方 CC0 VRoid 樣本（Sendagaya Shibu / Shino、Darkness Shibu、Victoria Rubin、Vita、Vivi、HairSample Female），僅擷取身體與服裝網格。夏日泳裝以 pixiv 官方 CC0 VRoid Base Female 身體網格為底，保留 Vivid 的頭、表情與頭髮。</p>
  </div>
  <button id="menuToggle" type="button" aria-expanded="false" aria-controls="menuPanel">選單 ▲</button>
 </div>
+<div id="joyBase"><div id="joyKnob"></div></div>
+<button id="interactBtn" type="button" aria-label="互動"><span class="ib-main">互動</span><span class="ib-sub" id="interactLabel">靠近家具</span></button>
 <div id="zoomPad"><button type="button" id="zoomIn" aria-label="放大">+</button><button type="button" id="zoomOut" aria-label="縮小">−</button></div>
-<div id="wardrobeDock">
- <aside id="wardrobePanel">
-  <div id="wardrobeHead"><b>衣櫃</b><button type="button" id="wardrobeClose">完成 / 關閉</button></div>
-  <div id="wardrobeTabs"></div>
-  <div id="wardrobeItems"></div>
-  <div id="wardrobeActions">
-   <button type="button" id="wardrobeRandom">隨機穿搭</button>
-   <button type="button" id="wardrobeClear">清除單品</button>
-  </div>
-  <div id="wardrobeLoad">單品載入中…</div>
- </aside>
-</div>
 </main>
-<script src="vivid-model-1.js"></script>
-<script src="vivid-model-2.js"></script>
-<script src="vivid-model-3.js"></script>
+<script>
+window.__loadStep=function(pct,label){
+  var fill=document.getElementById('loadFill'),pctEl=document.getElementById('loadPct'),labelEl=document.getElementById('loadLabel');
+  if(fill)fill.style.width=pct+'%';
+  if(pctEl)pctEl.textContent=pct+'%';
+  if(label&&labelEl)labelEl.textContent=label;
+};
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
+  window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+}
+</script>
+<script src="vivid-model-1.js" onload="__loadStep(22,'模型載入中（1/3）…')"></script>
+<script src="vivid-model-2.js" onload="__loadStep(42,'模型載入中（2/3）…')"></script>
+<script src="vivid-model-3.js" onload="__loadStep(62,'模型載入完成，準備房間…')"></script>
+<script src="locomotion-data.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import { buildCozyRoom, resolveCollision, pointBlocked, randomFreePoint, nearestFreePoint } from './cozy-room.js';
 import { OUTFITS, createOutfitSystem } from './outfits.js';
-import { createModularWardrobe, WARDROBE_CATEGORIES, MODULAR_ITEMS } from './modular-wardrobe.js';
 import { INTERACT_POSES, poseFromSpec } from './room-interact.js';
 import { createActionBar, hitTestCharacter, hitTestCharacterBounds } from './action-bar.js';
+import { initCats } from './cats.js';
 import {
   resolveQuality, configureRenderer, applyEnvironment, enhanceCharacterMaterials,
   createCharacterLights, updateCharacterLights, makeContactShadow, applyShadowQuality,
   bindQualityUI
 } from './room-graphics.js';
 
+window.__loadStep&&window.__loadStep(72,'房間準備中…');
 const stage=document.getElementById('stage'),bubble=document.getElementById('bubble'),
 lineEl=document.getElementById('line'),loading=document.getElementById('loading');
 let bubbleTimer=0;
@@ -160,8 +167,65 @@ function say(text){
   bubbleTimer=setTimeout(()=>bubble.classList.remove('show'),2600);
 }
 const LINES=['哇，你在看我嗎？心跳加速了啦！','今天也要閃閃發亮，一起加油！','嘿嘿，被你發現我在偷看你了。','休息一下吧，我陪你聊聊天。','我的新動作帥不帥？再來一次！','頭髮有沒有翹起來？幫我看看～','累了就靠過來，我在這裡喔。','你今天也辛苦了，摸摸頭！'];
+const ctxState={weatherKind:null,weatherCity:'台北',tempC:null};
+const TIME_LINES={
+  morning:['早安早安！新的一天也要閃閃發亮！','早上好～你吃早餐了嗎？要吃飽才有力氣喔！','晨光照進房間了，今天感覺會是好日子！','早安！先伸個懶腰，再開始今天吧！'],
+  noon:['午安～肚子餓了嗎？我也想吃點心了。','中午的陽光好亮，記得喝水喔！','午休時間到，陪我休息一下下吧。','吃飽了嗎？下午也要元氣滿滿喔！'],
+  afternoon:['下午好～要不要來杯熱茶提提神？','這個時間最適合放空一下了，我陪你。','下午的房間暖暖的，好想窩在沙發上。','快傍晚了，今天的你也很努力喔！'],
+  evening:['傍晚的夕陽最漂亮了，一起看窗外吧。','晚上好～今天辛苦了，回家路上小心喔。','天色暗下來了，房間的燈暖暖的剛剛好。','晚餐吃什麼好呢？我先幫你想菜單！'],
+  night:['夜深了還不睡嗎？我陪你，但不要太晚喔。','深夜的房間好安靜，適合說悄悄話。','這個時間還醒著，明天會不會爬不起來呀？','晚安前再聊一下下就好，說好喔。']
+};
+const WEATHER_LINES={
+  sunny:['外面是晴天耶！陽光閃閃的，跟我一樣！','天氣這麼好，不出門走走太可惜了！','晴天的房間特別亮，心情也跟著亮起來！','記得防曬喔，太陽公公今天很認真上班。'],
+  cloudy:['今天陰陰的，窩在房間裡最舒服了。','雲朵把太陽藏起來了，沒關係，我來發光！','陰天適合喝熱茶看書，你覺得呢？','天氣涼涼的，記得多穿一件喔。'],
+  rain:['外面下雨了，記得帶傘，不要淋濕喔！','雨聲滴滴答答的，房間裡反而更溫暖了。','下雨天就陪我在家裡玩吧，哪裡都不去！','路上濕滑，慢慢走，安全第一喔。'],
+  snow:['哇，下雪了嗎？好想堆一個小雪人！','外面好冷，快進來房間暖暖手。','雪花飄飄的，像星星掉下來一樣！','記得穿暖一點，圍巾手套都戴好喔。']
+};
+const CAT_LINES=['橘子又跑去曬太陽了，等等要幫牠梳毛。','芝麻剛剛蹭我的腳，呼嚕呼嚕的好可愛。','橘子和芝麻今天都很乖，沒有打翻東西喔。','你看，芝麻在沙發上睡著了，小聲一點。'];
+const lastPick={};
+function pickLine(pool,key){
+  if(!pool||!pool.length)return null;
+  let i=Math.floor(Math.random()*pool.length);
+  if(pool.length>1&&lastPick[key]===i)i=(i+1)%pool.length;
+  lastPick[key]=i;
+  return pool[i];
+}
+function timePhase(){
+  const h=typeof taipeiHour==='function'?taipeiHour():new Date().getHours();
+  if(h>=5&&h<11)return 'morning';
+  if(h>=11&&h<14)return 'noon';
+  if(h>=14&&h<17.5)return 'afternoon';
+  if(h>=17.5&&h<22)return 'evening';
+  return 'night';
+}
+function outfitLines(){
+  const id=(typeof outfitSys!=='undefined'&&outfitSys&&outfitSys.current)||localStorage.getItem('vivid-outfit')||'default';
+  const spec=OUTFITS.find(o=>o.id===id);
+  const name=spec?spec.name:'原本服裝';
+  const byId={
+    'default':['還是原本這套最像我，對不對？','原本的衣服穿起來最自在啦！','這套是我的招牌造型，閃閃發亮！'],
+    'darkness-shibu':['暗黑哥德洋裝的我，有沒有一點神秘感？','今天走暗黑路線，但笑容還是甜的喔。','哥德風配我的頭髮，意外地合拍呢！'],
+    'police':['特警制服上身，壞人看到都要繞路走！','戰術背心穿起來好帥，今天巡邏這個房間。','報告！Vivid 警員就位，有什麼需要幫忙的嗎？'],
+    'santa':['聖誕帽戴好了，我是今晚的聖誕老人！','紅白洋裝配雪花，節日感拉滿了！','乖孩子才有禮物，你今年表現如何呀？'],
+    'sheep':['羊耳朵抖一抖，明年羊年也要順順利利！','白色針織毛茸茸的，抱起來一定很暖。','咩——新年快樂，羊年行大運！'],
+    'vivi':['抹茶女僕裝穿好了，主人要來杯茶嗎？','女僕模式啟動！今天也要好好服務你。','這套的抹茶色好可愛，我自己都想拍照了。'],
+    'vita':['霓虹機能戰衣上線，戰鬥力感覺提升了！','這套超帥的，像要去拯救世界一樣！','機能風的我，是不是很不一樣？']
+  };
+  if(byId[id])return byId[id];
+  return ['今天穿的是'+name+'，好看嗎？轉一圈給你看！',name+'這套我很喜歡，你覺得呢？','換上'+name+'之後，心情都變好了！'];
+}
+function contextLine(){
+  const pools=[];
+  pools.push(['time',TIME_LINES[timePhase()]]);
+  if(ctxState.weatherKind&&WEATHER_LINES[ctxState.weatherKind])pools.push(['weather',WEATHER_LINES[ctxState.weatherKind]]);
+  pools.push(['outfit',outfitLines()]);
+  pools.push(['cat',CAT_LINES]);
+  pools.push(['base',LINES]);
+  const pick=pools[Math.floor(Math.random()*pools.length)];
+  return pickLine(pick[1],pick[0]);
+}
 let li=0;
-function nextLine(){say(LINES[li%LINES.length]);li++}
+function nextLine(){say(contextLine());li++}
 document.getElementById('dialogue').onclick=nextLine;
 
 let qualityMode='auto';
@@ -200,6 +264,57 @@ function applyQuality(mode){
 }
 qualityMode=bindQualityUI(applyQuality);
 applyQuality(qualityMode);
+
+// Room light follows Taipei local time. Keyframes are interpolated so the
+// change is gradual; night keeps warm indoor light so Vivid stays visible.
+const DAY_KEYS=[
+ {h:0,   sun:0.06,win:0.22,hemi:0.62,patch:0,   shaft:0,   lampBoost:1.25,sunColor:0x8aa0c8,hemiSky:0x5a6a96,hemiGround:0x2c2118,winColor:0x7a86b8,bg:0x14101e,skyTint:0x39466e},
+ {h:5,   sun:0.06,win:0.22,hemi:0.62,patch:0,   shaft:0,   lampBoost:1.25,sunColor:0x8aa0c8,hemiSky:0x5a6a96,hemiGround:0x2c2118,winColor:0x7a86b8,bg:0x14101e,skyTint:0x39466e},
+ {h:6.5, sun:0.45,win:0.7, hemi:0.85,patch:0.35,shaft:0.35,lampBoost:1.1, sunColor:0xffc9a0,hemiSky:0xf2d8c0,hemiGround:0x4a3828,winColor:0xffb98a,bg:0x2c1e1c,skyTint:0xc8a0a8},
+ {h:8,   sun:0.95,win:1.05,hemi:1.08,patch:0.85,shaft:0.8, lampBoost:0.9, sunColor:0xffe3c0,hemiSky:0xfff0dc,hemiGround:0x5a4632,winColor:0xffd9a8,bg:0x33241a,skyTint:0xffe8cc},
+ {h:12,  sun:1.12,win:1.15,hemi:1.15,patch:1,   shaft:1,   lampBoost:0.85,sunColor:0xfff2dc,hemiSky:0xfff6e8,hemiGround:0x604c36,winColor:0xffe4b8,bg:0x38281c,skyTint:0xfff2dc},
+ {h:16,  sun:0.95,win:1.05,hemi:1.05,patch:0.9, shaft:0.85,lampBoost:0.95,sunColor:0xffdfae,hemiSky:0xffe9cc,hemiGround:0x584430,winColor:0xffcf96,bg:0x33241a,skyTint:0xffdfae},
+ {h:17.5,sun:0.78,win:0.95,hemi:0.95,patch:0.95,shaft:0.9, lampBoost:1.05,sunColor:0xffb478,hemiSky:0xffd9b0,hemiGround:0x4e3826,winColor:0xff9a55,bg:0x2a1a14,skyTint:0xffffff},
+ {h:19,  sun:0.22,win:0.45,hemi:0.75,patch:0.15,shaft:0.12,lampBoost:1.2, sunColor:0xd88a72,hemiSky:0x9a7a8e,hemiGround:0x38281e,winColor:0xc87a72,bg:0x1c141e,skyTint:0x7a6486},
+ {h:21,  sun:0.06,win:0.22,hemi:0.62,patch:0,   shaft:0,   lampBoost:1.25,sunColor:0x8aa0c8,hemiSky:0x5a6a96,hemiGround:0x2c2118,winColor:0x7a86b8,bg:0x14101e,skyTint:0x39466e},
+ {h:24,  sun:0.06,win:0.22,hemi:0.62,patch:0,   shaft:0,   lampBoost:1.25,sunColor:0x8aa0c8,hemiSky:0x5a6a96,hemiGround:0x2c2118,winColor:0x7a86b8,bg:0x14101e,skyTint:0x39466e}
+];
+function taipeiHour(){
+  try{
+    const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date());
+    const h=+parts.find(x=>x.type==='hour').value%24;
+    const m=+parts.find(x=>x.type==='minute').value;
+    return h+m/60;
+  }catch(e){const d=new Date();return d.getHours()+d.getMinutes()/60}
+}
+function mixHex(a,b,t){
+  const ca=new THREE.Color(a),cb=new THREE.Color(b);
+  return ca.lerp(cb,t).getHex();
+}
+function daylightAt(hour){
+  let a=DAY_KEYS[0],b=DAY_KEYS[DAY_KEYS.length-1];
+  for(let i=0;i<DAY_KEYS.length-1;i++){
+    if(hour>=DAY_KEYS[i].h&&hour<=DAY_KEYS[i+1].h){a=DAY_KEYS[i];b=DAY_KEYS[i+1];break}
+  }
+  const t=(hour-a.h)/Math.max(0.001,(b.h-a.h));
+  const out={};
+  for(const k of ['sun','win','hemi','patch','shaft','lampBoost'])out[k]=a[k]+(b[k]-a[k])*t;
+  for(const k of ['sunColor','hemiSky','hemiGround','winColor','bg','skyTint'])out[k]=mixHex(a[k],b[k],t);
+  return out;
+}
+let daylightHourOverride=null;
+function refreshDaylight(){
+  const hour=daylightHourOverride!=null?daylightHourOverride:taipeiHour();
+  room.setDaylightTarget(daylightAt(hour));
+  const night=hour>=19.5||hour<5.5;
+  charLights.key.intensity=night?0.95:0.82;
+  charLights.face.intensity=night?0.72:0.55;
+  charLights.rim.intensity=night?0.6:0.48;
+}
+window.__setDaylightHour=(h)=>{daylightHourOverride=h;refreshDaylight()};
+refreshDaylight();
+setInterval(refreshDaylight,60000);
+
 const RADIUS=0.24;
 
 const SPREAD_OFF={Index:-1,Middle:-0.15,Ring:0.55,Little:1};
@@ -249,26 +364,26 @@ const BASE={
   ...handBones('left','relaxed'),...handBones('right','relaxed')
 };
 const LIMITS={
-  hips:{x:[-0.25,0.2],y:[-0.4,0.4],z:[-0.18,0.18]},
-  spine:{x:[-0.48,0.32],y:[-0.28,0.28],z:[-0.22,0.22]},
+  hips:{x:[-0.42,0.2],y:[-0.4,0.4],z:[-0.3,0.3]},
+  spine:{x:[-0.48,0.32],y:[-0.3,0.3],z:[-0.3,0.3]},
   chest:{x:[-0.4,0.28],y:[-0.3,0.3],z:[-0.22,0.22]},
   upperChest:{x:[-0.28,0.22],y:[-0.26,0.26],z:[-0.18,0.18]},
   neck:{x:[-0.45,0.4],y:[-0.7,0.7],z:[-0.4,0.4]},
   head:{x:[-0.62,0.5],y:[-0.95,0.95],z:[-0.5,0.5]},
-  leftShoulder:{x:[-0.2,0.25],y:[-0.35,0.35],z:[-0.15,0.35]},
-  rightShoulder:{x:[-0.2,0.25],y:[-0.35,0.35],z:[-0.35,0.15]},
-  leftUpperArm:{x:[-0.9,0.85],y:[-1.2,1.2],z:[-1.55,1.45]},
-  rightUpperArm:{x:[-0.9,0.85],y:[-1.2,1.2],z:[-1.45,1.55]},
-  leftLowerArm:{x:[-0.4,0.4],y:[-2.45,0.08],z:[-0.7,0.7]},
-  rightLowerArm:{x:[-0.4,0.4],y:[-0.08,2.45],z:[-0.7,0.7]},
-  leftHand:{x:[-0.7,0.7],y:[-0.45,0.45],z:[-0.7,0.7]},
-  rightHand:{x:[-0.7,0.7],y:[-0.45,0.45],z:[-0.7,0.7]},
+  leftShoulder:{x:[-0.2,0.25],y:[-0.5,0.35],z:[-0.15,0.5]},
+  rightShoulder:{x:[-0.2,0.25],y:[-0.35,0.6],z:[-0.5,0.15]},
+  leftUpperArm:{x:[-1.25,1.25],y:[-1.2,1.2],z:[-1.55,1.45]},
+  rightUpperArm:{x:[-1.25,1.25],y:[-1.2,1.2],z:[-1.45,1.55]},
+  leftLowerArm:{x:[-1.6,1.6],y:[-2.45,0.08],z:[-1.6,1.6]},
+  rightLowerArm:{x:[-1.6,1.6],y:[-0.08,2.45],z:[-1.6,1.6]},
+  leftHand:{x:[-1.1,1.1],y:[-0.6,0.6],z:[-0.7,0.7]},
+  rightHand:{x:[-1.1,1.1],y:[-0.6,0.6],z:[-0.7,0.7]},
   leftUpperLeg:{x:[-0.7,1.58],y:[-0.45,0.45],z:[-0.35,0.45]},
   rightUpperLeg:{x:[-0.7,1.58],y:[-0.45,0.45],z:[-0.45,0.35]},
-  leftLowerLeg:{x:[-2.25,0.06],y:[-0.12,0.12],z:[-0.12,0.12]},
-  rightLowerLeg:{x:[-2.25,0.06],y:[-0.12,0.12],z:[-0.12,0.12]},
-  leftFoot:{x:[-0.55,0.7],y:[-0.35,0.35],z:[-0.3,0.3]},
-  rightFoot:{x:[-0.55,0.7],y:[-0.35,0.35],z:[-0.3,0.3]}
+  leftLowerLeg:{x:[-2.25,0.06],y:[-0.2,0.2],z:[-0.2,0.2]},
+  rightLowerLeg:{x:[-2.25,0.06],y:[-0.2,0.2],z:[-0.2,0.2]},
+  leftFoot:{x:[-0.8,0.75],y:[-0.35,0.35],z:[-0.45,0.45]},
+  rightFoot:{x:[-0.8,0.75],y:[-0.35,0.35],z:[-0.45,0.45]}
 };
 function clampRot(name,rot){
   const lim=LIMITS[name];
@@ -317,7 +432,7 @@ const MOTIONS=[
    K(0,P()),K(0.3,P({rightUpperArm:[0.28,0.55,-0.42],rightLowerArm:[0,2.15,0.28],head:[0.12,0,-0.08],neck:[0.05,0,0]},{oh:0.95,blink:0.75},0,{right:'cover'})),
    K(0.58,P({rightUpperArm:[0.28,0.55,-0.42],rightLowerArm:[0,2.22,0.28],head:[0.16,0,-0.1],neck:[0.07,0,0]},{oh:1,blink:0.9},0,{right:'cover'})),
    K(0.82,P({head:[0.05,0,0]},{relaxed:0.5,blink:0.4})),K(1,P())]},
- {label:'開心跳',line:'耶！太開心啦！',dur:2.2,keys:[
+ {label:'開心跳',line:'耶！太開心啦！',dur:2.2,fullBody:true,keys:[
    K(0,P()),
    K(0.16,P({leftUpperLeg:[0.52,0,0.04],rightUpperLeg:[0.52,0,-0.04],leftLowerLeg:[-1.02,0,0],rightLowerLeg:[-1.02,0,0],leftFoot:[0.42,0,0],rightFoot:[0.42,0,0],chest:[-0.18,0,0],leftUpperArm:[0.25,0,0.95],rightUpperArm:[0.25,0,-0.95],leftLowerArm:[0,-0.35,0],rightLowerArm:[0,0.35,0]},{happy:0.7},-0.05,{left:'looseFist',right:'looseFist'})),
    K(0.32,P({leftUpperArm:[0.1,0,0.55],rightUpperArm:[0.1,0,-0.55],leftLowerArm:[0,-0.25,0],rightLowerArm:[0,0.25,0],leftUpperLeg:[-0.08,0,0],rightUpperLeg:[-0.08,0,0],leftFoot:[-0.12,0,0],rightFoot:[-0.12,0,0]},{happy:0.9},0.04,{left:'open',right:'open'})),
@@ -329,7 +444,7 @@ const MOTIONS=[
    K(0,P()),K(0.3,P({head:[-0.08,0,0.36],neck:[0,0,0.14],leftUpperArm:[0.32,-0.28,0.48],leftLowerArm:[0,-1.95,-0.22],rightUpperArm:[0.32,0.28,-0.48],rightLowerArm:[0,1.95,0.22]},{happy:0.85},0,{left:'soft',right:'soft'})),
    K(0.62,P({head:[-0.1,0,-0.32],neck:[0,0,-0.12],leftUpperArm:[0.32,-0.28,0.48],leftLowerArm:[0,-1.95,-0.22],rightUpperArm:[0.32,0.28,-0.48],rightLowerArm:[0,1.95,0.22]},{happy:0.85},0,{left:'soft',right:'soft'})),
    K(0.85,P({head:[0,0,0.12]},{happy:0.5})),K(1,P())]},
- {label:'鞠躬',line:'請多多指教！',dur:2.8,keys:[
+ {label:'鞠躬',line:'請多多指教！',dur:2.8,fullBody:true,keys:[
    K(0,P()),K(0.32,P({spine:[-0.32,0,0],chest:[-0.22,0,0],head:[-0.16,0,0],leftUpperArm:[0.28,-0.04,1.12],rightUpperArm:[0.28,0.04,-1.12],leftLowerArm:[0,-0.28,0],rightLowerArm:[0,0.28,0]},{relaxed:0.6},0,{left:'flat',right:'flat'})),
    K(0.58,P({spine:[-0.36,0,0],chest:[-0.24,0,0],head:[-0.18,0,0],leftUpperArm:[0.28,-0.04,1.12],rightUpperArm:[0.28,0.04,-1.12],leftLowerArm:[0,-0.28,0],rightLowerArm:[0,0.28,0]},{relaxed:0.7},0,{left:'flat',right:'flat'})),
    K(0.85,P({spine:[-0.08,0,0],head:[-0.05,0,0]},{happy:0.5})),K(1,P())]},
@@ -399,14 +514,18 @@ const MOTIONS=[
 ];
 
 const EXPR_NAMES=['happy','angry','sad','relaxed','Surprised','aa','ih','ou','ee','oh','blink','blinkLeft','blinkRight'];
-let vrm=null,bones={},hipsBaseY=0,current=null,currentStart=0,idleTimer=0,blinkAt=2+Math.random()*3;
-let restFootY=null,blendFrom=null,blendLeft=0,lastApplied=P(),walkBlend=0;
+let vrm=null,bones={},hipsBaseY=0,hipsBaseX=0,current=null,currentStart=0,idleTimer=0,blinkAt=2+Math.random()*3;
+let restFootY=null,bodyRestFootBase=null,blendFrom=null,blendLeft=0,lastApplied=P(),walkBlend=0;
 const clock=new THREE.Clock();
-const loco={x:0.18,z:0.42,yaw:0.15,tx:0.18,tz:0.42,speed:0,phase:0,walking:false,wanderAt:8,arriveMotion:null,arriveLine:null,faceX:null,faceZ:null,faceCamera:false,turning:false};
+const loco={x:0.18,z:0.42,yaw:0.15,tx:0.18,tz:0.42,speed:0,phase:0,walking:false,wanderAt:8,arriveMotion:null,arriveLine:null,faceX:null,faceZ:null,faceCamera:false,turning:false,resume:null};
 const act={phase:'free',item:null,t:0,pending:null,holdPose:null,ignore:null,fromX:0,fromZ:0,fromYaw:0};
 const tip=document.getElementById('tip');
 let hoverId=null;
-const cam={yaw:0.72,pitch:0.42,dist:6.4,drag:false,lx:0,ly:0,moved:0,snap:false};
+const cam={yaw:0.72,pitch:0.42,dist:6.4,drag:false,id:null,lx:0,ly:0,moved:0,snap:false};
+const joy={id:null,ox:0,oy:0,dx:0,dy:0,mag:0};
+// Body editor live preview: camera framing targets while the editor is open.
+const bodyPreview={active:false,focus:'body',dist:3.9,pitch:0.28,lookY:0.55,lookYTarget:0.55,saved:null};
+let nearestInteract=null;
 const CAM_MARGIN=0.42;
 const CAM_MIN_DIST=0.72;
 const CAM_MAX_DIST=11.2;
@@ -415,18 +534,7 @@ const CAM_MAX_PITCH=1.05;
 const CAM_MIN_FRAME=2.2;
 const CAM_LOOK_Y=1.05;
 const camHome={yaw:0.72,pitch:0.42,dist:6.4};
-let wardrobeOpen=false;
-let wardrobeCat='sets';
-let wardrobeSys=null;
 let lookY=CAM_LOOK_Y;
-const ZONE_FRAME={
-  full:{dist:2.7,pitch:0.28,lookY:1.05},
-  head:{dist:0.92,pitch:0.18,lookY:1.48},
-  torso:{dist:1.25,pitch:0.22,lookY:1.22},
-  hands:{dist:1.35,pitch:0.2,lookY:1.32},
-  hips:{dist:1.45,pitch:0.26,lookY:0.82},
-  feet:{dist:1.2,pitch:0.42,lookY:0.22}
-};
 const camTarget=new THREE.Vector3();
 const camDesired=new THREE.Vector3();
 const camDir=new THREE.Vector3();
@@ -438,6 +546,7 @@ scene.add(avatar);
 let outfitSys=null;
 const keysDown=new Set();
 const raycaster=new THREE.Raycaster();
+let cats=null;
 const pointer=new THREE.Vector2();
 const floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 const hitPoint=new THREE.Vector3();
@@ -446,9 +555,37 @@ const tmpV=new THREE.Vector3();
 function scheduleIdle(delay){clearTimeout(idleTimer);idleTimer=setTimeout(playIdle,delay)}
 function busyHeld(){return act.phase==='seated'||act.phase==='sitDown'||act.phase==='standUp'||act.phase==='acting'}
 function stopWalk(){loco.walking=false;loco.turning=false;loco.speed=0;loco.tx=loco.x;loco.tz=loco.z;loco.arriveMotion=null;loco.arriveLine=null;loco.faceX=null;loco.faceZ=null;loco.faceCamera=false}
+function isLocomoting(){return !!(loco.walking||loco.speed>0.04)}
+function motionIsFullBody(motion){return !!(motion&&motion.fullBody)}
+function isLowerBodyBone(name){
+  return name==='hips'||name.includes('UpperLeg')||name.includes('LowerLeg')||name.includes('Foot')||name.includes('Toes');
+}
+function rememberWalkResume(){
+  loco.resume={
+    walking:!!loco.walking||loco.speed>0.04,
+    tx:loco.tx,tz:loco.tz,
+    arriveMotion:loco.arriveMotion,arriveLine:loco.arriveLine,
+    faceX:loco.faceX,faceZ:loco.faceZ,faceCamera:loco.faceCamera
+  };
+}
+function resumeWalkIfNeeded(){
+  const r=loco.resume;
+  loco.resume=null;
+  if(!r||!r.walking)return;
+  const face=r.faceX!=null&&r.faceZ!=null?{x:r.faceX,z:r.faceZ}:null;
+  walkTo(r.tx,r.tz,r.arriveMotion,r.arriveLine,face);
+  if(!face)loco.faceCamera=!!r.faceCamera;
+}
+function cancelFullBodyForWalk(){
+  if(!current||!motionIsFullBody(current))return;
+  blendFrom=lastApplied;blendLeft=0.18;
+  current=null;
+  loco.resume=null;
+}
 function walkTo(x,z,arriveMotion,arriveLine,face){
+  cancelFullBodyForWalk();
   const p=nearestFreePoint(x,z,RADIUS,room.colliders,room.walkBounds,loco.x,loco.z,act.ignore);
-  loco.tx=p.x;loco.tz=p.z;loco.walking=true;loco.turning=false;
+  loco.tx=p.x;loco.tz=p.z;loco.walking=true;loco.turning=false;loco.manual=false;loco.manualSpeed=1.02;
   loco.arriveMotion=arriveMotion||null;loco.arriveLine=arriveLine||null;
   loco.faceX=face&&face.x!=null?face.x:null;
   loco.faceZ=face&&face.z!=null?face.z:null;
@@ -503,12 +640,21 @@ function interactPose(time){
   if(act.phase==='sitDown'||act.phase==='seated'){
     const spec=INTERACT_POSES[act.item.pose];
     const pose=poseFromSpec(spec,P);
+    if(act.phase==='seated'&&act.item.pose==='readSit'){
+      const flip=Math.max(0,Math.sin(time*0.9))*0.16;
+      pose.bones.rightLowerArm=[0,1.5-flip,-0.32];
+      pose.bones.head=[-0.3,Math.sin(time*0.35)*0.07,0.02];
+    }
+    if(act.phase==='seated'&&act.item.pose==='sofaLie'){
+      pose.bones.chest=[0.16+Math.sin(time*1.1)*0.02,0,0.04];
+      pose.expr.blink=0.3+Math.max(0,Math.sin(time*0.5))*0.45;
+    }
     if(act.phase==='seated'&&act.item.pose==='deskSit'){
       const tap=Math.sin(time*7)*0.04;
       pose.bones.leftLowerArm=[0,-1.22+tap,0.12];
       pose.bones.rightLowerArm=[0,1.22-tap,-0.12];
     }
-    if(act.phase==='seated'){
+    if(act.phase==='seated'&&act.item.pose!=='readSit'&&act.item.pose!=='sofaLie'){
       pose.bones.head=[(spec.bones.head&&spec.bones.head[0]||0)+Math.sin(time*0.7)*0.03, Math.sin(time*0.45)*0.05, 0];
     }
     return pose;
@@ -537,10 +683,22 @@ function turnToward(targetYaw,dt,rate){
 function playMotion(i,announce){
   if(!vrm){say('等我一下，還在載入喔！');return}
   if(requestStand({type:'motion',i,announce}))return;
-  stopWalk();
-  act.phase='free';act.item=null;act.holdPose=null;
+  const motion=MOTIONS[i];
+  const walkingNow=isLocomoting();
+  if(motionIsFullBody(motion)){
+    if(walkingNow)rememberWalkResume();
+    else loco.resume=null;
+    stopWalk();
+    act.phase='free';act.item=null;act.holdPose=null;
+  }else if(!walkingNow){
+    loco.resume=null;
+    stopWalk();
+    act.phase='free';act.item=null;act.holdPose=null;
+  }else if(act.phase!=='approach'){
+    act.phase='free';act.item=null;act.holdPose=null;
+  }
   blendFrom=lastApplied;blendLeft=0.2;
-  current=MOTIONS[i];currentStart=clock.elapsedTime;
+  current=motion;currentStart=clock.elapsedTime;
   if(announce)say(current.line);
   scheduleIdle(current.dur*1000+6000+Math.random()*9000);
 }
@@ -550,7 +708,7 @@ function playMotionByLabel(label,announce,line){
 }
 function playIdle(){
   if(!vrm){scheduleIdle(6000);return}
-  if(loco.walking||busyHeld()||act.phase==='approach'){scheduleIdle(2500);return}
+  if(bodyPreview.active||loco.walking||busyHeld()||act.phase==='approach'){scheduleIdle(2500);return}
   if(Math.random()<0.45){
     const p=randomFreePoint(RADIUS,room.colliders,room.walkBounds);
     walkTo(p.x,p.z);
@@ -589,51 +747,103 @@ function buildButtons(){
 buildButtons();
 const ease=t=>t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
 function lerpPose(a,b,t){
-  const out={bones:{},expr:{},hipsY:(a.hipsY||0)+((b.hipsY||0)-(a.hipsY||0))*t};
-  const names=new Set([...Object.keys(a.bones||{}),...Object.keys(b.bones||{})]);
+  const out={bones:{},expr:{},hipsY:(a.hipsY||0)+((b.hipsY||0)-(a.hipsY||0))*t,hipsX:(a.hipsX||0)+((b.hipsX||0)-(a.hipsX||0))*t};
+  const names=new Set([...Object.keys(a.bones||{}),...Object.keys(b.bones||{}),...Object.keys(a.quats||{}),...Object.keys(b.quats||{})]);
   names.forEach(n=>{
-    const va=a.bones[n]||BASE[n]||[0,0,0],vb=b.bones[n]||BASE[n]||[0,0,0];
+    const va=(a.bones&&a.bones[n])||BASE[n]||[0,0,0],vb=(b.bones&&b.bones[n])||BASE[n]||[0,0,0];
     out.bones[n]=[0,1,2].map(i=>va[i]+(vb[i]-va[i])*t);
+    if((a.quats&&a.quats[n])||(b.quats&&b.quats[n])){
+      const qa=new THREE.Quaternion(),qb=new THREE.Quaternion();
+      if(a.quats&&a.quats[n])qa.fromArray(a.quats[n]);else qa.setFromEuler(new THREE.Euler(va[0],va[1],va[2],'XYZ'));
+      if(b.quats&&b.quats[n])qb.fromArray(b.quats[n]);else qb.setFromEuler(new THREE.Euler(vb[0],vb[1],vb[2],'XYZ'));
+      if(qa.dot(qb)<0){qb.x*=-1;qb.y*=-1;qb.z*=-1;qb.w*=-1}
+      qa.slerp(qb,t);
+      if(!out.quats)out.quats={};
+      out.quats[n]=qa.toArray();
+      const e=new THREE.Euler().setFromQuaternion(qa,'XYZ');
+      out.bones[n]=[e.x,e.y,e.z];
+    }
   });
   const es=new Set([...Object.keys(a.expr||{}),...Object.keys(b.expr||{})]);
   es.forEach(n=>{out.expr[n]=(a.expr[n]||0)+((b.expr[n]||0)-(a.expr[n]||0))*t});
   return out;
 }
-function walkCyclePose(phase,amount){
-  const s=Math.sin(phase),c=Math.cos(phase);
-  const a=amount;
-  const swing=0.28*a;
-  const kneeL=Math.max(0,-s)*0.56*a+0.06*a;
-  const kneeR=Math.max(0,s)*0.56*a+0.06*a;
-  const arm=0.52*a;
-  const leftFwd=Math.max(0,-s), rightFwd=Math.max(0,s);
-  const leftBack=Math.max(0,s), rightBack=Math.max(0,-s);
-  const sleeves=!!(outfitSys&&outfitSys.wideSleeves);
-  const armDrop=sleeves?1.01:1.11;
-  const backClear=sleeves?0.035:0.055;
-  const hipBob=(Math.cos(phase*2)*0.5+0.5)*0.013*a-0.005*a;
-  return P({
-    hips:[0.02*a,s*0.09*a,-s*0.058*a],
-    spine:[0.014*a,-s*0.06*a,s*0.032*a],
-    chest:[0.022*a,-s*0.084*a,s*0.028*a],
-    upperChest:[0.012*a,-s*0.054*a,s*0.02*a],
-    neck:[0.008*a,s*0.028*a,-s*0.01*a],
-    head:[0.012*a+Math.abs(c)*0.01*a,s*0.022*a,-s*0.012*a],
-    leftShoulder:[0.018*a+leftFwd*0.03*a,-s*0.045*a,0.06+leftFwd*0.028*a],
-    rightShoulder:[0.018*a+rightFwd*0.03*a,s*0.045*a,-0.06-rightFwd*0.028*a],
-    leftUpperLeg:[s*swing,s*0.028*a,0.038+0.012*a],
-    rightUpperLeg:[-s*swing,s*0.028*a,-0.038-0.012*a],
-    leftLowerLeg:[-kneeL,0,0],
-    rightLowerLeg:[-kneeR,0,0],
-    leftFoot:[0.04+Math.max(0,-s)*0.12*a-Math.max(0,s)*0.06*a,0,0],
-    rightFoot:[0.04+Math.max(0,s)*0.12*a-Math.max(0,-s)*0.06*a,0,0],
-    leftUpperArm:[0.05-s*arm,-0.03*a-leftFwd*0.05*a,armDrop-leftBack*backClear+leftFwd*0.012],
-    rightUpperArm:[0.05+s*arm,0.03*a+rightFwd*0.05*a,-armDrop+rightBack*backClear-rightFwd*0.012],
-    leftLowerArm:[0.04*leftFwd*a,-0.36-0.1*a-leftFwd*0.28*a-leftBack*0.05*a,0.035*a],
-    rightLowerArm:[-0.04*rightFwd*a,0.36+0.1*a+rightFwd*0.28*a+rightBack*0.05*a,-0.035*a],
-    leftHand:[0.05*a+leftFwd*0.07*a-leftBack*0.03*a,0.02*a,0.07+leftFwd*0.03*a],
-    rightHand:[0.05*a+rightFwd*0.07*a-rightBack*0.03*a,-0.02*a,-0.07-rightFwd*0.03*a]
-  },{},hipBob,{left:'soft',right:'soft'});
+// Walk/run use real female gait clips (see locomotion-data.js); no procedural
+// feminising layer on top, it made the hips twist too much.
+const LOCO_BONES=['hips','spine','chest','upperChest','neck','head','leftShoulder','rightShoulder','leftUpperArm','rightUpperArm','leftLowerArm','rightLowerArm','leftHand','rightHand','leftUpperLeg','rightUpperLeg','leftLowerLeg','rightLowerLeg','leftFoot','rightFoot'];
+const _qA=new THREE.Quaternion(),_qB=new THREE.Quaternion(),_qC=new THREE.Quaternion(),_e=new THREE.Euler();
+function smoothstep(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
+function locoWeights(speed){
+  const toSlow=smoothstep(0.95,1.45,speed),toRun=smoothstep(1.7,2.15,speed);
+  return {walk:1-toSlow,slowrun:toSlow-toRun,run:toRun};
+}
+function sampleClipQuat(clip,bone,phase,out){
+  const frames=clip.bones[bone],n=frames.length;
+  const f=((phase%1)+1)%1*n,i0=Math.floor(f)%n,i1=(i0+1)%n,u=f-Math.floor(f);
+  _qB.fromArray(frames[i0]);_qC.fromArray(frames[i1]);
+  if(_qB.dot(_qC)<0){_qC.x*=-1;_qC.y*=-1;_qC.z*=-1;_qC.w*=-1}
+  out.copy(_qB).slerp(_qC,u);
+  return out;
+}
+function sampleClipHips(clip,phase){
+  const frames=clip.hips,n=frames.length;
+  const f=((phase%1)+1)%1*n,i0=Math.floor(f)%n,i1=(i0+1)%n,u=f-Math.floor(f);
+  return [frames[i0][0]+(frames[i1][0]-frames[i0][0])*u,frames[i0][1]+(frames[i1][1]-frames[i0][1])*u];
+}
+function eulerForBone(name,q){
+  _e.setFromQuaternion(q,'XYZ');
+  const wrap=v=>{while(v>Math.PI)v-=Math.PI*2;while(v<-Math.PI)v+=Math.PI*2;return v};
+  const cands=[[_e.x,_e.y,_e.z],[_e.x+Math.PI,Math.PI-_e.y,_e.z+Math.PI],[_e.x-Math.PI,Math.PI-_e.y,_e.z-Math.PI]]
+    .map(c=>c.map(wrap));
+  const lim=LIMITS[name];
+  let best=cands[0],bestScore=1e9;
+  for(const c of cands){
+    let score=Math.abs(c[0])+Math.abs(c[2]);
+    if(lim){
+      const ranges=[lim.x,lim.y,lim.z];
+      for(let i=0;i<3;i++)score+=Math.max(0,ranges[i][0]-c[i],c[i]-ranges[i][1])*10;
+    }
+    if(score<bestScore){bestScore=score;best=c}
+  }
+  return best;
+}
+function walkCyclePose(phase,speed){
+  const clips=window.LOCO_CLIPS;
+  if(!clips)return P();
+  const w=locoWeights(speed);
+  const bones={};
+  for(const bone of LOCO_BONES){
+    sampleClipQuat(clips.walk,bone,phase,_qA);
+    if(w.slowrun>0.001||w.run>0.001){
+      const denom=w.walk+w.slowrun;
+      if(denom>0.001&&w.slowrun>0.001){
+        sampleClipQuat(clips.slowrun,bone,phase,_qB);
+        if(_qA.dot(_qB)<0){_qB.x*=-1;_qB.y*=-1;_qB.z*=-1;_qB.w*=-1}
+        _qA.slerp(_qB,w.slowrun/denom);
+      }
+      if(w.run>0.001){
+        sampleClipQuat(clips.run,bone,phase,_qB);
+        if(_qA.dot(_qB)<0){_qB.x*=-1;_qB.y*=-1;_qB.z*=-1;_qB.w*=-1}
+        _qA.slerp(_qB,w.run);
+      }
+    }
+    bones[bone]=eulerForBone(bone,_qA);
+  }
+  const hw=sampleClipHips(clips.walk,phase),hs=sampleClipHips(clips.slowrun,phase),hr=sampleClipHips(clips.run,phase);
+  let hipsX=hw[0]*w.walk+hs[0]*w.slowrun+hr[0]*w.run;
+  let hipsY=hw[1]*w.walk+hs[1]*w.slowrun+hr[1]*w.run;
+  // The slowrun clip has almost no vertical bob; add a gentle one.
+  hipsY+=w.slowrun*(Math.cos(phase*Math.PI*4)*0.012-0.006);
+  const pose=P(bones,{},hipsY,{left:'soft',right:'soft'});
+  pose.hipsX=hipsX;
+  // Carry quaternions so blending never twists through Euler branch flips.
+  pose.quats={};
+  for(const bone of LOCO_BONES){
+    const e=clampRot(bone,bones[bone]);
+    const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(e[0],e[1],e[2],'XYZ'));
+    pose.quats[bone]=q.toArray();
+  }
+  return pose;
 }
 function applyPose(pose,time){
   const breathe=Math.sin(time*1.7)*0.016;
@@ -647,6 +857,10 @@ function applyPose(pose,time){
   }
   for(const [name,rot] of Object.entries(all)){
     const bone=bones[name];if(!bone)continue;
+    if(pose.quats&&pose.quats[name]&&name!=='chest'&&name!=='hips'&&name!=='head'&&!(outfitSys&&outfitSys.wideSleeves&&(name==='leftUpperArm'||name==='rightUpperArm'))){
+      bone.quaternion.fromArray(pose.quats[name]);
+      continue;
+    }
     let [x,y,z]=clampRot(name,rot);
     if(name==='chest')x+=breathe;
     if(name==='hips')z+=sway*0.5;
@@ -654,7 +868,7 @@ function applyPose(pose,time){
     if(name.endsWith('Proximal')&&!name.includes('Thumb'))z+=(name.startsWith('left')?1:-1)*Math.sin(time*1.7+name.length)*0.03;
     bone.rotation.set(x,y,z);
   }
-  if(bones.hips)bones.hips.position.y=hipsBaseY+(pose.hipsY||0)+Math.sin(time*1.7)*0.003;
+  if(bones.hips){bones.hips.position.y=hipsBaseY+(pose.hipsY||0)+Math.sin(time*1.7)*0.003;bones.hips.position.x=hipsBaseX+(pose.hipsX||0)}
   if(vrm&&vrm.expressionManager){
     EXPR_NAMES.forEach(n=>{
       let v=pose.expr[n]||0;
@@ -670,10 +884,40 @@ function groundCharacter(airborne){
   const lf=bones.leftFoot.getWorldPosition(tmpV).y;
   const rf=bones.rightFoot.getWorldPosition(tmpV).y;
   const minY=Math.min(lf,rf);
-  if(restFootY==null)restFootY=minY;
+  if(restFootY==null){restFootY=minY;bodyRestFootBase=minY/bodyState.height}
   if(!airborne&&bones.hips){
-    bones.hips.position.y+=restFootY-minY;
+    // Ease grounding out at run speed so the flight phase is not pulled to the floor.
+    const strength=1-smoothstep(1.55,2.0,loco.speed)*0.65;
+    bones.hips.position.y+=(restFootY-minY)*strength;
   }
+}
+function sampleMotionPose(time){
+  if(!current)return null;
+  const t=(time-currentStart)/current.dur;
+  if(t>=1){
+    current=null;
+    resumeWalkIfNeeded();
+    return null;
+  }
+  const keys=current.keys;
+  for(let i=0;i<keys.length-1;i++){
+    if(t>=keys[i].t&&t<=keys[i+1].t){
+      const span=keys[i+1].t-keys[i].t||1;
+      return lerpPose(keys[i].pose,keys[i+1].pose,ease((t-keys[i].t)/span));
+    }
+  }
+  return P();
+}
+function overlayActionOnWalk(walkPose,actionPose){
+  const out={bones:{...(walkPose.bones||{})},expr:{...(actionPose.expr||{})},hipsY:walkPose.hipsY||0,hipsX:walkPose.hipsX||0};
+  if(walkPose.quats)out.quats={...walkPose.quats};
+  for(const [name,rot] of Object.entries(actionPose.bones||{})){
+    if(isLowerBodyBone(name))continue;
+    out.bones[name]=rot;
+    if(out.quats)delete out.quats[name];
+  }
+  if(walkPose.bones&&walkPose.bones.hips)out.bones.hips=walkPose.bones.hips;
+  return out;
 }
 function currentPose(time,dt){
   const step=Math.min(1,(dt||0.016)*6.6);
@@ -682,26 +926,27 @@ function currentPose(time,dt){
     walkBlend+=(0-walkBlend)*step;
     return held;
   }
-  if(current){
-    walkBlend+=(0-walkBlend)*step;
-    const t=(time-currentStart)/current.dur;
-    if(t>=1){current=null;return P()}
-    const keys=current.keys;
-    for(let i=0;i<keys.length-1;i++){
-      if(t>=keys[i].t&&t<=keys[i+1].t){
-        const span=keys[i+1].t-keys[i].t||1;
-        return lerpPose(keys[i].pose,keys[i+1].pose,ease((t-keys[i].t)/span));
-      }
-    }
-    return P();
+  let actionPose=sampleMotionPose(time);
+  let wantWalk=loco.walking||loco.speed>0.04;
+  if(wantWalk&&current&&motionIsFullBody(current)){
+    cancelFullBodyForWalk();
+    actionPose=null;
+    wantWalk=loco.walking||loco.speed>0.04;
   }
-  const wantWalk=loco.walking||loco.speed>0.04;
+  if(actionPose&&current&&motionIsFullBody(current)&&!wantWalk){
+    walkBlend+=(0-walkBlend)*step;
+    return actionPose;
+  }
   walkBlend+=( (wantWalk?1:0) - walkBlend)*step;
   if(walkBlend>0.012){
-    const amount=clamp(Math.max(loco.speed/1.02,0.28*walkBlend),0.22,1);
-    const walkPose=walkCyclePose(loco.phase,amount);
-    if(walkBlend>=0.995)return walkPose;
-    return lerpPose(P(),walkPose,ease(walkBlend));
+    const walkPose=walkCyclePose(loco.phase,Math.max(loco.speed,0.35));
+    const layered=actionPose?overlayActionOnWalk(walkPose,actionPose):walkPose;
+    if(walkBlend>=0.995)return layered;
+    return lerpPose(actionPose||P(),layered,ease(walkBlend));
+  }
+  if(actionPose){
+    walkBlend+=(0-walkBlend)*step;
+    return actionPose;
   }
   return P();
 }
@@ -769,19 +1014,37 @@ function updateLocomotion(dt){
     avatar.rotation.y=loco.yaw;
     return;
   }
-  let wishX=0,wishZ=0;
+  if(bodyPreview.active){
+    // Preview holds her still facing the camera; joystick and keys are paused.
+    loco.walking=false;loco.speed=0;loco.manual=false;loco.turning=false;
+    loco.tx=loco.x;loco.tz=loco.z;
+    turnToward(Math.atan2(camera.position.x-loco.x,camera.position.z-loco.z),dt,3.4);
+    avatar.position.set(loco.x,0,loco.z);
+    avatar.rotation.y=loco.yaw;
+    lookTarget.position.copy(camera.position);
+    return;
+  }
+  let wishX=0,wishZ=0,wishMag=0,wishSpeed=0;
   if(keysDown.has('w')||keysDown.has('arrowup'))wishZ-=1;
   if(keysDown.has('s')||keysDown.has('arrowdown'))wishZ+=1;
   if(keysDown.has('a')||keysDown.has('arrowleft'))wishX-=1;
   if(keysDown.has('d')||keysDown.has('arrowright'))wishX+=1;
-  if(wishX||wishZ){
+  if(wishX||wishZ){wishMag=1;wishSpeed=1.05}
+  else if(joy.mag>0){wishX=joy.dx;wishZ=joy.dy;wishMag=joy.mag;wishSpeed=0.4+1.9*Math.pow(joy.mag,1.3)}
+  if(wishMag>0){
     if(act.phase==='seated'||act.phase==='sitDown'){requestStand(null);return}
-    current=null;act.phase='free';act.item=null;
+    cancelFullBodyForWalk();
+    if(current&&motionIsFullBody(current))current=null;
+    act.phase='free';act.item=null;act.holdPose=null;
     const cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw);
     const fx=wishX*cy+wishZ*sy, fz=-wishX*sy+wishZ*cy;
     const len=Math.hypot(fx,fz)||1;
     loco.tx=loco.x+fx/len*0.8;loco.tz=loco.z+fz/len*0.8;
-    loco.walking=true;loco.turning=false;loco.arriveMotion=null;loco.faceCamera=false;loco.faceX=null;loco.faceZ=null;
+    loco.walking=true;loco.turning=false;loco.arriveMotion=null;loco.arriveLine=null;loco.faceCamera=false;loco.faceX=null;loco.faceZ=null;
+    loco.manual=true;loco.manualSpeed=wishSpeed;
+  }else if(loco.manual){
+    loco.manual=false;loco.manualSpeed=1.02;
+    stopWalk();
   }
   const dx=loco.tx-loco.x, dz=loco.tz-loco.z;
   const dist=Math.hypot(dx,dz);
@@ -789,15 +1052,15 @@ function updateLocomotion(dt){
     const targetYaw=Math.atan2(dx,dz);
     const dyaw=turnToward(targetYaw,dt,3.6);
     const aligned=dyaw<0.42;
-    const targetSpeed=aligned?1.02:0;
-    loco.speed+=(targetSpeed-loco.speed)*Math.min(1,dt*5.2);
+    const targetSpeed=aligned?(loco.manual?(loco.manualSpeed||1.02):1.02):0;
+    loco.speed+=(targetSpeed-loco.speed)*Math.min(1,dt*6.5);
     const step=aligned?loco.speed*dt:0;
     const nx=loco.x+Math.sin(loco.yaw)*step;
     const nz=loco.z+Math.cos(loco.yaw)*step;
     const resolved=resolveCollision(nx,nz,RADIUS,room.colliders,room.walkBounds,act.ignore);
     const moved=Math.hypot(resolved.x-loco.x,resolved.z-loco.z);
     loco.x=resolved.x;loco.z=resolved.z;
-    loco.phase+=moved*7.4;
+    loco.phase+=moved/clamp(0.62+0.42*loco.speed,0.78,1.62);
     if(moved<step*0.15&&dist>0.12){
       const px=Math.cos(loco.yaw), pz=-Math.sin(loco.yaw);
       let best=null, bestD=dist;
@@ -810,7 +1073,7 @@ function updateLocomotion(dt){
       if(best){loco.x=best.x;loco.z=best.z}
     }
   }else{
-    loco.speed+=(0-loco.speed)*Math.min(1,dt*6);
+    loco.speed+=(0-loco.speed)*Math.min(1,dt*7);
     if(loco.walking&&dist<=0.05){
       loco.walking=false;
       loco.turning=true;
@@ -907,7 +1170,7 @@ function clampCameraTarget(){
   const b=cameraInteriorBounds();
   camTarget.set(
     clamp(loco.x,b.minX,b.maxX),
-    lookY,
+    bodyPreview.active?bodyPreview.lookY:lookY,
     clamp(loco.z,b.minZ,b.maxZ)
   );
   return camTarget;
@@ -1027,32 +1290,267 @@ function constrainCameraPosition(pos){
   settleCameraHeight(pos);
   return pos;
 }
-function camMinDist(){return wardrobeOpen?0.55:CAM_MIN_DIST}
-function camMinPitch(){return wardrobeOpen?-0.12:CAM_MIN_PITCH}
-function camMaxPitch(){return wardrobeOpen?1.2:CAM_MAX_PITCH}
-function applyWardrobeViewOffset(){
-  const w=stage.clientWidth,h=stage.clientHeight;
-  if(!wardrobeOpen){camera.clearViewOffset();return}
-  const leftFrac=w<=640?0.48:0.52;
-  const shift=w*(0.5-leftFrac/2);
-  camera.setViewOffset(w,h,shift,0,w,h);
-}
+function camMinDist(){return CAM_MIN_DIST}
+function camMinPitch(){return CAM_MIN_PITCH}
+function camMaxPitch(){return CAM_MAX_PITCH}
 function updateCamera(){
+  if(bodyPreview.active){
+    // Ease toward the preview framing; user zoom/drag update the targets.
+    cam.dist+=(bodyPreview.dist-cam.dist)*0.09;
+    cam.pitch+=(bodyPreview.pitch-cam.pitch)*0.09;
+    bodyPreview.lookY+=(bodyPreview.lookYTarget-bodyPreview.lookY)*0.09;
+  }
   cam.pitch=clamp(cam.pitch,camMinPitch(),camMaxPitch());
   cam.dist=clamp(cam.dist,camMinDist(),CAM_MAX_DIST);
   const target=clampCameraTarget();
   camDesired.set(
     loco.x+Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist,
-    lookY+Math.sin(cam.pitch)*cam.dist*0.35,
+    target.y+Math.sin(cam.pitch)*cam.dist*0.35,
     loco.z+Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist
   );
   constrainCameraPosition(camDesired);
   if(cam.snap) camera.position.copy(camDesired);
-  else camera.position.lerp(camDesired,wardrobeOpen?0.16:0.12);
+  else camera.position.lerp(camDesired,0.12);
   constrainCameraPosition(camera.position);
   camera.lookAt(target.x,target.y,target.z);
-  applyWardrobeViewOffset();
 }
+
+const BODY_SLIDERS=[
+  {group:'面部',key:'eyeY',label:'眼睛上下',min:-10,max:10,step:1,def:0,face:true},
+  {group:'面部',key:'eyeGap',label:'眼睛間距',min:-10,max:10,step:1,def:0,face:true},
+  {group:'面部',key:'browY',label:'眉毛上下',min:-10,max:10,step:1,def:0,face:true},
+  {group:'面部',key:'mouthY',label:'嘴巴上下',min:-10,max:10,step:1,def:0,face:true},
+  {group:'面部',key:'noseY',label:'鼻子上下',min:-10,max:10,step:1,def:0,face:true},
+  {group:'身材',key:'height',label:'身高',min:0.88,max:1.12,step:0.01,def:1},
+  {group:'身材',key:'bust',label:'胸部大小',min:0.7,max:1.4,step:0.01,def:1},
+  {group:'身材',key:'waist',label:'腰部粗細',min:0.85,max:1.18,step:0.01,def:1},
+  {group:'身材',key:'hips',label:'臀部大小',min:0.85,max:1.25,step:0.01,def:1},
+  {group:'身材',key:'thigh',label:'大腿粗細',min:0.8,max:1.3,step:0.01,def:1},
+  {group:'身材',key:'calf',label:'小腿粗細',min:0.8,max:1.3,step:0.01,def:1},
+  {group:'身材',key:'arm',label:'手臂粗細',min:0.8,max:1.3,step:0.01,def:1}
+];
+const bodyState={};
+BODY_SLIDERS.forEach(s=>{bodyState[s.key]=s.def});
+try{
+  const saved=JSON.parse(localStorage.getItem('vivid-body-editor')||'{}');
+  BODY_SLIDERS.forEach(s=>{
+    const v=Number(saved[s.key]);
+    if(Number.isFinite(v))bodyState[s.key]=clamp(v,s.min,s.max);
+  });
+}catch(_){}
+function bodySliderText(s,v){
+  return s.face?((v>0?'+':'')+Math.round(v)):(Math.round(v*100)+'%');
+}
+function saveBodyState(){
+  try{localStorage.setItem('vivid-body-editor',JSON.stringify(bodyState))}catch(_){}
+}
+let faceParts=null;
+function prepareFaceEditor(){
+  if(faceParts||!vrm)return;
+  faceParts=[];
+  vrm.scene.traverse(o=>{
+    if(!o.isMesh||!o.geometry||!o.geometry.index)return;
+    const mat=Array.isArray(o.material)?o.material[0]:o.material;
+    const name=(mat&&mat.name)||'';
+    let kind=null;
+    if(/FaceMouth/.test(name))kind='mouth';
+    else if(/EyeIris|EyeHighlight|EyeWhite|FaceEyelash|FaceEyeline/.test(name))kind='eye';
+    else if(/FaceBrow/.test(name))kind='brow';
+    else if(/_Face_00_SKIN/.test(name))kind='nose';
+    if(!kind)return;
+    // Clone so feature offsets never leak into the shared position buffer.
+    o.geometry=o.geometry.clone();
+    const pos=o.geometry.attributes.position;
+    const seen=new Set();
+    const indices=[];
+    const index=o.geometry.index.array;
+    for(let i=0;i<index.length;i++){
+      if(!seen.has(index[i])){seen.add(index[i]);indices.push(index[i])}
+    }
+    faceParts.push({kind,pos,base:Float32Array.from(pos.array),indices});
+  });
+}
+function applyFaceEditor(){
+  if(!faceParts)return;
+  for(const part of faceParts){
+    const arr=part.pos.array,base=part.base;
+    for(const i of part.indices){
+      const bx=base[i*3],by=base[i*3+1],bz=base[i*3+2];
+      let dx=0,dy=0;
+      const side=Math.abs(bx)<0.002?0:Math.sign(bx);
+      if(part.kind==='eye'){dy=bodyState.eyeY*0.0012;dx=side*bodyState.eyeGap*0.0008}
+      else if(part.kind==='brow'){dy=bodyState.browY*0.001;dx=side*bodyState.eyeGap*0.0004}
+      else if(part.kind==='mouth'){dy=bodyState.mouthY*0.001}
+      else if(part.kind==='nose'&&bz<-0.06){
+        const w=Math.exp(-Math.pow(bx/0.016,2)-Math.pow((by-1.453)/0.02,2));
+        dy=bodyState.noseY*0.0008*w;
+      }
+      arr[i*3]=bx+dx;arr[i*3+1]=by+dy;arr[i*3+2]=bz;
+    }
+    part.pos.needsUpdate=true;
+  }
+}
+function applyBodyEditor(){
+  const h=bodyState.height;
+  avatar.scale.setScalar(h);
+  lookY=CAM_LOOK_Y*h;
+  charShadow.scale.setScalar(h);
+  if(restFootY!=null&&bodyRestFootBase!=null)restFootY=bodyRestFootBase*h;
+  if(!vrm)return;
+  // Scale raw bones: normalized rig only transfers rotation and hips position,
+  // and outfit meshes skin to these same raw bones, so clothing follows.
+  const raw=name=>vrm.humanoid.getRawBoneNode(name);
+  const setScale=(bone,x,y,z)=>{if(bone)bone.scale.set(x,y,z)};
+  setScale(raw('hips'),bodyState.hips,1,bodyState.hips);
+  setScale(raw('spine'),bodyState.waist,1,bodyState.waist);
+  for(const side of ['left','right']){
+    setScale(raw(side+'UpperLeg'),bodyState.thigh,1,bodyState.thigh);
+    setScale(raw(side+'LowerLeg'),bodyState.calf,1,bodyState.calf);
+    setScale(raw(side+'UpperArm'),1,bodyState.arm,bodyState.arm);
+    setScale(raw(side+'LowerArm'),1,bodyState.arm,bodyState.arm);
+  }
+  // Bust1 exists on the base body and as an extra bone in every outfit set;
+  // scale all of them (including cached, detached outfits) so tops follow.
+  const bustBones=new Set();
+  vrm.scene.traverse(o=>{if(o.isBone&&/Bust1$/.test(o.name||''))bustBones.add(o)});
+  if(outfitSys&&outfitSys.cache){
+    outfitSys.cache.forEach(bound=>{
+      (bound.extras||[]).forEach(b=>{if(/Bust1$/.test(b.name||''))bustBones.add(b)});
+    });
+  }
+  bustBones.forEach(b=>b.scale.setScalar(bodyState.bust));
+  applyFaceEditor();
+}
+function setBodyPreviewFocus(focus){
+  bodyPreview.focus=focus;
+  const h=bodyState.height||1;
+  if(focus==='face'){
+    bodyPreview.dist=1.3;bodyPreview.pitch=0.16;bodyPreview.lookYTarget=1.16*h;
+  }else{
+    bodyPreview.dist=3.9;bodyPreview.pitch=0.28;bodyPreview.lookYTarget=0.55*h;
+  }
+  document.querySelectorAll('#bodyFocusRow button').forEach(b=>{
+    b.classList.toggle('on',b.dataset.focus===focus);
+  });
+}
+function startBodyPreview(){
+  if(bodyPreview.active)return;
+  bodyPreview.active=true;
+  bodyPreview.saved={yaw:cam.yaw,pitch:cam.pitch,dist:cam.dist};
+  bodyPreview.lookY=lookY;
+  document.body.classList.add('body-editing');
+  clearTimeout(idleTimer);
+  keysDown.clear();
+  if(joy.id!==null)endJoy();
+  if(act.phase==='seated'||act.phase==='sitDown')requestStand(null);
+  else if(act.phase==='acting'||act.phase==='approach'){
+    act.phase='free';act.item=null;act.holdPose=null;act.ignore=null;
+  }
+  stopWalk();
+  current=null;
+  blendFrom=lastApplied;blendLeft=0.25;
+  if(window.__actionBar)window.__actionBar.hide();
+  setBodyPreviewFocus(bodyPreview.focus||'body');
+}
+function stopBodyPreview(){
+  if(!bodyPreview.active)return;
+  bodyPreview.active=false;
+  document.body.classList.remove('body-editing');
+  if(bodyPreview.saved){
+    cam.yaw=bodyPreview.saved.yaw;
+    cam.pitch=bodyPreview.saved.pitch;
+    cam.dist=bodyPreview.saved.dist;
+    bodyPreview.saved=null;
+  }
+  applyBodyEditor();
+  scheduleIdle(6000+Math.random()*4000);
+}
+function buildBodyEditorUI(){
+  const panel=document.getElementById('bodyEditor');
+  const btn=document.getElementById('bodyEditorBtn');
+  if(!panel||!btn)return;
+  btn.onclick=()=>{
+    const open=panel.classList.toggle('open');
+    btn.setAttribute('aria-expanded',open?'true':'false');
+    if(open){
+      startBodyPreview();
+      const menu=document.getElementById('menuPanel');
+      if(menu)requestAnimationFrame(()=>{menu.scrollTop=Math.max(0,panel.offsetTop-44)});
+    }else stopBodyPreview();
+  };
+  const note=document.createElement('p');
+  note.id='bodyPreviewNote';
+  note.textContent='即時預覽中：拖曳滑桿立即套用。調面部會拉近臉部，調身材會切回全身。';
+  panel.appendChild(note);
+  const focusRow=document.createElement('div');
+  focusRow.id='bodyFocusRow';
+  [['body','全身預覽'],['face','臉部特寫']].forEach(([focus,label])=>{
+    const b=document.createElement('button');
+    b.type='button';b.dataset.focus=focus;b.textContent=label;
+    if(focus===bodyPreview.focus)b.classList.add('on');
+    b.onclick=()=>setBodyPreviewFocus(focus);
+    focusRow.appendChild(b);
+  });
+  panel.appendChild(focusRow);
+  let group=null;
+  const inputs={};
+  BODY_SLIDERS.forEach(s=>{
+    if(s.group!==group){
+      group=s.group;
+      const h=document.createElement('h3');
+      h.textContent=group;
+      panel.appendChild(h);
+    }
+    const row=document.createElement('div');
+    row.className='bodyRow';
+    const label=document.createElement('label');
+    label.textContent=s.label;
+    label.htmlFor='body-'+s.key;
+    const input=document.createElement('input');
+    input.type='range';
+    input.id='body-'+s.key;
+    input.min=s.min;input.max=s.max;input.step=s.step;
+    input.value=bodyState[s.key];
+    const out=document.createElement('output');
+    out.textContent=bodySliderText(s,bodyState[s.key]);
+    const focusPreview=()=>{
+      if(!bodyPreview.active)startBodyPreview();
+      setBodyPreviewFocus(s.face?'face':'body');
+    };
+    input.addEventListener('pointerdown',focusPreview);
+    input.addEventListener('focus',focusPreview);
+    input.addEventListener('input',()=>{
+      bodyState[s.key]=clamp(Number(input.value),s.min,s.max);
+      out.textContent=bodySliderText(s,bodyState[s.key]);
+      saveBodyState();
+      applyBodyEditor();
+      // Keep the framing matched to the slider being dragged, live.
+      const want=s.face?'face':'body';
+      if(bodyPreview.active&&(bodyPreview.focus!==want||s.key==='height'))setBodyPreviewFocus(want);
+    });
+    inputs[s.key]={input,out,spec:s};
+    row.append(label,input,out);
+    panel.appendChild(row);
+  });
+  const reset=document.createElement('button');
+  reset.id='bodyReset';
+  reset.type='button';
+  reset.textContent='重置全部';
+  reset.onclick=()=>{
+    BODY_SLIDERS.forEach(s=>{
+      bodyState[s.key]=s.def;
+      const ui=inputs[s.key];
+      ui.input.value=s.def;
+      ui.out.textContent=bodySliderText(s,s.def);
+    });
+    try{localStorage.removeItem('vivid-body-editor')}catch(_){}
+    applyBodyEditor();
+    say('身材和面部都重置好啦！');
+  };
+  panel.appendChild(reset);
+}
+buildBodyEditorUI();
+applyBodyEditor();
 
 async function applyOutfit(id, announce){
   if(!outfitSys)return;
@@ -1061,11 +1559,9 @@ async function applyOutfit(id, announce){
   if(spec0&&spec0.id!=='default'&&loadEl){loadEl.classList.add('show');loadEl.textContent='服裝載入中…'}
   try{
     const next=await outfitSys.apply(id);
-    if(wardrobeSys)await wardrobeSys.onFullOutfit(next);
     if(vrm)enhanceCharacterMaterials(vrm.scene);
     localStorage.setItem('vivid-outfit', next);
     document.querySelectorAll('#outfitRow button').forEach(b=>b.classList.toggle('on', b.dataset.outfit===next));
-    paintWardrobeItems();
     const spec=OUTFITS.find(o=>o.id===next);
     if(announce&&spec)say(spec.line);
   }catch(err){
@@ -1076,6 +1572,8 @@ async function applyOutfit(id, announce){
     document.querySelectorAll('#outfitRow button').forEach(b=>b.classList.toggle('on', b.dataset.outfit==='default'));
   }finally{
     if(loadEl)loadEl.classList.remove('show');
+    // Newly loaded outfit extras (bust bones) must match the editor scales.
+    applyBodyEditor();
   }
 }
 function buildOutfitUI(){
@@ -1091,139 +1589,15 @@ function buildOutfitUI(){
   document.getElementById('outfitBtn').onclick=()=>panel.classList.toggle('open');
   panel.classList.add('open');
 }
-function fillItemButtons(box, cat){
-  if(!box)return;
-  box.innerHTML='';
-  const equipped=wardrobeSys?wardrobeSys.equipped:{};
-  if(cat==='sets'){
-    OUTFITS.forEach(o=>{
-      const b=document.createElement('button');
-      b.textContent=o.name;
-      b.dataset.outfit=o.id;
-      if(outfitSys&&outfitSys.current===o.id&&!(wardrobeSys&&wardrobeSys.modularBodyOn))b.classList.add('on');
-      b.onclick=()=>applyOutfit(o.id,true);
-      box.appendChild(b);
-    });
-    return;
-  }
-  const none=document.createElement('button');
-  none.textContent='無';
-  none.dataset.item='';
-  none.classList.toggle('on', !equipped[cat]);
-  none.onclick=()=>equipModular(cat,null);
-  box.appendChild(none);
-  (MODULAR_ITEMS[cat]||[]).forEach(it=>{
-    const b=document.createElement('button');
-    b.textContent=it.name;
-    b.dataset.item=it.id;
-    if(equipped[cat]===it.id)b.classList.add('on');
-    b.onclick=()=>equipModular(cat,it.id,it.line);
-    box.appendChild(b);
-  });
-}
-function paintWardrobeItems(){
-  fillItemButtons(document.getElementById('wardrobeItems'), wardrobeCat);
-  fillItemButtons(document.getElementById('drawerItems'), wardrobeCat==='sets'?'hat':wardrobeCat);
-  document.querySelectorAll('#drawerTabs button').forEach(b=>b.classList.toggle('on', b.dataset.cat===(wardrobeCat==='sets'?'hat':wardrobeCat)));
-}
-function frameWardrobeCat(cat){
-  const spec=WARDROBE_CATEGORIES.find(c=>c.id===cat)||WARDROBE_CATEGORIES[0];
-  const frame=ZONE_FRAME[spec.zone]||ZONE_FRAME.full;
-  cam.dist=frame.dist;
-  cam.pitch=frame.pitch;
-  lookY=frame.lookY;
-  cam.yaw=loco.yaw+0.18;
-  cam.snap=true;
-}
-async function equipModular(slot,id,line){
-  if(!wardrobeSys)return;
-  const loadEl=document.getElementById('wardrobeLoad');
-  if(loadEl)loadEl.classList.add('show');
-  try{
-    await wardrobeSys.equip(slot,id);
-    if(vrm)enhanceCharacterMaterials(vrm.scene);
-    paintWardrobeItems();
-    if(line)say(line);
-  }catch(err){
-    console.error(err);
-    say('這件單品暫時穿不上。');
-  }finally{
-    if(loadEl)loadEl.classList.remove('show');
-  }
-}
-function setWardrobeCat(cat){
-  wardrobeCat=cat||'sets';
-  document.querySelectorAll('#wardrobeTabs button').forEach(b=>b.classList.toggle('on', b.dataset.cat===wardrobeCat));
-  paintWardrobeItems();
-  if(wardrobeOpen)frameWardrobeCat(wardrobeCat);
-}
-function openWardrobe(cat){
-  wardrobeOpen=true;
-  document.body.classList.add('wardrobe-open');
-  if(window.__actionBar)window.__actionBar.hide();
-  setMenuOpen(false);
-  camHome.yaw=cam.yaw;camHome.pitch=cam.pitch;camHome.dist=cam.dist;
-  setWardrobeCat(cat||wardrobeCat||'sets');
-  applyWardrobeViewOffset();
-}
-function closeWardrobe(){
-  wardrobeOpen=false;
-  document.body.classList.remove('wardrobe-open');
-  lookY=CAM_LOOK_Y;
-  cam.yaw=camHome.yaw;cam.pitch=camHome.pitch;cam.dist=camHome.dist;
-  camera.clearViewOffset();
-  camera.aspect=stage.clientWidth/stage.clientHeight;
-  camera.updateProjectionMatrix();
-}
-function buildWardrobeUI(){
-  const tabs=document.getElementById('wardrobeTabs');
-  WARDROBE_CATEGORIES.forEach(c=>{
-    const b=document.createElement('button');
-    b.textContent=c.name;
-    b.dataset.cat=c.id;
-    b.onclick=()=>setWardrobeCat(c.id);
-    tabs.appendChild(b);
-  });
-  const drawerTabs=document.getElementById('drawerTabs');
-  WARDROBE_CATEGORIES.filter(c=>c.id!=='sets').forEach(c=>{
-    const b=document.createElement('button');
-    b.textContent=c.name;
-    b.dataset.cat=c.id;
-    b.onclick=()=>{wardrobeCat=c.id;paintWardrobeItems();openWardrobe(c.id)};
-    drawerTabs.appendChild(b);
-  });
-  document.getElementById('wardrobeOpen').onclick=()=>openWardrobe('sets');
-  document.getElementById('mixOpen').onclick=()=>openWardrobe(wardrobeCat==='sets'?'hat':wardrobeCat);
-  document.getElementById('drawerRandom').onclick=()=>document.getElementById('wardrobeRandom').click();
-  document.getElementById('drawerClear').onclick=()=>document.getElementById('wardrobeClear').click();
-  document.getElementById('wardrobeClose').onclick=()=>closeWardrobe();
-  document.getElementById('wardrobeRandom').onclick=async()=>{
-    if(!wardrobeSys)return;
-    await wardrobeSys.randomize();
-    if(vrm)enhanceCharacterMaterials(vrm.scene);
-    paintWardrobeItems();
-    say('隨機穿搭完成！');
-  };
-  document.getElementById('wardrobeClear').onclick=async()=>{
-    if(!wardrobeSys)return;
-    await wardrobeSys.clearModular();
-    await outfitSys.apply(localStorage.getItem('vivid-outfit')||'default');
-    if(vrm)enhanceCharacterMaterials(vrm.scene);
-    paintWardrobeItems();
-    say('單品都拿下來了。');
-  };
-  const panel=document.getElementById('wardrobePanel');
-  ['pointerdown','pointerup','pointermove','click','wheel','touchstart','touchmove'].forEach(ev=>{
-    panel.addEventListener(ev,e=>e.stopPropagation(),{passive:ev==='touchstart'||ev==='touchmove'||ev==='wheel'?false:true});
-  });
-  paintWardrobeItems();
-}
 function setMenuOpen(open){
   document.body.classList.toggle('menu-open', !!open);
   const btn=document.getElementById('menuToggle');
   btn.setAttribute('aria-expanded', open?'true':'false');
   btn.textContent=open?'收合 ▼':'選單 ▲';
   if(open&&window.__actionBar)window.__actionBar.hide();
+  const editor=document.getElementById('bodyEditor');
+  if(open&&editor&&editor.classList.contains('open'))startBodyPreview();
+  if(!open)stopBodyPreview();
 }
 function bindMenuDock(){
   const dock=document.getElementById('menuDock');
@@ -1243,6 +1617,7 @@ bindMenuDock();
 });
 
 async function init(){
+  window.__loadStep&&window.__loadStep(80,'角色組裝中…');
   const bin=atob(window.VIVID_PARTS.join(""));
   const bytes=new Uint8Array(bin.length);
   for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
@@ -1265,16 +1640,16 @@ async function init(){
    'rightIndexProximal','rightIndexIntermediate','rightIndexDistal','rightMiddleProximal','rightMiddleIntermediate','rightMiddleDistal',
    'rightRingProximal','rightRingIntermediate','rightRingDistal','rightLittleProximal','rightLittleIntermediate','rightLittleDistal']
    .forEach(n=>{bones[n]=vrm.humanoid.getNormalizedBoneNode(n)});
-  if(bones.hips)hipsBaseY=bones.hips.position.y;
+  if(bones.hips){hipsBaseY=bones.hips.position.y;hipsBaseX=bones.hips.position.x}
   if(vrm.lookAt)vrm.lookAt.target=lookTarget;
+  window.__loadStep&&window.__loadStep(90,'服裝準備中…');
   outfitSys=createOutfitSystem(vrm);
-  wardrobeSys=createModularWardrobe(vrm, outfitSys);
   buildOutfitUI();
-  buildWardrobeUI();
   await applyOutfit(localStorage.getItem('vivid-outfit')||'default', false);
-  await wardrobeSys.restore();
+  prepareFaceEditor();
+  applyBodyEditor();
+  try{localStorage.removeItem('vivid-modular')}catch(_){}
   if(vrm)enhanceCharacterMaterials(vrm.scene);
-  paintWardrobeItems();
   window.__vrm=vrm;
   window.__loco=loco;
   window.__room=room;
@@ -1286,16 +1661,15 @@ async function init(){
   window.__cameraBlocked=()=>wallBlocksView(clampCameraTarget(),camera.position);
   window.__avatar=avatar;
   window.__outfitSys=outfitSys;
-  window.__wardrobeSys=wardrobeSys;
   window.__applyOutfit=applyOutfit;
-  window.__openWardrobe=openWardrobe;
-  window.__closeWardrobe=closeWardrobe;
-  window.__setWardrobeCat=setWardrobeCat;
-  window.__equipModular=equipModular;
   window.__setLookY=(y)=>{lookY=y;};
   window.__playMotion=playMotion;
+  window.__playMotionByLabel=(label,announce)=>playMotionByLabel(label,!!announce);
   window.__walkTo=walkTo;
+  window.__startWander=startWander;
   window.__beginInteract=beginInteract;
+  window.__joy=joy;
+  window.__nearestInteract=()=>nearestInteract?nearestInteract.id:null;
   window.__act=act;
   window.__pointBlocked=(x,z)=>pointBlocked(x,z,RADIUS,room.colliders,room.walkBounds);
   window.__hitCharacter=()=>!!pickCharacterHit();
@@ -1303,21 +1677,60 @@ async function init(){
   window.__characterScreen=characterScreenAnchor;
   window.__currentMotion=()=>current?current.label:null;
   window.__walkBlend=()=>walkBlend;
+  window.__locoWeights=locoWeights;
+  window.__walkCyclePose=walkCyclePose;
   window.__boneRot=name=>{const b=bones[name];return b?[b.rotation.x,b.rotation.y,b.rotation.z]:null};
+  window.__bodyState=bodyState;
+  window.__applyBodyEditor=applyBodyEditor;
+  window.__bodyPreview=bodyPreview;
   window.__stopWalk=stopWalk;
-  loading.style.display='none';
-  say('載入完成！點地板我可以在房間裡走走喔！');
+  window.__loadStep&&window.__loadStep(100,'載入完成！');
+  setTimeout(()=>{loading.style.display='none'},350);
+  say('載入完成！左下角按住滑動就能帶我走走喔！');
   scheduleIdle(5000);
 }
-init().catch(err=>{loading.textContent='載入失敗：'+err.message});
+init().catch(err=>{const l=document.getElementById('loadLabel');if(l)l.textContent='載入失敗：'+err.message;const f=document.getElementById('loadFill');if(f)f.style.background='#c45c4a'});
 
 function setPointerFromEvent(e){
   const r=stage.getBoundingClientRect();
   pointer.x=((e.clientX-r.left)/r.width)*2-1;
   pointer.y=-((e.clientY-r.top)/r.height)*2+1;
 }
+const joyBase=document.getElementById('joyBase');
+const joyKnob=document.getElementById('joyKnob');
+const interactBtn=document.getElementById('interactBtn');
+const interactLabel=document.getElementById('interactLabel');
+function inJoyZone(e){
+  return e.clientX<window.innerWidth*0.45&&e.clientY>window.innerHeight*0.45;
+}
+function endJoy(){
+  joy.id=null;joy.dx=0;joy.dy=0;joy.mag=0;
+  joyBase.style.display='none';
+  joyKnob.style.transform='translate(-50%,-50%)';
+}
+function updateJoy(e){
+  const R=56,DEAD=8;
+  let dx=e.clientX-joy.ox,dy=e.clientY-joy.oy;
+  const d=Math.hypot(dx,dy);
+  if(d>R){dx*=R/d;dy*=R/d}
+  joyKnob.style.transform='translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px))';
+  if(d<=DEAD){joy.dx=0;joy.dy=0;joy.mag=0;return}
+  const mag=Math.min(1,(d-DEAD)/(R-DEAD));
+  joy.dx=dx/(d||1);joy.dy=dy/(d||1);joy.mag=mag;
+}
 stage.addEventListener('pointerdown',e=>{
-  cam.drag=true;cam.lx=e.clientX;cam.ly=e.clientY;cam.moved=0;
+  if(pinchActive)return;
+  if(joy.id===null&&!bodyPreview.active&&inJoyZone(e)){
+    joy.id=e.pointerId;joy.ox=e.clientX;joy.oy=e.clientY;joy.dx=0;joy.dy=0;joy.mag=0;
+    joyBase.style.left=e.clientX+'px';
+    joyBase.style.top=e.clientY+'px';
+    joyBase.style.display='block';
+    joyKnob.style.transform='translate(-50%,-50%)';
+    stage.setPointerCapture(e.pointerId);
+    return;
+  }
+  if(cam.drag)return;
+  cam.drag=true;cam.id=e.pointerId;cam.lx=e.clientX;cam.ly=e.clientY;cam.moved=0;
   stage.setPointerCapture(e.pointerId);
 });
 function pickInteractableHit(){
@@ -1366,15 +1779,17 @@ const actionBar=createActionBar({
 });
 window.__actionBar=actionBar;
 stage.addEventListener('pointermove',e=>{
+  if(e.pointerId===joy.id){updateJoy(e);return}
   setPointerFromEvent(e);
   const r=stage.getBoundingClientRect();
   const nx=(e.clientX-r.left)/r.width*2-1,ny=(e.clientY-r.top)/r.height*2-1;
   lookTarget.position.set(loco.x+Math.sin(loco.yaw)*2.2+nx*1.1,1.45-ny*0.55,loco.z+Math.cos(loco.yaw)*2.2);
-  if(cam.drag){
+  if(cam.drag&&e.pointerId===cam.id){
     const dx=e.clientX-cam.lx, dy=e.clientY-cam.ly;
     cam.moved+=Math.hypot(dx,dy);
     cam.yaw-=dx*0.008;
     cam.pitch=clamp(cam.pitch+dy*0.006,camMinPitch(),camMaxPitch());
+    if(bodyPreview.active)bodyPreview.pitch=cam.pitch;
     cam.lx=e.clientX;cam.ly=e.clientY;
   }else if(vrm){
     const id=pickInteractable();
@@ -1393,40 +1808,63 @@ stage.addEventListener('pointermove',e=>{
     }
   }
 });
+function endPointer(e){
+  if(e.pointerId===joy.id){endJoy();return true}
+  if(e.pointerId===cam.id){cam.drag=false;cam.id=null;return false}
+  return false;
+}
+stage.addEventListener('pointercancel',e=>{endPointer(e)});
 stage.addEventListener('pointerup',e=>{
-  cam.drag=false;
+  const wasJoy=endPointer(e);
+  if(wasJoy)return;
   if(cam.moved>6)return;
   if(!vrm)return;
   setPointerFromEvent(e);
   raycaster.setFromCamera(pointer,camera);
+  if(cats){
+    const cat=cats.pick(raycaster);
+    if(cat){cats.pet(cat,clock.elapsedTime);return}
+  }
   const charHit=pickCharacterHit();
-  const furnHit=pickInteractableHit();
-  const characterFirst=charHit&&(!furnHit||charHit.fallback||charHit.distance<=furnHit.distance+0.04);
-  if(wardrobeOpen){
-    actionBar.hide();
-    if(characterFirst)return;
-  }else if(characterFirst&&!charHit.fallback){
+  if(charHit){
     actionBar.toggle();
-    if(actionBar.isOpen()){stopWalk();nextLine()}
-    return;
-  }else if(characterFirst&&charHit.fallback&&!furnHit){
-    actionBar.toggle();
-    if(actionBar.isOpen()){stopWalk();nextLine()}
+    if(actionBar.isOpen())nextLine();
     return;
   }
-  if(actionBar.isOpen()){
-    actionBar.hide();
-    if(furnHit)beginInteract(furnHit.id);
-    return;
+  if(actionBar.isOpen())actionBar.hide();
+});
+function refreshInteractBtn(){
+  let ready=false,sub='靠近家具';
+  nearestInteract=null;
+  if(act.phase==='seated'||act.phase==='sitDown'){ready=true;sub='站起來'}
+  else if(act.phase==='acting'){ready=true;sub='取消'}
+  else if(act.phase==='approach'){ready=true;sub='取消前往'}
+  else if(vrm&&room&&room.interactables){
+    let best=1.15;
+    for(const item of room.interactables){
+      const d=Math.hypot(loco.x-item.approach.x,loco.z-item.approach.z);
+      if(d<best){best=d;nearestInteract=item}
+    }
+    if(nearestInteract){ready=true;sub=nearestInteract.label}
   }
-  if(furnHit){beginInteract(furnHit.id);return}
-  if(raycaster.ray.intersectPlane(floorPlane,hitPoint)){
-    if(requestStand({type:'walk',x:hitPoint.x,z:hitPoint.z}))return;
-    walkTo(hitPoint.x,hitPoint.z);
-  }
+  interactBtn.classList.toggle('ready',ready);
+  interactBtn.setAttribute('aria-disabled',ready?'false':'true');
+  if(interactLabel.textContent!==sub)interactLabel.textContent=sub;
+  if(nearestInteract)room.setHover(nearestInteract.id);
+  else if(hoverId==null)room.setHover(null);
+}
+interactBtn.addEventListener('click',()=>{
+  if(act.phase==='seated'||act.phase==='sitDown'){requestStand(null);return}
+  if(act.phase==='acting'){act.phase='free';act.item=null;act.holdPose=null;return}
+  if(act.phase==='approach'){act.phase='free';act.item=null;stopWalk();return}
+  if(nearestInteract)beginInteract(nearestInteract.id);
+});
+['pointerdown','pointerup','pointermove','touchstart','touchmove'].forEach(ev=>{
+  interactBtn.addEventListener(ev,e=>e.stopPropagation(),{passive:true});
 });
 function zoomBy(delta){
   cam.dist=clamp(cam.dist+delta,camMinDist(),CAM_MAX_DIST);
+  if(bodyPreview.active)bodyPreview.dist=clamp(cam.dist,0.9,5.2);
 }
 stage.addEventListener('wheel',e=>{
   e.preventDefault();
@@ -1438,16 +1876,17 @@ document.getElementById('zoomOut').onclick=()=>zoomBy(0.55);
   const el=document.getElementById(id);
   ['pointerdown','pointerup','pointermove','click','wheel'].forEach(ev=>el.addEventListener(ev,e=>e.stopPropagation()));
 });
-let pinchDist=0;
+let pinchDist=0,pinchActive=false;
 stage.addEventListener('touchstart',e=>{
-  if(e.touches.length===2){
+  if(e.touches.length===2&&joy.id===null&&!inJoyZone(e.touches[0])&&!inJoyZone(e.touches[1])){
     const a=e.touches[0],b=e.touches[1];
+    pinchActive=true;
     pinchDist=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
-    cam.drag=false;
+    cam.drag=false;cam.id=null;
   }
 },{passive:true});
 stage.addEventListener('touchmove',e=>{
-  if(e.touches.length===2){
+  if(pinchActive&&e.touches.length===2){
     e.preventDefault();
     const a=e.touches[0],b=e.touches[1];
     const d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
@@ -1455,10 +1894,15 @@ stage.addEventListener('touchmove',e=>{
     pinchDist=d;
   }
 },{passive:false});
-stage.addEventListener('touchend',()=>{pinchDist=0},{passive:true});
+function endPinch(e){
+  if(e.touches.length<2){pinchActive=false;pinchDist=0}
+}
+stage.addEventListener('touchend',endPinch,{passive:true});
+stage.addEventListener('touchcancel',endPinch,{passive:true});
 window.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){
+    if(bodyPreview.active)return;
     keysDown.add(k);e.preventDefault();
     if(act.phase==='seated'||act.phase==='sitDown')requestStand(null);
   }
@@ -1469,15 +1913,33 @@ window.addEventListener('resize',()=>{
   quality=resolveQuality(qualityMode);
   renderer.setPixelRatio(quality.dpr);
   renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
-  applyWardrobeViewOffset();
 });
+cats=initCats({scene,room,stage,camera,getVivid:()=>({x:loco.x,z:loco.z,yaw:loco.yaw}),say});
+window.__cats=cats;
 camera.position.set(4.6,2.35,4.4);
 constrainCameraPosition(camera.position);
+let fpsFrames=0,fpsTime=0,fpsShown=0,adaptCooldown=0;
+const fpsEl=document.createElement('div');
+fpsEl.style.cssText='position:fixed;top:8px;right:10px;z-index:60;color:#ffe9c9;background:rgba(30,18,10,.55);padding:2px 8px;border-radius:8px;font:12px/1.5 system-ui;pointer-events:none';
+fpsEl.textContent='-- FPS';
+document.body.appendChild(fpsEl);
 renderer.setAnimationLoop(()=>{
   const dt=Math.min(clock.getDelta(),0.05);
+  fpsFrames++;fpsTime+=dt;adaptCooldown-=dt;
+  if(fpsTime>=0.5){
+    fpsShown=Math.round(fpsFrames/fpsTime);
+    fpsEl.textContent=fpsShown+' FPS';
+    fpsFrames=0;fpsTime=0;
+    if(qualityMode==='auto'&&adaptCooldown<=0){
+      const cur=renderer.getPixelRatio();
+      if(fpsShown<50&&cur>0.85){renderer.setPixelRatio(Math.max(0.85,cur-0.15));renderer.setSize(stage.clientWidth,stage.clientHeight);adaptCooldown=2;}
+      else if(fpsShown>=58&&cur<quality.dpr){renderer.setPixelRatio(Math.min(quality.dpr,cur+0.1));renderer.setSize(stage.clientWidth,stage.clientHeight);adaptCooldown=3;}
+    }
+  }
   const time=clock.elapsedTime;
   if(vrm){
     updateLocomotion(dt);
+    refreshInteractBtn();
     let pose=currentPose(time,dt);
     if(blendFrom&&blendLeft>0){
       blendLeft-=dt;
@@ -1497,9 +1959,9 @@ renderer.setAnimationLoop(()=>{
         seated:act.phase==='sitDown'||act.phase==='seated'||act.phase==='standUp'
       });
     }
-    if(wardrobeSys&&wardrobeSys.update)wardrobeSys.update();
   }
   if(room.updateEffects)room.updateEffects(dt,time);
+  if(cats)cats.update(dt,time);
   updateCharacterLights(charLights,avatar,camera);
   charShadow.position.set(loco.x,0.014,loco.z);
   updateCamera();
@@ -1509,8 +1971,19 @@ renderer.setAnimationLoop(()=>{
 function tick(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
 document.getElementById('date').textContent=d.toLocaleDateString('zh-TW',{month:'long',day:'numeric',weekday:'long'})}
 tick();setInterval(tick,1000);
+function weatherKindFromCode(code){
+  if(code===0||code===1)return 'sunny';
+  if(code===2||code===3||code===45||code===48)return 'cloudy';
+  if(code>=71&&code<=77||code===85||code===86)return 'snow';
+  if(code>=51)return 'rain';
+  return 'cloudy';
+}
+const WEATHER_TEXT={sunny:'晴',cloudy:'陰',rain:'雨',snow:'雪'};
 async function weather(city,lat,lon){try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,weather_code');const j=await r.json();
-document.getElementById('weather').textContent=city+' '+Math.round(j.current.temperature_2m)+'°C'}catch(e){document.getElementById('weather').textContent=city+' 天氣暫時取不到'}}
+ctxState.weatherKind=weatherKindFromCode(j.current.weather_code);
+ctxState.weatherCity=city;
+ctxState.tempC=Math.round(j.current.temperature_2m);
+document.getElementById('weather').textContent=city+' '+ctxState.tempC+'°C '+WEATHER_TEXT[ctxState.weatherKind]}catch(e){document.getElementById('weather').textContent=city+' 天氣暫時取不到'}}
 const wtp=document.getElementById('w-tp'),wkh=document.getElementById('w-kh');
 wtp.onclick=()=>{wtp.classList.add('on');wkh.classList.remove('on');weather('台北',25.03,121.56)};
 wkh.onclick=()=>{wkh.classList.add('on');wtp.classList.remove('on');weather('高雄',22.62,120.31)};
@@ -1520,11 +1993,28 @@ let hist=JSON.parse(localStorage.getItem('vivid-chat')||'[]');
 function render(){log.innerHTML='';hist.forEach(m=>{const d=document.createElement('div');d.className='msg '+(m.who==='me'?'me':'her');d.textContent=m.text;log.appendChild(d)});log.scrollTop=log.scrollHeight}
 render();
 const REPLIES=['真的嗎真的嗎？快跟我說！','嘿嘿，我就知道你會這麼說。','嗯嗯，我有在聽喔！','哇～好厲害，閃閃發亮！','那我們等一下去吃點心慶祝吧！','你今天看起來心情不錯欸！','累了嗎？休息一下，我陪你聊天。','這個我懂！上次我也遇過一樣的事。','加油加油，你一定可以的！'];
+const KEYWORD_REPLIES=[
+  {keys:['累','疲倦','想睡','睏'],lines:['累了就休息一下，我在這裡陪你，不用逞強喔。','辛苦了辛苦了，靠過來，我給你摸摸頭。','先深呼吸三次，跟我一起，吸氣～吐氣～']},
+  {keys:['開心','高興','太好了','讚'],lines:['耶！你開心我也開心，閃閃發亮！','太好了！這種日子要好好慶祝一下！','嘿嘿，你的笑容最棒了！']},
+  {keys:['難過','傷心','哭','煩'],lines:['沒關係的，我在這裡陪你，慢慢說就好。','抱抱你，今天先不要想太多了。','難過的時候就靠著我，我不會走開的。']},
+  {keys:['餓','吃飯','晚餐','午餐','早餐'],lines:['吃飯時間到！要吃飽飽才有力氣喔。','我也餓了…想吃熱熱的湯，暖暖的！','記得慢慢吃，不要狼吞虎嚥喔。']},
+  {keys:['天氣','下雨','好熱','好冷'],lines:['我剛剛有看天氣喔，出門記得看一下再走！','不管外面天氣怎樣，房間裡都暖暖的。','天氣變化大，要照顧好自己喔。']},
+  {keys:['衣服','穿搭','好看嗎'],lines:['好看好看！我轉一圈給你看！','今天這套我自己也很滿意，嘿嘿。','我還有很多套衣服，要不要幫我挑？']},
+  {keys:['晚安','睡覺','睡了'],lines:['晚安～做個好夢，明天見！','睡前不要滑手機太久喔，晚安！','我會在房間裡等你醒來，晚安。']},
+  {keys:['早安','起床'],lines:['早安早安！新的一天開始啦！','起床啦？先伸個懶腰，精神百倍！','早上好～今天也要閃閃發亮喔！']}
+];
+function chatReply(text){
+  for(const group of KEYWORD_REPLIES){
+    if(group.keys.some(k=>text.includes(k)))return pickLine(group.lines,'kw-'+group.keys[0]);
+  }
+  if(Math.random()<0.45)return contextLine();
+  return pickLine(REPLIES,'generic');
+}
 document.getElementById('chatform').onsubmit=e=>{
   e.preventDefault();
   const inp=document.getElementById('chatinput');const t=inp.value.trim();if(!t)return;inp.value='';
   hist.push({who:'me',text:t});
-  const reply=REPLIES[Math.floor(Math.random()*REPLIES.length)];
+  const reply=chatReply(t);
   setTimeout(()=>{hist.push({who:'her',text:reply});hist=hist.slice(-60);localStorage.setItem('vivid-chat',JSON.stringify(hist));render();say(reply);playMotion(Math.floor(Math.random()*MOTIONS.length),false)},600);
   render();
 };

@@ -54,6 +54,30 @@ export const OUTFITS = [
     source: 'HairSample_Female.vrm'
   },
   {
+    id: 'police',
+    name: '特警制服',
+    line: '特警制服換好了，今天由我來守護這個房間！',
+    dataParts: ['./outfits/police-data-1.js', './outfits/police-data-2.js'],
+    partsGlobal: 'POLICE_PARTS',
+    source: 'ぞんぞん子 警察官 by zonzong_0719 (VRoid Hub)'
+  },
+  {
+    id: 'santa',
+    name: '聖誕洋裝',
+    line: '聖誕洋裝換好了，禮物準備好了嗎？',
+    dataParts: ['./outfits/santa-data-1.js', './outfits/santa-data-2.js'],
+    partsGlobal: 'SANTA_PARTS',
+    source: 'サンタ by あるないち (VRoid Hub)'
+  },
+  {
+    id: 'sheep',
+    name: '羊年針織裝',
+    line: '羊年針織裝穿好了，毛茸茸的超暖和！',
+    dataParts: ['./outfits/sheep-data-1.js', './outfits/sheep-data-2.js'],
+    partsGlobal: 'SHEEP_PARTS',
+    source: '白ニットの羊少女 by はねむーん (VRoid Hub)'
+  },
+  {
     id: 'swimsuit-ocean-bikini',
     name: '海藍比基尼',
     line: '海藍條紋比基尼，夏天就是要去海邊！',
@@ -565,10 +589,30 @@ export function createOutfitSystem(vrm) {
     active = null;
   }
 
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const el = document.createElement('script');
+      el.src = src;
+      el.onload = resolve;
+      el.onerror = () => reject(new Error('Failed to load ' + src));
+      document.head.appendChild(el);
+    });
+  }
+
+  async function loadGltf(spec) {
+    if (!spec.dataParts) return loader.loadAsync(spec.url);
+    for (const src of spec.dataParts) await loadScript(src);
+    const b64 = (window[spec.partsGlobal] || []).join('');
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return loader.parseAsync(bytes.buffer, '');
+  }
+
   async function loadOutfit(spec) {
     if (cache.has(spec.id)) return cache.get(spec.id);
     if (pending.has(spec.id)) return pending.get(spec.id);
-    const job = loader.loadAsync(spec.url).then((gltf) => {
+    const job = loadGltf(spec).then((gltf) => {
       const bound = bindOutfitScene(gltf, vrm, body, /^swimsuit-/.test(spec.id));
       cache.set(spec.id, bound);
       pending.delete(spec.id);
