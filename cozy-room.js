@@ -1,4 +1,8 @@
 import * as THREE from 'three';
+import {
+  makeWoodMaps, makePlasterMaps, makeFabricMaps, makeRugMaps, makeMetalMaps,
+  pbrMaterial, makeContactShadow
+} from './room-graphics.js';
 
 // Original cozy room floor was ~5.3 x 4.8. Scale linear size by sqrt(5)
 // so the new floor area is about 5x, with furniture kept at human scale.
@@ -20,7 +24,7 @@ function canvasTex(w, h, draw, repeat) {
   draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
+  t.anisotropy = 8;
   if (repeat) {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(repeat[0], repeat[1]);
@@ -29,87 +33,40 @@ function canvasTex(w, h, draw, repeat) {
   return t;
 }
 
-function woodTex(base, grain) {
-  return canvasTex(512, 512, (ctx, w, h) => {
-    ctx.fillStyle = base;
-    ctx.fillRect(0, 0, w, h);
-    for (let y = 0; y < h; y += 64) {
-      ctx.fillStyle = y % 128 === 0 ? grain : shade(base, -8);
-      ctx.fillRect(0, y, w, 62);
-      ctx.strokeStyle = 'rgba(60,32,12,.28)';
-      ctx.beginPath();
-      for (let x = 0; x < w; x += 7) {
-        ctx.moveTo(x, y + 8 + Math.sin(x * 0.07 + y) * 3);
-        ctx.lineTo(x + 18, y + 40 + Math.cos(x * 0.05) * 4);
-      }
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(255,220,160,.06)';
-      ctx.fillRect(0, y, w, 3);
-    }
-  }, [7.1, 6.6]);
-}
-
-function shade(hex, amt) {
-  const n = parseInt(hex.slice(1), 16);
-  const r = Math.max(0, Math.min(255, (n >> 16) + amt));
-  const g = Math.max(0, Math.min(255, ((n >> 8) & 255) + amt));
-  const b = Math.max(0, Math.min(255, (n & 255) + amt));
-  return `rgb(${r},${g},${b})`;
-}
-
-function rugTex() {
-  return canvasTex(512, 512, (ctx, w, h) => {
-    ctx.fillStyle = '#cbb79a';
-    ctx.fillRect(0, 0, w, h);
-    const cells = 8, s = w / cells;
-    const cols = ['#b08968', '#d9c4a4', '#8d9a86', '#c4a484', '#efe4d2', '#9aa38a'];
-    for (let y = 0; y < cells; y++) {
-      for (let x = 0; x < cells; x++) {
-        ctx.fillStyle = cols[(x * 3 + y * 5) % cols.length];
-        ctx.beginPath();
-        ctx.moveTo(x * s + s / 2, y * s + 4);
-        ctx.lineTo(x * s + s - 4, y * s + s / 2);
-        ctx.lineTo(x * s + s / 2, y * s + s - 4);
-        ctx.lineTo(x * s + 4, y * s + s / 2);
-        ctx.closePath();
-        ctx.fill();
-      }
-    }
-    ctx.strokeStyle = 'rgba(90,60,40,.25)';
-    ctx.lineWidth = 10;
-    ctx.strokeRect(8, 8, w - 16, h - 16);
-  });
-}
-
 function sunsetTex() {
-  return canvasTex(512, 384, (ctx, w, h) => {
+  return canvasTex(1024, 640, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#5b3a78');
-    g.addColorStop(0.28, '#e07a4a');
-    g.addColorStop(0.5, '#f2b15a');
-    g.addColorStop(0.62, '#f0c27a');
-    g.addColorStop(0.63, '#3a4d6a');
-    g.addColorStop(1, '#1b2438');
+    g.addColorStop(0, '#4a2f6e');
+    g.addColorStop(0.22, '#c45a62');
+    g.addColorStop(0.4, '#f08a4a');
+    g.addColorStop(0.54, '#f6c36a');
+    g.addColorStop(0.62, '#f3d39a');
+    g.addColorStop(0.64, '#3d5274');
+    g.addColorStop(1, '#1a2438');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#ffd27a';
-    ctx.beginPath();
-    ctx.arc(w * 0.62, h * 0.48, 28, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255,210,140,.25)';
-    ctx.fillRect(0, h * 0.62, w, 18);
-    ctx.fillStyle = '#1a2233';
-    const buildings = [20, 48, 70, 110, 140, 175, 210, 250, 290, 330, 370, 410, 455];
+    const sun = ctx.createRadialGradient(w * 0.64, h * 0.5, 8, w * 0.64, h * 0.5, 78);
+    sun.addColorStop(0, '#fff4c8');
+    sun.addColorStop(0.35, '#ffd27a');
+    sun.addColorStop(1, 'rgba(255,180,90,0)');
+    ctx.fillStyle = sun;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(255,214,150,.22)';
+    ctx.fillRect(0, h * 0.62, w, 22);
+    const buildings = [18, 52, 86, 128, 168, 214, 258, 304, 352, 398, 446, 498, 548, 604, 658, 712, 768, 824, 878, 934];
     buildings.forEach((x, i) => {
-      const bh = 40 + (i * 17) % 70;
-      ctx.fillRect(x, h * 0.62 - bh, 22 + (i % 3) * 8, bh + 40);
-      ctx.fillStyle = i % 2 ? '#f2c56a' : '#1a2233';
-      for (let wy = h * 0.62 - bh + 8; wy < h * 0.62; wy += 10) {
-        ctx.fillRect(x + 4, wy, 4, 5);
-        ctx.fillRect(x + 12, wy, 4, 5);
+      const bh = 48 + (i * 19) % 92;
+      ctx.fillStyle = i % 3 === 0 ? '#151c2c' : '#1c2538';
+      ctx.fillRect(x, h * 0.62 - bh, 28 + (i % 4) * 7, bh + 48);
+      for (let wy = h * 0.62 - bh + 8; wy < h * 0.62 - 4; wy += 11) {
+        for (let wx = x + 5; wx < x + 22; wx += 8) {
+          ctx.fillStyle = ((wx + wy + i) % 5 === 0) ? '#f6d27a' : '#243044';
+          ctx.fillRect(wx, wy, 4, 6);
+        }
       }
-      ctx.fillStyle = '#1a2233';
     });
+    ctx.fillStyle = 'rgba(255,186,110,.08)';
+    ctx.fillRect(0, 0, w, h);
   });
 }
 
@@ -190,12 +147,11 @@ function screenTex(code) {
 }
 
 function mat(color, opts = {}) {
-  return new THREE.MeshStandardMaterial({
-    color, roughness: opts.roughness ?? 0.72, metalness: opts.metalness ?? 0.04,
-    map: opts.map || null, emissive: opts.emissive || 0x000000,
-    emissiveIntensity: opts.emissiveIntensity ?? 1,
-    transparent: !!opts.transparent, opacity: opts.opacity ?? 1
-  });
+  return pbrMaterial(color, {
+    map: opts.map || null,
+    roughnessMap: opts.roughnessMap || null,
+    normalMap: opts.normalMap || null
+  }, opts);
 }
 
 function box(w, h, d, material, x, y, z, cast = true) {
@@ -218,7 +174,7 @@ function plant(x, y, z, scale = 1, trailing = false) {
   const g = new THREE.Group();
   const pot = cyl(0.07 * scale, 0.055 * scale, 0.1 * scale, mat(0xd9cfc2), 0, 0.05 * scale, 0, 10);
   g.add(pot);
-  const leafMat = mat(0x3f7a45, { roughness: 0.85 });
+  const leafMat = mat(0x3f7a45, { roughness: 0.78, envMapIntensity: 0.35 });
   const n = trailing ? 7 : 5;
   for (let i = 0; i < n; i++) {
     const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.07 * scale, 8, 6), leafMat);
@@ -303,30 +259,39 @@ export function buildCozyRoom(scene) {
   root.name = 'cozyRoom';
   scene.add(root);
 
-  const woodFloor = woodTex('#b07a45', '#8d5a2c');
-  const woodFurn = woodTex('#8a5a32', '#6a4020');
-  woodFurn.repeat.set(1.4, 1.4);
-  const wallMat = mat(0xe8d7c4, { roughness: 0.92 });
-  const trimMat = mat(0x6b4630, { map: woodFurn });
-  const darkWood = mat(0x5a3a24, { map: woodFurn, roughness: 0.65 });
-  const fabric = mat(0x7f9478, { roughness: 0.95 });
-  const fabricWarm = mat(0xc4a484, { roughness: 0.94 });
-  const black = mat(0x1a1a1e, { roughness: 0.45, metalness: 0.2 });
+  const woodFloorMaps = makeWoodMaps({ base: [176, 118, 68], dark: [98, 58, 30], plankH: 38, satin: 0.46, repeat: [4.4, 4.0] });
+  const woodFurnMaps = makeWoodMaps({ base: [122, 78, 44], dark: [68, 40, 22], plankH: 64, satin: 0.42, repeat: [1.6, 1.6] });
+  const plasterMaps = makePlasterMaps({ repeat: [2.8, 1.8] });
+  const fabricMaps = makeFabricMaps({ color: [127, 148, 120], repeat: [2.8, 2.8] });
+  const fabricWarmMaps = makeFabricMaps({ color: [196, 164, 132], repeat: [2.6, 2.6] });
+  const curtainMaps = makeFabricMaps({ color: [214, 186, 150], repeat: [1.8, 2.4], weave: 9 });
+  const rugMaps = makeRugMaps();
+  const metalMaps = makeMetalMaps();
+  const wallMat = mat(0xf0e2d0, { ...plasterMaps, roughness: 0.9, envMapIntensity: 0.35, normalScale: 0.42 });
+  const trimMat = mat(0x6b4630, { ...woodFurnMaps, roughness: 0.48, envMapIntensity: 0.7 });
+  const darkWood = mat(0xc4a07a, { ...woodFurnMaps, roughness: 0.46, envMapIntensity: 0.78, normalScale: 0.5 });
+  const fabric = mat(0xffffff, { ...fabricMaps, roughness: 0.92, envMapIntensity: 0.28 });
+  const fabricWarm = mat(0xffffff, { ...fabricWarmMaps, roughness: 0.9, envMapIntensity: 0.3 });
+  const curtainMat = mat(0xffffff, { ...curtainMaps, roughness: 0.88, envMapIntensity: 0.32, side: THREE.DoubleSide });
+  const black = mat(0x1a1a1e, { ...metalMaps, roughness: 0.38, metalness: 0.42, envMapIntensity: 1.05 });
   const bookCols = [0x8b3a3a, 0x2f4d6e, 0xc4a15a, 0x3d5c45, 0x6b3f6e, 0xd9d0c1];
 
   const floorW = ROOM.width + 0.2;
   const floorD = ROOM.depth + 0.2;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(floorW, floorD), mat(0xffffff, { map: woodFloor, roughness: 0.7 }));
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(floorW, floorD),
+    mat(0xffffff, { ...woodFloorMaps, roughness: 0.5, envMapIntensity: 0.72, normalScale: 0.62 })
+  );
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   root.add(floor);
 
-  const rug = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 3.3), mat(0xffffff, { map: rugTex(), roughness: 0.95 }));
+  const rug = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 3.3), mat(0xffffff, { ...rugMaps, roughness: 0.94, envMapIntensity: 0.22, normalScale: 0.7 }));
   rug.rotation.x = -Math.PI / 2;
   rug.position.set(0.2, 0.008, 0.35);
   rug.receiveShadow = true;
   root.add(rug);
-  const loungeRug = new THREE.Mesh(new THREE.CircleGeometry(1.55, 28), mat(0xffffff, { map: rugTex(), roughness: 0.95 }));
+  const loungeRug = new THREE.Mesh(new THREE.CircleGeometry(1.55, 28), mat(0xffffff, { ...rugMaps, roughness: 0.94, envMapIntensity: 0.22, normalScale: 0.7 }));
   loungeRug.rotation.x = -Math.PI / 2;
   loungeRug.position.set(3.55, 0.007, 1.55);
   loungeRug.receiveShadow = true;
@@ -431,18 +396,49 @@ export function buildCozyRoom(scene) {
   const winX = 1.55, winZ = ROOM.minZ + 0.06;
   const win = new THREE.Group();
   win.add(box(2.55, 1.62, 0.07, darkWood, 0, 0, 0));
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(2.32, 1.4), mat(0xffffff, { map: sunsetTex(), emissive: 0xffaa66, emissiveIntensity: 0.45 }));
-  glass.position.z = 0.04;
+  const sky = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.32, 1.4),
+    new THREE.MeshBasicMaterial({ map: sunsetTex() })
+  );
+  sky.position.z = 0.02;
+  win.add(sky);
+  const glass = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.32, 1.4),
+    new THREE.MeshPhysicalMaterial({
+      color: 0xf4efe6,
+      map: null,
+      roughness: 0.06,
+      metalness: 0.02,
+      transmission: 0,
+      transparent: true,
+      opacity: 0.18,
+      envMapIntensity: 1.35,
+      clearcoat: 0.7,
+      clearcoatRoughness: 0.08,
+      emissive: 0xffaa66,
+      emissiveIntensity: 0.12
+    })
+  );
+  glass.position.z = 0.045;
   win.add(glass);
   const blinds = [];
   for (let i = 0; i < 8; i++) {
-    const slat = box(2.32, 0.028, 0.02, mat(0xd8c4a4), 0, 0.58 - i * 0.15, 0.055, false);
+    const slat = box(2.32, 0.028, 0.02, mat(0xd8c4a4, { roughness: 0.62, envMapIntensity: 0.4 }), 0, 0.58 - i * 0.15, 0.055, false);
     win.add(slat);
     blinds.push(slat);
   }
   win.position.set(winX, 1.72, winZ);
   tagInteract(win, 'window');
   root.add(win);
+  const curtainL = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 1.72), curtainMat);
+  curtainL.position.set(winX - 1.42, 1.68, ROOM.minZ + 0.16);
+  curtainL.rotation.y = 0.18;
+  curtainL.castShadow = true;
+  root.add(curtainL);
+  const curtainR = curtainL.clone();
+  curtainR.position.set(winX + 1.42, 1.68, ROOM.minZ + 0.16);
+  curtainR.rotation.y = -0.18;
+  root.add(curtainR);
 
   const p1 = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.62), mat(0xffffff, { map: posterTex('rpg') }));
   p1.position.set(4.15, 1.95, ROOM.minZ + 0.06);
@@ -482,7 +478,7 @@ export function buildCozyRoom(scene) {
   const lamp = new THREE.Group();
   lamp.add(cyl(0.13, 0.15, 0.03, darkWood, 0, 0.02, 0, 12));
   lamp.add(cyl(0.016, 0.016, 1.28, mat(0x3a2a20), 0, 0.66, 0, 8));
-  const shadeMat = mat(0xf3e0b8, { emissive: 0xffc878, emissiveIntensity: 0.55, roughness: 0.8 });
+  const shadeMat = mat(0xf3e0b8, { emissive: 0xffc878, emissiveIntensity: 0.72, roughness: 0.74, envMapIntensity: 0.25, side: THREE.DoubleSide });
   const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.21, 0.24, 16, 1, true), shadeMat);
   shade.position.set(0, 1.36, 0);
   lamp.add(shade);
@@ -582,7 +578,10 @@ export function buildCozyRoom(scene) {
   const mirrorX = ROOM.minX + 0.72, mirrorZ = 3.55;
   const mirror = new THREE.Group();
   mirror.add(box(0.08, 1.72, 0.52, darkWood, 0, 0.9, 0));
-  const glassM = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 1.58), mat(0xc9d8e8, { roughness: 0.08, metalness: 0.72, emissive: 0x88aacc, emissiveIntensity: 0.12 }));
+  const glassM = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 1.58), new THREE.MeshPhysicalMaterial({
+    color: 0xd5e4f2, roughness: 0.04, metalness: 0.92, envMapIntensity: 1.45,
+    clearcoat: 1, clearcoatRoughness: 0.04, emissive: 0x88aacc, emissiveIntensity: 0.08
+  }));
   glassM.rotation.y = Math.PI / 2;
   glassM.position.set(0.05, 0.92, 0);
   mirror.add(glassM);
@@ -595,11 +594,11 @@ export function buildCozyRoom(scene) {
   const teaX = 3.85, teaZ = ROOM.minZ + 0.62;
   const tea = new THREE.Group();
   tea.add(box(1.35, 0.86, 0.48, darkWood, 0, 0.43, 0));
-  tea.add(box(1.4, 0.05, 0.52, mat(0x6b4630, { map: woodFurn }), 0, 0.88, 0));
+  tea.add(box(1.4, 0.05, 0.52, trimMat, 0, 0.88, 0));
   tea.add(cyl(0.07, 0.08, 0.16, mat(0xd9cfc2), -0.38, 0.98, 0.02, 12));
-  const kettle = cyl(0.08, 0.09, 0.14, mat(0xc9a45c, { metalness: 0.45, roughness: 0.35 }), 0.05, 0.97, 0, 12);
+  const kettle = cyl(0.08, 0.09, 0.14, mat(0xc9a45c, { ...metalMaps, metalness: 0.82, roughness: 0.28, envMapIntensity: 1.2 }), 0.05, 0.97, 0, 12);
   tea.add(kettle);
-  tea.add(cyl(0.012, 0.012, 0.1, mat(0xc9a45c, { metalness: 0.4 }), 0.16, 1.02, 0, 8));
+  tea.add(cyl(0.012, 0.012, 0.1, mat(0xc9a45c, { ...metalMaps, metalness: 0.78, roughness: 0.3, envMapIntensity: 1.15 }), 0.16, 1.02, 0, 8));
   tea.add(cyl(0.035, 0.03, 0.07, mat(0xf4f0ea), 0.38, 0.95, 0.08, 10));
   tea.add(box(0.18, 0.12, 0.12, mat(0x8b3a3a), -0.12, 0.96, -0.1));
   tea.position.set(teaX, 0, teaZ);
@@ -654,38 +653,131 @@ export function buildCozyRoom(scene) {
   hoverRing.visible = false;
   root.add(hoverRing);
 
-  scene.fog = new THREE.Fog(0x241810, 16, 34);
-  const hemi = new THREE.HemisphereLight(0xffe2c4, 0x3a2a22, 0.78);
+  scene.fog = new THREE.Fog(0x2a1c14, 20, 44);
+  scene.background = new THREE.Color(0x241810);
+  const hemi = new THREE.HemisphereLight(0xffe6cc, 0x4a3428, 0.62);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffb070, 1.4);
-  sun.position.set(3.4, 5.2, -6.2);
+  const sun = new THREE.DirectionalLight(0xffc08a, 2.15);
+  sun.position.set(2.4, 6.1, ROOM.minZ - 4.8);
+  sun.target.position.set(1.2, 0.4, 0.6);
+  scene.add(sun.target);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.camera.near = 0.5;
-  sun.shadow.camera.far = 28;
-  sun.shadow.camera.left = -10;
-  sun.shadow.camera.right = 10;
-  sun.shadow.camera.top = 10;
-  sun.shadow.camera.bottom = -10;
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = 26;
+  sun.shadow.camera.left = -8.2;
+  sun.shadow.camera.right = 8.2;
+  sun.shadow.camera.top = 8.2;
+  sun.shadow.camera.bottom = -8.2;
+  sun.shadow.bias = -0.00028;
+  sun.shadow.normalBias = 0.034;
+  sun.shadow.radius = 2.8;
   scene.add(sun);
-  const fill = new THREE.DirectionalLight(0x9bb4ff, 0.3);
+  const bounce = new THREE.DirectionalLight(0xffd2a4, 0.42);
+  bounce.position.set(-2.4, 2.2, 4.8);
+  scene.add(bounce);
+  const fill = new THREE.DirectionalLight(0xb7c8ff, 0.28);
   fill.position.set(-5.2, 3.2, 5.4);
   scene.add(fill);
-  const lampLight = new THREE.PointLight(0xffc078, 1.7, 7.2, 1.6);
+  const lampLight = new THREE.PointLight(0xffc078, 2.05, 7.6, 1.55);
   lampLight.position.set(lampX, 1.32, lampZ);
   scene.add(lampLight);
-  const ledLight = new THREE.PointLight(0xffb45a, 1.15, 5.4, 1.8);
+  const ledLight = new THREE.PointLight(0xffb45a, 1.28, 5.6, 1.7);
   ledLight.position.set(deskX, 2.25, ROOM.minZ + 0.4);
   scene.add(ledLight);
-  const pcLight = new THREE.PointLight(0xff8a3a, 0.75, 3.4, 2);
+  const pcLight = new THREE.PointLight(0xff8a3a, 0.82, 3.4, 2);
   pcLight.position.set(deskX + 1.1, 0.3, deskZ);
   scene.add(pcLight);
-  const winLight = new THREE.PointLight(0xff9a55, 1.35, 9.5, 1.7);
+  const winLight = new THREE.PointLight(0xff9a55, 1.55, 10.2, 1.55);
   winLight.position.set(winX, 1.7, ROOM.minZ + 0.45);
   scene.add(winLight);
-  const sofaLight = new THREE.PointLight(0xffd2a0, 0.55, 5.5, 1.8);
+  const monitorGlow = new THREE.PointLight(0x9ec4ff, 0.42, 3.2, 2);
+  monitorGlow.position.set(deskX, 1.08, deskZ + 0.35);
+  scene.add(monitorGlow);
+  const sofaLight = new THREE.PointLight(0xffd2a0, 0.48, 5.5, 1.8);
   sofaLight.position.set(sofaX, 1.6, sofaZ);
   scene.add(sofaLight);
+
+  const sunPatchTex = canvasTex(256, 256, (ctx, w, h) => {
+    const g = ctx.createRadialGradient(w * 0.5, h * 0.42, 8, w * 0.5, h * 0.5, w * 0.48);
+    g.addColorStop(0, 'rgba(255,214,150,0.95)');
+    g.addColorStop(0.45, 'rgba(255,176,96,0.38)');
+    g.addColorStop(1, 'rgba(255,160,80,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+  });
+  const sunPatch = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.2, 3.1),
+    new THREE.MeshBasicMaterial({
+      map: sunPatchTex, color: 0xffc078, transparent: true, opacity: 0.42,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    })
+  );
+  sunPatch.rotation.x = -Math.PI / 2;
+  sunPatch.position.set(winX + 0.15, 0.014, ROOM.minZ + 1.85);
+  root.add(sunPatch);
+
+  const shaftTex = canvasTex(64, 256, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, 'rgba(255,220,170,0.0)');
+    g.addColorStop(0.18, 'rgba(255,206,140,0.55)');
+    g.addColorStop(0.72, 'rgba(255,186,110,0.18)');
+    g.addColorStop(1, 'rgba(255,170,90,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    const side = ctx.createLinearGradient(0, 0, w, 0);
+    side.addColorStop(0, 'rgba(0,0,0,1)');
+    side.addColorStop(0.22, 'rgba(0,0,0,0)');
+    side.addColorStop(0.78, 'rgba(0,0,0,0)');
+    side.addColorStop(1, 'rgba(0,0,0,1)');
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = side;
+    ctx.fillRect(0, 0, w, h);
+  });
+  const shafts = [];
+  for (let i = 0; i < 3; i++) {
+    const shaft = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.62 + i * 0.2, 2.8),
+      new THREE.MeshBasicMaterial({
+        map: shaftTex, color: 0xffd2a0, transparent: true, opacity: 0.16 - i * 0.03,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+      })
+    );
+    shaft.position.set(winX - 0.35 + i * 0.38, 1.35, ROOM.minZ + 1.15 + i * 0.22);
+    shaft.rotation.x = -0.55;
+    shaft.rotation.z = -0.08 + i * 0.04;
+    root.add(shaft);
+    shafts.push(shaft);
+  }
+
+  const dustCount = 90;
+  const dustPos = new Float32Array(dustCount * 3);
+  for (let i = 0; i < dustCount; i++) {
+    dustPos[i * 3] = winX - 1.1 + Math.random() * 2.4;
+    dustPos[i * 3 + 1] = 0.4 + Math.random() * 2.1;
+    dustPos[i * 3 + 2] = ROOM.minZ + 0.4 + Math.random() * 2.6;
+  }
+  const dustGeo = new THREE.BufferGeometry();
+  dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({
+    color: 0xffe2b0, size: 0.028, transparent: true, opacity: 0.42,
+    depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true
+  }));
+  root.add(dust);
+
+  const contactSpots = [
+    [deskX, deskZ, 1.05], [deskX + 0.04, deskZ + 0.68, 0.42],
+    [beanX, beanZ, 0.72], [lampX, lampZ, 0.28],
+    [sofaX, sofaZ, 1.15], [sofaX + 0.15, sofaZ - 1.28, 0.5],
+    [mediaX, mediaZ, 0.9], [vinylX, vinylZ, 0.55],
+    [teaX, teaZ, 0.8], [consoleX, consoleZ, 0.95],
+    [ROOM.minX + 0.32, -1.35, 0.55], [ROOM.minX + 0.32, 1.55, 0.48]
+  ];
+  contactSpots.forEach(([x, z, r]) => {
+    const blob = makeContactShadow(r, 0.34);
+    blob.position.set(x, 0.013, z);
+    root.add(blob);
+  });
 
   const colliders = [
     collider(ROOM.minX, ROOM.minX + 0.62, -2.5, -0.2, 'bookshelf'),
@@ -749,26 +841,31 @@ export function buildCozyRoom(scene) {
   };
 
   function applyLamp() {
-    lampLight.intensity = state.lampOn ? 1.7 : 0.04;
-    shadeMat.emissiveIntensity = state.lampOn ? 0.55 : 0.04;
+    lampLight.intensity = state.lampOn ? 2.05 : 0.04;
+    shadeMat.emissiveIntensity = state.lampOn ? 0.72 : 0.04;
     shadeMat.emissive.setHex(state.lampOn ? 0xffc878 : 0x22180c);
-    hemi.intensity = state.lampOn ? 0.78 : 0.42;
+    hemi.intensity = state.lampOn ? 0.62 : 0.36;
   }
   function applyLed() {
-    ledLight.intensity = state.ledOn ? 1.15 : 0.02;
-    ledStrip.material.emissiveIntensity = state.ledOn ? 2.2 : 0.08;
+    ledLight.intensity = state.ledOn ? 1.28 : 0.02;
+    ledStrip.material.emissiveIntensity = state.ledOn ? 2.4 : 0.08;
   }
   function applyMonitors() {
-    screens.forEach((s) => { s.material.emissiveIntensity = state.monitorsOn ? 0.45 : 0.02; });
-    tvMat.emissiveIntensity = state.monitorsOn ? 0.35 : 0.04;
+    screens.forEach((s) => { s.material.emissiveIntensity = state.monitorsOn ? 0.55 : 0.02; });
+    tvMat.emissiveIntensity = state.monitorsOn ? 0.42 : 0.04;
+    monitorGlow.intensity = state.monitorsOn ? 0.42 : 0.04;
   }
   function applyBlinds() {
     blinds.forEach((slat, i) => {
       slat.position.y = state.blindsOpen ? 0.58 - i * 0.15 : 0.62 - i * 0.045;
       slat.scale.y = state.blindsOpen ? 1 : 1.8;
     });
-    glass.material.emissiveIntensity = state.blindsOpen ? 0.45 : 0.18;
-    winLight.intensity = state.blindsOpen ? 1.35 : 0.45;
+    glass.material.emissiveIntensity = state.blindsOpen ? 0.12 : 0.04;
+    winLight.intensity = state.blindsOpen ? 1.55 : 0.48;
+    sun.intensity = state.blindsOpen ? 2.15 : 0.85;
+    sunPatch.material.opacity = state.blindsOpen ? 0.42 : 0.12;
+    shafts.forEach((s, i) => { s.material.opacity = state.blindsOpen ? 0.16 - i * 0.03 : 0.03; });
+    dust.visible = state.blindsOpen && dust.userData.enabled !== false;
   }
   function applyVinyl() {
     vinylLed.material.emissive.setHex(state.vinylOn ? 0x7dcea0 : 0x221108);
@@ -843,6 +940,16 @@ export function buildCozyRoom(scene) {
       cat.position.y += (0.54 - cat.position.y) * 0.1;
     }
     if (state.teaOn && Math.random() < dt * 0.02) state.teaOn = false;
+    const pos = dust.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      let y = pos.getY(i) + dt * (0.04 + (i % 5) * 0.008);
+      let x = pos.getX(i) + Math.sin(time * 0.4 + i) * dt * 0.05;
+      if (y > 2.55) y = 0.35;
+      pos.setY(i, y);
+      pos.setX(i, x);
+    }
+    pos.needsUpdate = true;
+    sunPatch.material.opacity = (state.blindsOpen ? 0.4 : 0.1) + Math.sin(time * 0.35) * 0.02;
   }
 
   applyLamp();
@@ -862,7 +969,8 @@ export function buildCozyRoom(scene) {
   return {
     root, colliders, hotspots, walkBounds, floorY, ROOM,
     interactables, state, setHover, findInteractable, trigger, updateEffects,
-    lights: { lampLight, ledLight, hemi, sun, winLight }
+    lights: { lampLight, ledLight, hemi, sun, winLight, fill, bounce },
+    atmosphere: { sunPatch, shafts, dust }
   };
 }
 
