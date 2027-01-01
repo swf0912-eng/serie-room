@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MToonMaterial } from '@pixiv/three-vrm';
 
 export const OUTFITS = [
   { id: 'default', name: '原本服裝', line: '換回原本的衣服啦！' },
@@ -75,6 +76,41 @@ export const OUTFITS = [
     dataParts: ['./outfits/sheep-data-1.js', './outfits/sheep-data-2.js'],
     partsGlobal: 'SHEEP_PARTS',
     source: '白ニットの羊少女 by はねむーん (VRoid Hub)'
+  },
+  {
+    id: 'swimsuit-ocean-bikini',
+    name: '海藍比基尼',
+    line: '海藍條紋比基尼，夏天就是要去海邊！',
+    url: './outfits/swimsuit-ocean-bikini.glb',
+    source: 'VRoid Base Female CC0'
+  },
+  {
+    id: 'swimsuit-coral-frill',
+    name: '珊瑚荷葉比基尼',
+    line: '珊瑚粉荷葉比基尼，荷葉邊好可愛！',
+    url: './outfits/swimsuit-coral-frill.glb',
+    source: 'VRoid Base Female CC0'
+  },
+  {
+    id: 'swimsuit-school-navy',
+    name: '經典校園泳裝',
+    line: '深藍校園泳裝穿好了，等等一起下水吧！',
+    url: './outfits/swimsuit-school-navy.glb',
+    source: 'VRoid Base Female CC0'
+  },
+  {
+    id: 'swimsuit-tropical',
+    name: '熱帶印花泳裝',
+    line: '熱帶扶桑花泳裝，感覺像在度假～',
+    url: './outfits/swimsuit-tropical.glb',
+    source: 'VRoid Base Female CC0'
+  },
+  {
+    id: 'swimsuit-sporty',
+    name: '運動競泳裝',
+    line: '白底水藍競泳裝，今天想游個痛快！',
+    url: './outfits/swimsuit-sporty.glb',
+    source: 'VRoid Base Female CC0'
   }
 ];
 
@@ -290,17 +326,103 @@ function attachExtras(extras, vividBones) {
   });
 }
 
-function convertMaterials(mesh) {
+function findVividSkinMaterial(vrm) {
+  let face = null;
+  let body = null;
+  vrm.scene.traverse((o) => {
+    if (!o.isMesh || !o.material) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    mats.forEach((mat) => {
+      if (!mat || !mat.isMToonMaterial) return;
+      const name = mat.name || '';
+      if (/Face_00_SKIN/.test(name)) face = mat;
+      else if (/Body_00_SKIN/.test(name)) body = mat;
+    });
+  });
+  return face || body;
+}
+
+function makeWarmShadeTexture(map) {
+  const image = map && map.image;
+  if (!image || !image.width || !image.height) return map;
+  const canvas = document.createElement('canvas');
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(image, 0, 0);
+  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const data = pixels.data;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 8) continue;
+    data[i] = Math.min(255, data[i] * 0.97 + 6);
+    data[i + 1] = Math.min(255, data[i + 1] * 0.90 + 2);
+    data[i + 2] = Math.min(255, data[i + 2] * 0.92 + 4);
+  }
+  ctx.putImageData(pixels, 0, 0);
+  const shade = new THREE.CanvasTexture(canvas);
+  shade.colorSpace = THREE.SRGBColorSpace;
+  shade.flipY = !!map.flipY;
+  shade.wrapS = map.wrapS;
+  shade.wrapT = map.wrapT;
+  shade.magFilter = map.magFilter;
+  shade.minFilter = map.minFilter;
+  shade.needsUpdate = true;
+  return shade;
+}
+
+function convertSwimsuitMaterial(mat, faceMat) {
+  const map = mat.map || null;
+  if (map) {
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.flipY = false;
+    map.needsUpdate = true;
+  }
+  // Build a fresh MToonMaterial. Cloning Vivid's face material keeps face-only
+  // maps/defines and paints the body the wrong color.
+  const mtoon = new MToonMaterial();
+  mtoon.name = mat.name || 'F00_001_01_Body_00_SKIN';
+  mtoon.map = map;
+  mtoon.shadeMultiplyTexture = map ? makeWarmShadeTexture(map) : null;
+  mtoon.color.setRGB(1, 1, 1);
+  mtoon.shadeColorFactor.setRGB(1, 1, 1);
+  if (faceMat && faceMat.isMToonMaterial) {
+    mtoon.shadingShiftFactor = faceMat.shadingShiftFactor;
+    mtoon.shadingToonyFactor = faceMat.shadingToonyFactor;
+    mtoon.giEqualizationFactor = faceMat.giEqualizationFactor;
+    if (faceMat.color) mtoon.color.copy(faceMat.color);
+    if (faceMat.shadeColorFactor) mtoon.shadeColorFactor.copy(faceMat.shadeColorFactor);
+  } else {
+    mtoon.shadingShiftFactor = 1;
+    mtoon.shadingToonyFactor = 1;
+    mtoon.giEqualizationFactor = 0.9;
+    mtoon.color.setRGB(1, 1, 1);
+    mtoon.shadeColorFactor.setRGB(1, 1, 1);
+  }
+  mtoon.outlineWidthMode = 'none';
+  mtoon.outlineWidthFactor = 0;
+  mtoon.side = THREE.DoubleSide;
+  mtoon.transparent = false;
+  mtoon.opacity = 1;
+  mtoon.alphaTest = mat.alphaTest || 0.35;
+  mtoon.depthWrite = true;
+  mtoon.needsUpdate = true;
+  if (typeof mtoon.update === 'function') mtoon.update(0);
+  return mtoon;
+}
+
+function convertMaterials(mesh, vrm, swimsuit) {
   const src = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
   const cloth = /CLOTH|Tops|Bottoms|Skirt|Accessory/i;
+  const faceMat = vrm ? findVividSkinMaterial(vrm) : null;
   const next = src.map((mat) => {
     if (!mat) return mat;
+    const name = mat.name || '';
+    if (swimsuit && /F00_001_01_Body_00_SKIN/.test(name)) return convertSwimsuitMaterial(mat, faceMat);
     const map = mat.map || null;
     if (map) {
       map.colorSpace = THREE.SRGBColorSpace;
       map.needsUpdate = true;
     }
-    const name = mat.name || '';
     const isCloth = cloth.test(name);
     const alphaMode = mat.alphaTest > 0 || mat.transparent || isCloth;
     const converted = new THREE.MeshStandardMaterial({
@@ -324,7 +446,7 @@ function convertMaterials(mesh) {
   mesh.material = Array.isArray(mesh.material) ? next : next[0];
 }
 
-function bindOutfitScene(gltf, vrm, body) {
+function bindOutfitScene(gltf, vrm, body, swimsuit) {
   restoreDonorHierarchy(gltf);
   const vividBones = collectBones(vrm.scene);
   const outfitBones = gatherOutfitBones(gltf);
@@ -335,7 +457,7 @@ function bindOutfitScene(gltf, vrm, body) {
 
   gltf.scene.traverse((o) => {
     if (!o.isSkinnedMesh) return;
-    convertMaterials(o);
+    convertMaterials(o, vrm, swimsuit);
     const nextBones = o.skeleton.bones.map((bone) => {
       if (!bone) return bone;
       if (isHumanoidBone(bone.name) && vividBones[bone.name]) return vividBones[bone.name];
@@ -491,7 +613,7 @@ export function createOutfitSystem(vrm) {
     if (cache.has(spec.id)) return cache.get(spec.id);
     if (pending.has(spec.id)) return pending.get(spec.id);
     const job = loadGltf(spec).then((gltf) => {
-      const bound = bindOutfitScene(gltf, vrm, body);
+      const bound = bindOutfitScene(gltf, vrm, body, /^swimsuit-/.test(spec.id));
       cache.set(spec.id, bound);
       pending.delete(spec.id);
       return bound;

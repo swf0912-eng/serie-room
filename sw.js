@@ -1,5 +1,5 @@
 // Bump VERSION on each release so old caches are dropped on activate.
-const VERSION = 'vivid-room-v15';
+const VERSION = 'vivid-room-v16';
 const CORE = [
   './',
   './index.html',
@@ -30,6 +30,11 @@ const CORE = [
   './outfits/sheep-data-1.js',
   './outfits/sheep-data-2.js',
   './outfits/vivi.glb',
+  './outfits/swimsuit-ocean-bikini.glb',
+  './outfits/swimsuit-coral-frill.glb',
+  './outfits/swimsuit-school-navy.glb',
+  './outfits/swimsuit-tropical.glb',
+  './outfits/swimsuit-sporty.glb',
   './outfits/vroid-base-body.glb'
 ];
 
